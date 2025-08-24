@@ -174,7 +174,7 @@ export default function QuizGenerator() {
       passingScore: 60,
       isActive: true,
       instructions: "Read each question carefully and select the best answer.",
-      createdBy: "user-1" // Mock current user
+      createdBy: "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a" // Default teacher ID
     };
 
     createQuizMutation.mutate(quizData);
