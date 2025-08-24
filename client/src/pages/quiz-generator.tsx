@@ -164,6 +164,16 @@ export default function QuizGenerator() {
       return;
     }
 
+    // Validate difficulty percentages add up to 100%
+    if (config.easyPercentage + config.mediumPercentage + config.hardPercentage !== 100) {
+      toast({
+        title: "Error",
+        description: "Difficulty percentages must add up to 100%.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     const quizData = {
       title: config.title,
       description: `Generated quiz for ${config.questionCount} questions`,
@@ -174,6 +184,9 @@ export default function QuizGenerator() {
       passingScore: 60,
       isActive: true,
       instructions: "Read each question carefully and select the best answer.",
+      easyPercentage: config.easyPercentage,
+      mediumPercentage: config.mediumPercentage,
+      hardPercentage: config.hardPercentage,
       createdBy: "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a" // Default teacher ID
     };
 
