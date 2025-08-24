@@ -25,6 +25,7 @@ export interface IStorage {
   deleteSubject(id: string): Promise<void>;
 
   // Chapter operations
+  getAllChapters(): Promise<Chapter[]>;
   getChaptersBySubject(subjectId: string): Promise<Chapter[]>;
   getChapter(id: string): Promise<Chapter | undefined>;
   createChapter(chapter: InsertChapter): Promise<Chapter>;
@@ -32,6 +33,7 @@ export interface IStorage {
   deleteChapter(id: string): Promise<void>;
 
   // Learning objective operations
+  getAllLearningObjectives(): Promise<LearningObjective[]>;
   getLearningObjectivesByChapter(chapterId: string): Promise<LearningObjective[]>;
   getLearningObjective(id: string): Promise<LearningObjective | undefined>;
   createLearningObjective(objective: InsertLearningObjective): Promise<LearningObjective>;
@@ -149,6 +151,10 @@ export class DatabaseStorage implements IStorage {
     await db.delete(subjects).where(eq(subjects.id, id));
   }
 
+  async getAllChapters(): Promise<Chapter[]> {
+    return await db.select().from(chapters).orderBy(asc(chapters.orderIndex));
+  }
+
   async getChaptersBySubject(subjectId: string): Promise<Chapter[]> {
     return await db.select().from(chapters).where(eq(chapters.subjectId, subjectId)).orderBy(asc(chapters.orderIndex));
   }
@@ -170,6 +176,10 @@ export class DatabaseStorage implements IStorage {
 
   async deleteChapter(id: string): Promise<void> {
     await db.delete(chapters).where(eq(chapters.id, id));
+  }
+
+  async getAllLearningObjectives(): Promise<LearningObjective[]> {
+    return await db.select().from(learningObjectives);
   }
 
   async getLearningObjectivesByChapter(chapterId: string): Promise<LearningObjective[]> {

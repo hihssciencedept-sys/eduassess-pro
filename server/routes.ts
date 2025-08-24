@@ -88,6 +88,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Chapter routes
+  app.get("/api/chapters", async (req, res) => {
+    try {
+      const chapters = await storage.getAllChapters();
+      res.json(chapters);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get chapters" });
+    }
+  });
+
   app.get("/api/subjects/:subjectId/chapters", async (req, res) => {
     try {
       const chapters = await storage.getChaptersBySubject(req.params.subjectId);
@@ -103,7 +112,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const chapter = await storage.createChapter(chapterData);
       res.status(201).json(chapter);
     } catch (error) {
-      res.status(400).json({ message: "Invalid chapter data" });
+      console.error("Chapter creation error:", error);
+      res.status(400).json({ 
+        message: "Invalid chapter data",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
     }
   });
 
@@ -126,6 +139,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Learning objective routes
+  app.get("/api/objectives", async (req, res) => {
+    try {
+      const objectives = await storage.getAllLearningObjectives();
+      res.json(objectives);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get learning objectives" });
+    }
+  });
+
   app.get("/api/chapters/:chapterId/objectives", async (req, res) => {
     try {
       const objectives = await storage.getLearningObjectivesByChapter(req.params.chapterId);
@@ -141,7 +163,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const objective = await storage.createLearningObjective(objectiveData);
       res.status(201).json(objective);
     } catch (error) {
-      res.status(400).json({ message: "Invalid learning objective data" });
+      console.error("Learning objective creation error:", error);
+      res.status(400).json({ 
+        message: "Invalid learning objective data",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
     }
   });
 

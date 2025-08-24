@@ -10,6 +10,7 @@ import QuizGenerator from "@/pages/quiz-generator";
 import StudentReports from "@/pages/student-reports";
 import QuizTaking from "@/pages/quiz-taking";
 import ParentDashboard from "@/pages/parent-dashboard";
+import SubjectManagement from "@/pages/subject-management";
 import Header from "@/components/layout/header";
 
 function Router() {
@@ -25,6 +26,7 @@ function Router() {
           <Route path="/reports" component={StudentReports} />
           <Route path="/quiz/:id" component={QuizTaking} />
           <Route path="/parent-dashboard" component={ParentDashboard} />
+          <Route path="/subject-management" component={SubjectManagement} />
           <Route component={NotFound} />
         </Switch>
       </main>

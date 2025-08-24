@@ -153,6 +153,7 @@ export default function QuestionForm({ question, onSave, onCancel }: QuestionFor
     const questionData: InsertQuestion = {
       ...formData,
       options: formData.type === "multiple_choice" ? formData.options : null,
+      createdBy: "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a", // Default teacher ID
     };
 
     if (question?.id) {
