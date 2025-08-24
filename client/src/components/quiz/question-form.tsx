@@ -267,15 +267,15 @@ export default function QuestionForm({ question, onSave, onCancel }: QuestionFor
                 Chapter (Optional)
               </Label>
               <Select 
-                value={formData.chapterId || ""} 
-                onValueChange={(value) => updateField('chapterId', value || null)}
+                value={formData.chapterId || "none"} 
+                onValueChange={(value) => updateField('chapterId', value === "none" ? null : value)}
                 disabled={!formData.subjectId}
               >
                 <SelectTrigger data-testid="select-chapter">
                   <SelectValue placeholder="Select chapter" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">No specific chapter</SelectItem>
+                  <SelectItem value="none">No specific chapter</SelectItem>
                   {chapters.map((chapter: any) => (
                     <SelectItem key={chapter.id} value={chapter.id}>
                       {chapter.name}
@@ -290,15 +290,15 @@ export default function QuestionForm({ question, onSave, onCancel }: QuestionFor
                 Learning Objective (Optional)
               </Label>
               <Select 
-                value={formData.learningObjectiveId || ""} 
-                onValueChange={(value) => updateField('learningObjectiveId', value || null)}
+                value={formData.learningObjectiveId || "none"} 
+                onValueChange={(value) => updateField('learningObjectiveId', value === "none" ? null : value)}
                 disabled={!formData.chapterId}
               >
                 <SelectTrigger data-testid="select-objective">
                   <SelectValue placeholder="Select learning objective" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">No specific objective</SelectItem>
+                  <SelectItem value="none">No specific objective</SelectItem>
                   {objectives.map((objective: any) => (
                     <SelectItem key={objective.id} value={objective.id}>
                       {objective.name}

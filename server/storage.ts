@@ -361,16 +361,15 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getStudentAttempts(studentId: string, quizId?: string): Promise<StudentQuizAttempt[]> {
-    let query = db.select().from(studentQuizAttempts).where(eq(studentQuizAttempts.studentId, studentId));
+    const conditions = [eq(studentQuizAttempts.studentId, studentId)];
     
     if (quizId) {
-      query = query.where(and(
-        eq(studentQuizAttempts.studentId, studentId),
-        eq(studentQuizAttempts.quizId, quizId)
-      ));
+      conditions.push(eq(studentQuizAttempts.quizId, quizId));
     }
 
-    return await query.orderBy(desc(studentQuizAttempts.startedAt));
+    return await db.select().from(studentQuizAttempts)
+      .where(and(...conditions))
+      .orderBy(desc(studentQuizAttempts.startedAt));
   }
 
   async getAttempt(id: string): Promise<StudentQuizAttempt | undefined> {
@@ -426,16 +425,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getStudentProgress(studentId: string, subjectId?: string): Promise<StudentProgress[]> {
-    let query = db.select().from(studentProgress).where(eq(studentProgress.studentId, studentId));
+    const conditions = [eq(studentProgress.studentId, studentId)];
     
     if (subjectId) {
-      query = query.where(and(
-        eq(studentProgress.studentId, studentId),
-        eq(studentProgress.subjectId, subjectId)
-      ));
+      conditions.push(eq(studentProgress.subjectId, subjectId));
     }
 
-    return await query;
+    return await db.select().from(studentProgress)
+      .where(and(...conditions));
   }
 
   async updateStudentProgress(progress: InsertStudentProgress): Promise<StudentProgress> {

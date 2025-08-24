@@ -14,16 +14,21 @@ export default function Dashboard() {
     role: "teacher"
   };
 
-  const { data: subjectStats } = useQuery({
+  const { data: subjectStats = {} } = useQuery<{
+    totalQuestions: number;
+    totalQuizzes: number;
+    totalStudents: number;
+    averagePerformance: number;
+  }>({
     queryKey: ["/api/subjects/math-subject-id/stats"],
     enabled: !!currentUser
   });
 
   const stats = {
-    totalQuestions: subjectStats?.totalQuestions || 1247,
-    activeQuizzes: subjectStats?.totalQuizzes || 12,
-    totalStudents: subjectStats?.totalStudents || 156,
-    avgPerformance: subjectStats?.averagePerformance || 78
+    totalQuestions: subjectStats.totalQuestions || 1247,
+    activeQuizzes: subjectStats.totalQuizzes || 12,
+    totalStudents: subjectStats.totalStudents || 156,
+    avgPerformance: subjectStats.averagePerformance || 78
   };
 
   const recentActivities = [

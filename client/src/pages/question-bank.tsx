@@ -21,11 +21,11 @@ export default function QuestionBank() {
     offset: 0
   });
 
-  const { data: questions = [], isLoading } = useQuery({
+  const { data: questions = [], isLoading } = useQuery<Question[]>({
     queryKey: ["/api/questions", filters],
   });
 
-  const { data: subjects = [] } = useQuery({
+  const { data: subjects = [] } = useQuery<Array<{ id: string; name: string }>>({
     queryKey: ["/api/subjects"],
   });
 
@@ -49,7 +49,8 @@ export default function QuestionBank() {
   };
 
   const handleFilterChange = (key: string, value: string) => {
-    setFilters(prev => ({ ...prev, [key]: value, offset: 0 }));
+    const filterValue = value === "all" ? "" : value;
+    setFilters(prev => ({ ...prev, [key]: filterValue, offset: 0 }));
   };
 
   const nextPage = () => {
@@ -103,8 +104,8 @@ export default function QuestionBank() {
                   <SelectValue placeholder="All Subjects" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Subjects</SelectItem>
-                  {subjects.map((subject: any) => (
+                  <SelectItem value="all">All Subjects</SelectItem>
+                  {subjects.map((subject) => (
                     <SelectItem key={subject.id} value={subject.id}>
                       {subject.name}
                     </SelectItem>
@@ -117,7 +118,7 @@ export default function QuestionBank() {
                   <SelectValue placeholder="All Difficulties" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Difficulties</SelectItem>
+                  <SelectItem value="all">All Difficulties</SelectItem>
                   <SelectItem value="easy">Easy</SelectItem>
                   <SelectItem value="medium">Medium</SelectItem>
                   <SelectItem value="hard">Hard</SelectItem>
@@ -129,7 +130,7 @@ export default function QuestionBank() {
                   <SelectValue placeholder="All Bloom Levels" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Bloom Levels</SelectItem>
+                  <SelectItem value="all">All Bloom Levels</SelectItem>
                   <SelectItem value="remember">Remember</SelectItem>
                   <SelectItem value="understand">Understand</SelectItem>
                   <SelectItem value="apply">Apply</SelectItem>

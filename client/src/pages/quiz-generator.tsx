@@ -53,16 +53,16 @@ export default function QuizGenerator() {
     }
   });
 
-  const { data: subjects = [] } = useQuery({
+  const { data: subjects = [] } = useQuery<Subject[]>({
     queryKey: ["/api/subjects"],
   });
 
-  const { data: chapters = [] } = useQuery({
+  const { data: chapters = [] } = useQuery<Chapter[]>({
     queryKey: ["/api/subjects", config.subjectId, "chapters"],
     enabled: !!config.subjectId
   });
 
-  const { data: objectives = [] } = useQuery({
+  const { data: objectives = [] } = useQuery<LearningObjective[]>({
     queryKey: ["/api/chapters", config.chapterId, "objectives"],
     enabled: !!config.chapterId
   });
