@@ -392,19 +392,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/quizzes", async (req, res) => {
     try {
-      console.log("Received quiz data:", req.body);
       const quizData = insertQuizSchema.parse(req.body);
-      console.log("Parsed quiz data:", quizData);
       
       // Validate difficulty distribution adds up to 100%
       const { easyPercentage = 0, mediumPercentage = 0, hardPercentage = 0 } = quizData;
-      console.log("Difficulty percentages:", { easyPercentage, mediumPercentage, hardPercentage, total: easyPercentage + mediumPercentage + hardPercentage });
-      
       if (easyPercentage + mediumPercentage + hardPercentage !== 100) {
         return res.status(400).json({ 
           message: "Difficulty percentages must add up to 100%",
-          current: easyPercentage + mediumPercentage + hardPercentage,
-          received: { easyPercentage, mediumPercentage, hardPercentage }
+          current: easyPercentage + mediumPercentage + hardPercentage
         });
       }
       
