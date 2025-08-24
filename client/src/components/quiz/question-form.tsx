@@ -239,12 +239,21 @@ export default function QuestionForm({ question, onSave, onCancel }: QuestionFor
                 placeholder="Enter your question with rich formatting..."
               />
               {formData.imageUrl && (
-                <div className="mt-2">
+                <div className="mt-2 relative inline-block">
                   <img 
                     src={formData.imageUrl} 
                     alt="Question image" 
                     className="max-w-xs rounded-lg border"
                   />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setFormData(prev => ({ ...prev, imageUrl: "" }))}
+                    className="absolute top-1 right-1 bg-red-500 text-white hover:bg-red-600 rounded-full w-6 h-6 p-0"
+                    data-testid="button-remove-question-image"
+                  >
+                    <X className="w-3 h-3" />
+                  </Button>
                 </div>
               )}
             </div>

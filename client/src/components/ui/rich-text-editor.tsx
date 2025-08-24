@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { 
   Bold, Italic, Strikethrough, Code, List, ListOrdered,
   Quote, Undo, Redo, Superscript as SuperIcon, Subscript as SubIcon,
-  ImageIcon
+  ImageIcon, Trash2
 } from 'lucide-react';
 
 interface RichTextEditorProps {
@@ -60,6 +60,13 @@ export function RichTextEditor({
     };
     
     input.click();
+  };
+
+  const handleDeleteImage = () => {
+    if (!editor) return;
+    
+    // Remove the currently selected image
+    editor.chain().focus().deleteSelection().run();
   };
 
   if (!editor) {
@@ -167,14 +174,26 @@ export function RichTextEditor({
         <div className="w-px h-6 bg-gray-300 mx-1" />
         
         {onImageUpload && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleImageUpload}
-            data-testid="button-upload-image"
-          >
-            <ImageIcon className="w-4 h-4" />
-          </Button>
+          <>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleImageUpload}
+              data-testid="button-upload-image"
+            >
+              <ImageIcon className="w-4 h-4" />
+            </Button>
+            
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleDeleteImage}
+              className="text-red-500 hover:text-red-700"
+              data-testid="button-delete-image"
+            >
+              <Trash2 className="w-4 h-4" />
+            </Button>
+          </>
         )}
 
         <div className="w-px h-6 bg-gray-300 mx-1" />
