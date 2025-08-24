@@ -37,7 +37,7 @@ export const learningObjectives = pgTable("learning_objectives", {
   name: text("name").notNull(),
   description: text("description"),
   chapterId: uuid("chapter_id").references(() => chapters.id).notNull(),
-  bloomLevel: text("bloom_level").notNull(), // remember, understand, apply, analyze, evaluate, create
+  bloomLevel: text("bloom_level").notNull(), // recall, understanding, apply
   createdAt: timestamp("created_at").defaultNow(),
 });
 

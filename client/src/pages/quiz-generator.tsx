@@ -46,10 +46,9 @@ export default function QuizGenerator() {
     mediumQuestions: 0,
     hardQuestions: 0,
     bloomCoverage: {
-      remember: 20,
-      understand: 40,
-      apply: 30,
-      analyze: 10
+      recall: 30,
+      understanding: 40,
+      apply: 30
     }
   });
 
@@ -136,7 +135,36 @@ export default function QuizGenerator() {
   };
 
   const handleSliderChange = (field: 'easyPercentage' | 'mediumPercentage' | 'hardPercentage', value: number[]) => {
-    updateConfig(field, value[0]);
+    setConfig(prev => {
+      const newConfig = { ...prev, [field]: value[0] };
+      
+      // Ensure total difficulty percentages add up to 100%
+      const total = newConfig.easyPercentage + newConfig.mediumPercentage + newConfig.hardPercentage;
+      
+      if (total !== 100) {
+        // Adjust other difficulty levels proportionally to maintain 100% total
+        const currentField = field.replace('Percentage', '');
+        const otherFields = ['easy', 'medium', 'hard'].filter(f => f !== currentField);
+        const remaining = 100 - value[0];
+        const otherTotal = otherFields.reduce((sum, f) => sum + prev[`${f}Percentage`], 0);
+        
+        if (otherTotal > 0) {
+          otherFields.forEach(f => {
+            const proportion = prev[`${f}Percentage`] / otherTotal;
+            newConfig[`${f}Percentage`] = Math.max(0, Math.round(remaining * proportion));
+          });
+          
+          // Ensure exactly 100% by adjusting the first other field if needed
+          const finalTotal = newConfig.easyPercentage + newConfig.mediumPercentage + newConfig.hardPercentage;
+          if (finalTotal !== 100) {
+            const diff = 100 - finalTotal;
+            newConfig[`${otherFields[0]}Percentage`] += diff;
+          }
+        }
+      }
+      
+      return newConfig;
+    });
   };
 
   const regenerateQuiz = () => {

@@ -39,6 +39,14 @@ app.use((req, res, next) => {
 (async () => {
   const server = await registerRoutes(app);
 
+  // Seed the database with initial data if needed
+  try {
+    const { seedDatabase } = await import("./seed");
+    await seedDatabase();
+  } catch (error) {
+    console.log("Database seeding info:", error);
+  }
+
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";

@@ -424,12 +424,9 @@ export default function QuestionForm({ question, onSave, onCancel }: QuestionFor
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="remember">Remember</SelectItem>
-                  <SelectItem value="understand">Understand</SelectItem>
+                  <SelectItem value="recall">Recall</SelectItem>
+                  <SelectItem value="understanding">Understanding</SelectItem>
                   <SelectItem value="apply">Apply</SelectItem>
-                  <SelectItem value="analyze">Analyze</SelectItem>
-                  <SelectItem value="evaluate">Evaluate</SelectItem>
-                  <SelectItem value="create">Create</SelectItem>
                 </SelectContent>
               </Select>
             </div>

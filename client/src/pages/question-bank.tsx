@@ -21,8 +21,17 @@ export default function QuestionBank() {
     offset: 0
   });
 
+  // Convert filters object to query string for proper API call
+  const queryString = new URLSearchParams();
+  if (filters.search) queryString.set('search', filters.search);
+  if (filters.subjectId) queryString.set('subjectId', filters.subjectId);
+  if (filters.difficulty) queryString.set('difficulty', filters.difficulty);
+  if (filters.bloomLevel) queryString.set('bloomLevel', filters.bloomLevel);
+  queryString.set('limit', filters.limit.toString());
+  queryString.set('offset', filters.offset.toString());
+  
   const { data: questions = [], isLoading } = useQuery<Question[]>({
-    queryKey: ["/api/questions", filters],
+    queryKey: [`/api/questions?${queryString.toString()}`],
   });
 
   const { data: subjects = [] } = useQuery<Array<{ id: string; name: string }>>({
@@ -36,12 +45,9 @@ export default function QuestionBank() {
   };
 
   const bloomColors = {
-    remember: "bg-blue-100 text-blue-800",
-    understand: "bg-purple-100 text-purple-800",
-    apply: "bg-green-100 text-green-800",
-    analyze: "bg-orange-100 text-orange-800",
-    evaluate: "bg-red-100 text-red-800",
-    create: "bg-pink-100 text-pink-800"
+    recall: "bg-blue-100 text-blue-800",
+    understanding: "bg-purple-100 text-purple-800",
+    apply: "bg-green-100 text-green-800"
   };
 
   const handleSearch = (value: string) => {
@@ -131,12 +137,9 @@ export default function QuestionBank() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Bloom Levels</SelectItem>
-                  <SelectItem value="remember">Remember</SelectItem>
-                  <SelectItem value="understand">Understand</SelectItem>
+                  <SelectItem value="recall">Recall</SelectItem>
+                  <SelectItem value="understanding">Understanding</SelectItem>
                   <SelectItem value="apply">Apply</SelectItem>
-                  <SelectItem value="analyze">Analyze</SelectItem>
-                  <SelectItem value="evaluate">Evaluate</SelectItem>
-                  <SelectItem value="create">Create</SelectItem>
                 </SelectContent>
               </Select>
             </div>
