@@ -1,10 +1,15 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+import { Link } from "wouter";
+import { apiRequest } from "@/lib/queryClient";
 import { 
   Upload, Plus, HelpCircle, ClipboardList, Users, TrendingUp,
   Check, FileText, BarChart3
 } from "lucide-react";
+import { useRef, useState } from "react";
 
 export default function Dashboard() {
   // Mock current user - in real app this would come from auth context
@@ -13,6 +18,11 @@ export default function Dashboard() {
     name: "Ms. Sarah Chen",
     role: "teacher"
   };
+
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
 
   const { data: subjectStats = {} } = useQuery<{
     totalQuestions: number;
@@ -29,6 +39,69 @@ export default function Dashboard() {
     activeQuizzes: subjectStats.totalQuizzes || 12,
     totalStudents: subjectStats.totalStudents || 156,
     avgPerformance: subjectStats.averagePerformance || 78
+  };
+
+  // Import mutation
+  const importQuestionsMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      const response = await fetch("/api/questions/import", {
+        method: "POST",
+        body: formData,
+      });
+      if (!response.ok) {
+        throw new Error("Failed to import questions");
+      }
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Import Successful",
+        description: `Successfully imported ${data.questions?.length || 0} questions`,
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Import Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleFileUpload = (file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("subjectId", "dd7871cc-0926-4fef-8d33-430b81c797f5"); // Default to Mathematics
+    formData.append("createdBy", "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a"); // Default teacher ID
+    importQuestionsMutation.mutate(formData);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length > 0) {
+      handleFileUpload(files[0]);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+  };
+
+  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      handleFileUpload(files[0]);
+    }
   };
 
   const recentActivities = [
@@ -70,14 +143,20 @@ export default function Dashboard() {
             <p className="text-muted mt-1">Here's an overview of your quiz assessment activities</p>
           </div>
           <div className="mt-4 sm:mt-0 flex space-x-3">
-            <Button className="bg-primary text-white hover:bg-primary/90" data-testid="button-import-quiz">
+            <Button 
+              className="bg-primary text-white hover:bg-primary/90" 
+              onClick={() => fileInputRef.current?.click()}
+              data-testid="button-import-quiz"
+            >
               <Upload className="w-4 h-4 mr-2" />
               Import Quiz
             </Button>
-            <Button className="bg-secondary text-white hover:bg-secondary/90" data-testid="button-create-quiz">
-              <Plus className="w-4 h-4 mr-2" />
-              Create Quiz
-            </Button>
+            <Link href="/quiz-generator">
+              <Button className="bg-secondary text-white hover:bg-secondary/90" data-testid="button-create-quiz">
+                <Plus className="w-4 h-4 mr-2" />
+                Create Quiz
+              </Button>
+            </Link>
           </div>
         </div>
 
@@ -155,13 +234,33 @@ export default function Dashboard() {
             <CardContent className="p-6">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Import</h3>
               <div 
-                className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary transition-colors cursor-pointer"
+                className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors cursor-pointer ${
+                  isDragOver 
+                    ? "border-primary bg-primary/5" 
+                    : "border-gray-300 hover:border-primary"
+                }`}
+                onDrop={handleDrop}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onClick={() => fileInputRef.current?.click()}
                 data-testid="area-file-upload"
               >
-                <Upload className="mx-auto h-12 w-12 text-gray-400 mb-3" />
-                <p className="text-gray-600 mb-2">Drop your quiz file here or click to browse</p>
-                <p className="text-sm text-muted">Supports .docx, .csv, .json formats</p>
+                <Upload className={`mx-auto h-12 w-12 mb-3 ${isDragOver ? "text-primary" : "text-gray-400"}`} />
+                <p className="text-gray-600 mb-2">
+                  {importQuestionsMutation.isPending 
+                    ? "Importing questions..." 
+                    : "Drop your quiz file here or click to browse"
+                  }
+                </p>
+                <p className="text-sm text-muted">Supports .csv files with question data</p>
               </div>
+              <Input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv,.txt"
+                onChange={handleFileInputChange}
+                className="hidden"
+              />
             </CardContent>
           </Card>
 

@@ -18,6 +18,7 @@ export default function SubjectManagement() {
   const [activeTab, setActiveTab] = useState<'subjects' | 'chapters' | 'objectives'>('subjects');
   const [editingItem, setEditingItem] = useState<any>(null);
   const [newItem, setNewItem] = useState<any>({});
+  const [isEditing, setIsEditing] = useState(false);
 
   // Fetch data
   const { data: subjects = [] } = useQuery<Subject[]>({
@@ -76,36 +77,146 @@ export default function SubjectManagement() {
     }
   });
 
-  const handleCreate = () => {
-    if (activeTab === 'subjects') {
-      if (!newItem.name || !newItem.description) {
-        toast({ title: "Error", description: "Please fill in all fields", variant: "destructive" });
-        return;
-      }
-      createSubjectMutation.mutate(newItem);
-    } else if (activeTab === 'chapters') {
-      if (!newItem.name || !newItem.subjectId || !newItem.description) {
-        toast({ title: "Error", description: "Please fill in all fields", variant: "destructive" });
-        return;
-      }
-      createChapterMutation.mutate({
-        ...newItem,
-        orderIndex: chapters.filter(c => c.subjectId === newItem.subjectId).length + 1
-      });
-    } else if (activeTab === 'objectives') {
-      if (!newItem.name || !newItem.chapterId || !newItem.bloomLevel || !newItem.description) {
-        toast({ title: "Error", description: "Please fill in all fields", variant: "destructive" });
-        return;
-      }
-      createObjectiveMutation.mutate(newItem);
+  // Update mutations
+  const updateSubjectMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const response = await apiRequest("PUT", `/api/subjects/${id}`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/subjects"] });
+      toast({ title: "Success", description: "Subject updated successfully" });
+      setEditingItem(null);
+      setIsEditing(false);
     }
+  });
+
+  const updateChapterMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const response = await apiRequest("PUT", `/api/chapters/${id}`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/chapters"] });
+      toast({ title: "Success", description: "Chapter updated successfully" });
+      setEditingItem(null);
+      setIsEditing(false);
+    }
+  });
+
+  const updateObjectiveMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      const response = await apiRequest("PUT", `/api/objectives/${id}`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/objectives"] });
+      toast({ title: "Success", description: "Learning objective updated successfully" });
+      setEditingItem(null);
+      setIsEditing(false);
+    }
+  });
+
+  // Delete mutations
+  const deleteSubjectMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await apiRequest("DELETE", `/api/subjects/${id}`);
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/subjects"] });
+      toast({ title: "Success", description: "Subject deleted successfully" });
+    }
+  });
+
+  const deleteChapterMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await apiRequest("DELETE", `/api/chapters/${id}`);
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/chapters"] });
+      toast({ title: "Success", description: "Chapter deleted successfully" });
+    }
+  });
+
+  const deleteObjectiveMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await apiRequest("DELETE", `/api/objectives/${id}`);
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/objectives"] });
+      toast({ title: "Success", description: "Learning objective deleted successfully" });
+    }
+  });
+
+  const handleCreate = () => {
+    if (isEditing && editingItem) {
+      // Update existing item
+      if (activeTab === 'subjects') {
+        updateSubjectMutation.mutate({ id: editingItem.id, data: newItem });
+      } else if (activeTab === 'chapters') {
+        updateChapterMutation.mutate({ id: editingItem.id, data: newItem });
+      } else if (activeTab === 'objectives') {
+        updateObjectiveMutation.mutate({ id: editingItem.id, data: newItem });
+      }
+    } else {
+      // Create new item
+      if (activeTab === 'subjects') {
+        if (!newItem.name || !newItem.description) {
+          toast({ title: "Error", description: "Please fill in all fields", variant: "destructive" });
+          return;
+        }
+        createSubjectMutation.mutate(newItem);
+      } else if (activeTab === 'chapters') {
+        if (!newItem.name || !newItem.subjectId || !newItem.description) {
+          toast({ title: "Error", description: "Please fill in all fields", variant: "destructive" });
+          return;
+        }
+        createChapterMutation.mutate({
+          ...newItem,
+          orderIndex: chapters.filter(c => c.subjectId === newItem.subjectId).length + 1
+        });
+      } else if (activeTab === 'objectives') {
+        if (!newItem.name || !newItem.chapterId || !newItem.bloomLevel || !newItem.description) {
+          toast({ title: "Error", description: "Please fill in all fields", variant: "destructive" });
+          return;
+        }
+        createObjectiveMutation.mutate(newItem);
+      }
+    }
+  };
+
+  const handleEdit = (item: any) => {
+    setEditingItem(item);
+    setNewItem(item);
+    setIsEditing(true);
+  };
+
+  const handleDelete = (id: string, type: 'subject' | 'chapter' | 'objective') => {
+    if (!confirm(`Are you sure you want to delete this ${type}?`)) return;
+    
+    if (type === 'subject') {
+      deleteSubjectMutation.mutate(id);
+    } else if (type === 'chapter') {
+      deleteChapterMutation.mutate(id);
+    } else if (type === 'objective') {
+      deleteObjectiveMutation.mutate(id);
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditingItem(null);
+    setNewItem({});
+    setIsEditing(false);
   };
 
   const renderSubjectsTab = () => (
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Add New Subject</CardTitle>
+          <CardTitle>{isEditing ? "Edit Subject" : "Add New Subject"}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
@@ -128,14 +239,25 @@ export default function SubjectManagement() {
               data-testid="textarea-subject-description"
             />
           </div>
-          <Button 
-            onClick={handleCreate}
-            disabled={createSubjectMutation.isPending}
-            data-testid="button-create-subject"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Add Subject
-          </Button>
+          <div className="flex space-x-2">
+            <Button 
+              onClick={handleCreate}
+              disabled={createSubjectMutation.isPending || updateSubjectMutation.isPending}
+              data-testid="button-create-subject"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              {isEditing ? "Update Subject" : "Add Subject"}
+            </Button>
+            {isEditing && (
+              <Button 
+                variant="outline"
+                onClick={handleCancelEdit}
+                data-testid="button-cancel-edit"
+              >
+                Cancel
+              </Button>
+            )}
+          </div>
         </CardContent>
       </Card>
 
@@ -147,11 +269,30 @@ export default function SubjectManagement() {
           <div className="space-y-2">
             {subjects.map((subject) => (
               <div key={subject.id} className="flex items-center justify-between p-3 border rounded-lg">
-                <div>
+                <div className="flex-1">
                   <h4 className="font-medium" data-testid={`text-subject-${subject.name.toLowerCase()}`}>
                     {subject.name}
                   </h4>
                   <p className="text-sm text-gray-600">{subject.description}</p>
+                </div>
+                <div className="flex space-x-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleEdit(subject)}
+                    data-testid={`button-edit-subject-${subject.id}`}
+                  >
+                    <Edit2 className="w-4 h-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-red-400 hover:text-red-600"
+                    onClick={() => handleDelete(subject.id, 'subject')}
+                    data-testid={`button-delete-subject-${subject.id}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
                 </div>
               </div>
             ))}

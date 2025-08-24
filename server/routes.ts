@@ -236,10 +236,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/questions/:id", async (req, res) => {
     try {
-      const question = await storage.updateQuestion(req.params.id, req.body);
+      const questionData = insertQuestionSchema.parse(req.body);
+      const question = await storage.updateQuestion(req.params.id, questionData);
       res.json(question);
     } catch (error) {
-      res.status(400).json({ message: "Failed to update question" });
+      console.error("Question update error:", error);
+      res.status(400).json({ 
+        message: "Invalid question data",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
     }
   });
 
@@ -248,6 +253,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.deleteQuestion(req.params.id);
       res.status(204).send();
     } catch (error) {
+      console.error("Question delete error:", error);
       res.status(500).json({ message: "Failed to delete question" });
     }
   });

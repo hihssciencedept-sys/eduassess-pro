@@ -1,17 +1,23 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
 import { 
   Filter, Plus, Search, Edit, Copy, Trash2,
   ChevronLeft, ChevronRight
 } from "lucide-react";
 import type { Question } from "@shared/schema";
+import QuestionForm from "@/components/quiz/question-form";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function QuestionBank() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
   const [filters, setFilters] = useState({
     search: "",
     subjectId: "",
@@ -20,6 +26,9 @@ export default function QuestionBank() {
     limit: 10,
     offset: 0
   });
+
+  const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
+  const [showQuestionForm, setShowQuestionForm] = useState(false);
 
   // Convert filters object to query string for proper API call
   const queryString = new URLSearchParams();
@@ -36,6 +45,61 @@ export default function QuestionBank() {
 
   const { data: subjects = [] } = useQuery<Array<{ id: string; name: string }>>({
     queryKey: ["/api/subjects"],
+  });
+
+  // Delete question mutation
+  const deleteQuestionMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await apiRequest("DELETE", `/api/questions/${id}`);
+      return response;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Question Deleted",
+        description: "The question has been successfully removed.",
+      });
+      queryClient.invalidateQueries({ queryKey: [`/api/questions?${queryString.toString()}`] });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete question. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Copy question mutation
+  const copyQuestionMutation = useMutation({
+    mutationFn: async (question: Question) => {
+      const questionData = {
+        ...question,
+        title: `${question.title} (Copy)`,
+        createdBy: "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a", // Default teacher ID
+      };
+      delete (questionData as any).id;
+      delete (questionData as any).createdAt;
+      delete (questionData as any).updatedAt;
+      delete (questionData as any).usageCount;
+      delete (questionData as any).averageScore;
+      
+      const response = await apiRequest("POST", "/api/questions", questionData);
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Question Copied",
+        description: "A copy of the question has been created.",
+      });
+      queryClient.invalidateQueries({ queryKey: [`/api/questions?${queryString.toString()}`] });
+    },
+    onError: () => {
+      toast({
+        title: "Error", 
+        description: "Failed to copy question. Please try again.",
+        variant: "destructive",
+      });
+    },
   });
 
   const difficultyColors = {
@@ -67,6 +131,31 @@ export default function QuestionBank() {
     setFilters(prev => ({ ...prev, offset: Math.max(0, prev.offset - prev.limit) }));
   };
 
+  const handleEditQuestion = (question: Question) => {
+    setEditingQuestion(question);
+    setShowQuestionForm(true);
+  };
+
+  const handleCopyQuestion = (question: Question) => {
+    copyQuestionMutation.mutate(question);
+  };
+
+  const handleDeleteQuestion = (id: string) => {
+    if (confirm("Are you sure you want to delete this question?")) {
+      deleteQuestionMutation.mutate(id);
+    }
+  };
+
+  const handleAddQuestion = () => {
+    setEditingQuestion(null);
+    setShowQuestionForm(true);
+  };
+
+  const handleCloseQuestionForm = () => {
+    setShowQuestionForm(false);
+    setEditingQuestion(null);
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       <Card>
@@ -80,7 +169,11 @@ export default function QuestionBank() {
                 <Filter className="w-4 h-4 mr-2" />
                 Filter
               </Button>
-              <Button className="bg-primary text-white hover:bg-primary/90" data-testid="button-add-question">
+              <Button 
+                className="bg-primary text-white hover:bg-primary/90" 
+                onClick={handleAddQuestion}
+                data-testid="button-add-question"
+              >
                 <Plus className="w-4 h-4 mr-2" />
                 Add Question
               </Button>
@@ -155,7 +248,11 @@ export default function QuestionBank() {
           ) : questions.length === 0 ? (
             <div className="p-6 text-center">
               <p className="text-muted">No questions found. Try adjusting your filters or add some questions.</p>
-              <Button className="mt-4 bg-primary text-white hover:bg-primary/90" data-testid="button-add-first-question">
+              <Button 
+                className="mt-4 bg-primary text-white hover:bg-primary/90" 
+                onClick={handleAddQuestion}
+                data-testid="button-add-first-question"
+              >
                 <Plus className="w-4 h-4 mr-2" />
                 Add Your First Question
               </Button>
@@ -220,6 +317,7 @@ export default function QuestionBank() {
                             variant="ghost" 
                             size="sm"
                             className="text-primary hover:text-primary/80"
+                            onClick={() => handleEditQuestion(question)}
                             data-testid={`button-edit-${question.id}`}
                           >
                             <Edit className="h-4 w-4" />
@@ -228,6 +326,8 @@ export default function QuestionBank() {
                             variant="ghost" 
                             size="sm"
                             className="text-gray-400 hover:text-gray-600"
+                            onClick={() => handleCopyQuestion(question)}
+                            disabled={copyQuestionMutation.isPending}
                             data-testid={`button-copy-${question.id}`}
                           >
                             <Copy className="h-4 w-4" />
@@ -236,6 +336,8 @@ export default function QuestionBank() {
                             variant="ghost" 
                             size="sm"
                             className="text-red-400 hover:text-red-600"
+                            onClick={() => handleDeleteQuestion(question.id)}
+                            disabled={deleteQuestionMutation.isPending}
                             data-testid={`button-delete-${question.id}`}
                           >
                             <Trash2 className="h-4 w-4" />
@@ -281,6 +383,22 @@ export default function QuestionBank() {
           )}
         </CardContent>
       </Card>
+
+      {/* Question Form Modal/Overlay */}
+      {showQuestionForm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-auto">
+            <QuestionForm
+              question={editingQuestion}
+              onSave={() => {
+                handleCloseQuestionForm();
+                queryClient.invalidateQueries({ queryKey: [`/api/questions?${queryString.toString()}`] });
+              }}
+              onCancel={handleCloseQuestionForm}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
