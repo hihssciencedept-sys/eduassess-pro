@@ -118,10 +118,9 @@ export default function QuizGenerator() {
       mediumQuestions: Math.round((questionCount * mediumPercentage) / 100),
       hardQuestions: Math.round((questionCount * hardPercentage) / 100),
       bloomCoverage: {
-        remember: 20,
-        understand: 40,
-        apply: 30,
-        analyze: 10
+        recall: 30,
+        understanding: 40,
+        apply: 30
       }
     });
   };
@@ -134,37 +133,8 @@ export default function QuizGenerator() {
     updateConfig('selectedObjectives', newObjectives);
   };
 
-  const handleSliderChange = (field: 'easyPercentage' | 'mediumPercentage' | 'hardPercentage', value: number[]) => {
-    setConfig(prev => {
-      const newConfig = { ...prev, [field]: value[0] };
-      
-      // Ensure total difficulty percentages add up to 100%
-      const total = newConfig.easyPercentage + newConfig.mediumPercentage + newConfig.hardPercentage;
-      
-      if (total !== 100) {
-        // Adjust other difficulty levels proportionally to maintain 100% total
-        const currentField = field.replace('Percentage', '');
-        const otherFields = ['easy', 'medium', 'hard'].filter(f => f !== currentField);
-        const remaining = 100 - value[0];
-        const otherTotal = otherFields.reduce((sum, f) => sum + prev[`${f}Percentage`], 0);
-        
-        if (otherTotal > 0) {
-          otherFields.forEach(f => {
-            const proportion = prev[`${f}Percentage`] / otherTotal;
-            newConfig[`${f}Percentage`] = Math.max(0, Math.round(remaining * proportion));
-          });
-          
-          // Ensure exactly 100% by adjusting the first other field if needed
-          const finalTotal = newConfig.easyPercentage + newConfig.mediumPercentage + newConfig.hardPercentage;
-          if (finalTotal !== 100) {
-            const diff = 100 - finalTotal;
-            newConfig[`${otherFields[0]}Percentage`] += diff;
-          }
-        }
-      }
-      
-      return newConfig;
-    });
+  const handlePercentageChange = (field: 'easyPercentage' | 'mediumPercentage' | 'hardPercentage', value: number) => {
+    setConfig(prev => ({ ...prev, [field]: value }));
   };
 
   const regenerateQuiz = () => {
@@ -342,54 +312,57 @@ export default function QuizGenerator() {
                 <Label className="text-sm font-medium text-gray-700 mb-3 block">
                   Difficulty Distribution
                 </Label>
-                <div className="space-y-4">
+                <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600">Easy</span>
-                    <div className="flex items-center space-x-3">
-                      <Slider
-                        value={[config.easyPercentage]}
-                        onValueChange={(value) => handleSliderChange('easyPercentage', value)}
-                        max={100}
-                        step={5}
-                        className="w-24"
-                        data-testid="slider-easy"
+                    <label className="text-sm text-gray-600">Easy</label>
+                    <div className="flex items-center space-x-2">
+                      <Input
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={config.easyPercentage}
+                        onChange={(e) => handlePercentageChange('easyPercentage', parseInt(e.target.value) || 0)}
+                        className="w-16 text-center"
+                        data-testid="input-easy-percentage"
                       />
-                      <span className="text-sm text-gray-600 w-12" data-testid="text-easy-percentage">
-                        {config.easyPercentage}%
-                      </span>
+                      <span className="text-sm text-gray-600">%</span>
                     </div>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600">Medium</span>
-                    <div className="flex items-center space-x-3">
-                      <Slider
-                        value={[config.mediumPercentage]}
-                        onValueChange={(value) => handleSliderChange('mediumPercentage', value)}
-                        max={100}
-                        step={5}
-                        className="w-24"
-                        data-testid="slider-medium"
+                    <label className="text-sm text-gray-600">Medium</label>
+                    <div className="flex items-center space-x-2">
+                      <Input
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={config.mediumPercentage}
+                        onChange={(e) => handlePercentageChange('mediumPercentage', parseInt(e.target.value) || 0)}
+                        className="w-16 text-center"
+                        data-testid="input-medium-percentage"
                       />
-                      <span className="text-sm text-gray-600 w-12" data-testid="text-medium-percentage">
-                        {config.mediumPercentage}%
-                      </span>
+                      <span className="text-sm text-gray-600">%</span>
                     </div>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600">Hard</span>
-                    <div className="flex items-center space-x-3">
-                      <Slider
-                        value={[config.hardPercentage]}
-                        onValueChange={(value) => handleSliderChange('hardPercentage', value)}
-                        max={100}
-                        step={5}
-                        className="w-24"
-                        data-testid="slider-hard"
+                    <label className="text-sm text-gray-600">Hard</label>
+                    <div className="flex items-center space-x-2">
+                      <Input
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={config.hardPercentage}
+                        onChange={(e) => handlePercentageChange('hardPercentage', parseInt(e.target.value) || 0)}
+                        className="w-16 text-center"
+                        data-testid="input-hard-percentage"
                       />
-                      <span className="text-sm text-gray-600 w-12" data-testid="text-hard-percentage">
-                        {config.hardPercentage}%
-                      </span>
+                      <span className="text-sm text-gray-600">%</span>
                     </div>
+                  </div>
+                  <div className="text-xs text-gray-500 mt-2">
+                    Total: {config.easyPercentage + config.mediumPercentage + config.hardPercentage}%
+                    {config.easyPercentage + config.mediumPercentage + config.hardPercentage !== 100 && (
+                      <span className="text-red-500 ml-2">Must add up to 100%</span>
+                    )}
                   </div>
                 </div>
               </div>

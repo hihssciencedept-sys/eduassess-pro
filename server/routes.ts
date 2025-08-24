@@ -200,7 +200,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const question = await storage.createQuestion(questionData);
       res.status(201).json(question);
     } catch (error) {
-      res.status(400).json({ message: "Invalid question data" });
+      console.error("Question creation error:", error);
+      res.status(400).json({ 
+        message: "Invalid question data",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
     }
   });
 
@@ -309,10 +313,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/quizzes", async (req, res) => {
     try {
       const quizData = insertQuizSchema.parse(req.body);
+      
+      // Validate difficulty distribution adds up to 100%
+      const { easyPercentage = 0, mediumPercentage = 0, hardPercentage = 0 } = quizData;
+      if (easyPercentage + mediumPercentage + hardPercentage !== 100) {
+        return res.status(400).json({ 
+          message: "Difficulty percentages must add up to 100%",
+          current: easyPercentage + mediumPercentage + hardPercentage 
+        });
+      }
+      
       const quiz = await storage.createQuiz(quizData);
       res.status(201).json(quiz);
     } catch (error) {
-      res.status(400).json({ message: "Invalid quiz data" });
+      console.error("Quiz creation error:", error);
+      res.status(400).json({ 
+        message: "Invalid quiz data",
+        error: error instanceof Error ? error.message : 'Unknown error' 
+      });
     }
   });
 
