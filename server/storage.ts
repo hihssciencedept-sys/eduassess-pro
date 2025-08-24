@@ -1,0 +1,565 @@
+import { 
+  users, subjects, chapters, learningObjectives, questions, quizzes, quizQuestions,
+  studentQuizAttempts, studentAnswers, studentProgress,
+  type User, type InsertUser, type Subject, type InsertSubject, type Chapter, type InsertChapter,
+  type LearningObjective, type InsertLearningObjective, type Question, type InsertQuestion,
+  type Quiz, type InsertQuiz, type QuizQuestion, type InsertQuizQuestion,
+  type StudentQuizAttempt, type InsertStudentQuizAttempt, type StudentAnswer, type InsertStudentAnswer,
+  type StudentProgress, type InsertStudentProgress
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, and, desc, asc, like, inArray, sql } from "drizzle-orm";
+
+export interface IStorage {
+  // User operations
+  getUser(id: string): Promise<User | undefined>;
+  getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
+
+  // Subject operations
+  getSubjects(): Promise<Subject[]>;
+  getSubject(id: string): Promise<Subject | undefined>;
+  createSubject(subject: InsertSubject): Promise<Subject>;
+  updateSubject(id: string, subject: Partial<Subject>): Promise<Subject>;
+  deleteSubject(id: string): Promise<void>;
+
+  // Chapter operations
+  getChaptersBySubject(subjectId: string): Promise<Chapter[]>;
+  getChapter(id: string): Promise<Chapter | undefined>;
+  createChapter(chapter: InsertChapter): Promise<Chapter>;
+  updateChapter(id: string, chapter: Partial<Chapter>): Promise<Chapter>;
+  deleteChapter(id: string): Promise<void>;
+
+  // Learning objective operations
+  getLearningObjectivesByChapter(chapterId: string): Promise<LearningObjective[]>;
+  getLearningObjective(id: string): Promise<LearningObjective | undefined>;
+  createLearningObjective(objective: InsertLearningObjective): Promise<LearningObjective>;
+  updateLearningObjective(id: string, objective: Partial<LearningObjective>): Promise<LearningObjective>;
+  deleteLearningObjective(id: string): Promise<void>;
+
+  // Question operations
+  getQuestions(filters?: {
+    subjectId?: string;
+    chapterId?: string;
+    difficulty?: string;
+    bloomLevel?: string;
+    search?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<Question[]>;
+  getQuestion(id: string): Promise<Question | undefined>;
+  createQuestion(question: InsertQuestion): Promise<Question>;
+  updateQuestion(id: string, question: Partial<Question>): Promise<Question>;
+  deleteQuestion(id: string): Promise<void>;
+  updateQuestionStats(id: string, usageIncrement: number, newScore?: number): Promise<void>;
+
+  // Quiz operations
+  getQuizzes(createdBy?: string): Promise<Quiz[]>;
+  getQuiz(id: string): Promise<Quiz | undefined>;
+  getQuizWithQuestions(id: string): Promise<Quiz & { questions: (QuizQuestion & { question: Question })[] } | undefined>;
+  createQuiz(quiz: InsertQuiz): Promise<Quiz>;
+  updateQuiz(id: string, quiz: Partial<Quiz>): Promise<Quiz>;
+  deleteQuiz(id: string): Promise<void>;
+
+  // Quiz question operations
+  addQuestionsToQuiz(quizId: string, questionIds: string[]): Promise<void>;
+  removeQuestionFromQuiz(quizId: string, questionId: string): Promise<void>;
+  getQuizQuestions(quizId: string): Promise<(QuizQuestion & { question: Question })[]>;
+
+  // Student quiz attempt operations
+  getStudentAttempts(studentId: string, quizId?: string): Promise<StudentQuizAttempt[]>;
+  getAttempt(id: string): Promise<StudentQuizAttempt | undefined>;
+  createAttempt(attempt: InsertStudentQuizAttempt): Promise<StudentQuizAttempt>;
+  updateAttempt(id: string, attempt: Partial<StudentQuizAttempt>): Promise<StudentQuizAttempt>;
+  getAttemptWithAnswers(id: string): Promise<StudentQuizAttempt & { answers: (StudentAnswer & { question: Question })[] } | undefined>;
+
+  // Student answer operations
+  submitAnswer(answer: InsertStudentAnswer): Promise<StudentAnswer>;
+  getStudentAnswers(attemptId: string): Promise<(StudentAnswer & { question: Question })[]>;
+
+  // Student progress operations
+  getStudentProgress(studentId: string, subjectId?: string): Promise<StudentProgress[]>;
+  updateStudentProgress(progress: InsertStudentProgress): Promise<StudentProgress>;
+  getStudentStats(studentId: string): Promise<{
+    totalQuizzes: number;
+    completedQuizzes: number;
+    averageScore: number;
+    totalTimeSpent: number;
+  }>;
+
+  // Analytics operations
+  getSubjectStats(subjectId: string): Promise<{
+    totalQuestions: number;
+    totalQuizzes: number;
+    totalStudents: number;
+    averagePerformance: number;
+  }>;
+  getLearningGaps(studentId: string, subjectId: string): Promise<{
+    learningObjectiveId: string;
+    objectiveName: string;
+    masteryLevel: number;
+    questionsAttempted: number;
+    questionsCorrect: number;
+    averageScore: number;
+  }[]>;
+}
+
+export class DatabaseStorage implements IStorage {
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user || undefined;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const [user] = await db.insert(users).values(insertUser).returning();
+    return user;
+  }
+
+  async getSubjects(): Promise<Subject[]> {
+    return await db.select().from(subjects).orderBy(asc(subjects.name));
+  }
+
+  async getSubject(id: string): Promise<Subject | undefined> {
+    const [subject] = await db.select().from(subjects).where(eq(subjects.id, id));
+    return subject || undefined;
+  }
+
+  async createSubject(subject: InsertSubject): Promise<Subject> {
+    const [newSubject] = await db.insert(subjects).values(subject).returning();
+    return newSubject;
+  }
+
+  async updateSubject(id: string, subject: Partial<Subject>): Promise<Subject> {
+    const [updated] = await db.update(subjects).set(subject).where(eq(subjects.id, id)).returning();
+    return updated;
+  }
+
+  async deleteSubject(id: string): Promise<void> {
+    await db.delete(subjects).where(eq(subjects.id, id));
+  }
+
+  async getChaptersBySubject(subjectId: string): Promise<Chapter[]> {
+    return await db.select().from(chapters).where(eq(chapters.subjectId, subjectId)).orderBy(asc(chapters.orderIndex));
+  }
+
+  async getChapter(id: string): Promise<Chapter | undefined> {
+    const [chapter] = await db.select().from(chapters).where(eq(chapters.id, id));
+    return chapter || undefined;
+  }
+
+  async createChapter(chapter: InsertChapter): Promise<Chapter> {
+    const [newChapter] = await db.insert(chapters).values(chapter).returning();
+    return newChapter;
+  }
+
+  async updateChapter(id: string, chapter: Partial<Chapter>): Promise<Chapter> {
+    const [updated] = await db.update(chapters).set(chapter).where(eq(chapters.id, id)).returning();
+    return updated;
+  }
+
+  async deleteChapter(id: string): Promise<void> {
+    await db.delete(chapters).where(eq(chapters.id, id));
+  }
+
+  async getLearningObjectivesByChapter(chapterId: string): Promise<LearningObjective[]> {
+    return await db.select().from(learningObjectives).where(eq(learningObjectives.chapterId, chapterId));
+  }
+
+  async getLearningObjective(id: string): Promise<LearningObjective | undefined> {
+    const [objective] = await db.select().from(learningObjectives).where(eq(learningObjectives.id, id));
+    return objective || undefined;
+  }
+
+  async createLearningObjective(objective: InsertLearningObjective): Promise<LearningObjective> {
+    const [newObjective] = await db.insert(learningObjectives).values(objective).returning();
+    return newObjective;
+  }
+
+  async updateLearningObjective(id: string, objective: Partial<LearningObjective>): Promise<LearningObjective> {
+    const [updated] = await db.update(learningObjectives).set(objective).where(eq(learningObjectives.id, id)).returning();
+    return updated;
+  }
+
+  async deleteLearningObjective(id: string): Promise<void> {
+    await db.delete(learningObjectives).where(eq(learningObjectives.id, id));
+  }
+
+  async getQuestions(filters?: {
+    subjectId?: string;
+    chapterId?: string;
+    difficulty?: string;
+    bloomLevel?: string;
+    search?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<Question[]> {
+    let query = db.select().from(questions);
+    
+    const conditions = [];
+    if (filters?.subjectId) {
+      conditions.push(eq(questions.subjectId, filters.subjectId));
+    }
+    if (filters?.chapterId) {
+      conditions.push(eq(questions.chapterId, filters.chapterId));
+    }
+    if (filters?.difficulty) {
+      conditions.push(eq(questions.difficulty, filters.difficulty));
+    }
+    if (filters?.bloomLevel) {
+      conditions.push(eq(questions.bloomLevel, filters.bloomLevel));
+    }
+    if (filters?.search) {
+      conditions.push(like(questions.title, `%${filters.search}%`));
+    }
+
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions));
+    }
+
+    query = query.orderBy(desc(questions.createdAt));
+
+    if (filters?.limit) {
+      query = query.limit(filters.limit);
+    }
+    if (filters?.offset) {
+      query = query.offset(filters.offset);
+    }
+
+    return await query;
+  }
+
+  async getQuestion(id: string): Promise<Question | undefined> {
+    const [question] = await db.select().from(questions).where(eq(questions.id, id));
+    return question || undefined;
+  }
+
+  async createQuestion(question: InsertQuestion): Promise<Question> {
+    const [newQuestion] = await db.insert(questions).values(question).returning();
+    return newQuestion;
+  }
+
+  async updateQuestion(id: string, question: Partial<Question>): Promise<Question> {
+    const [updated] = await db.update(questions).set({
+      ...question,
+      updatedAt: sql`now()`
+    }).where(eq(questions.id, id)).returning();
+    return updated;
+  }
+
+  async deleteQuestion(id: string): Promise<void> {
+    await db.delete(questions).where(eq(questions.id, id));
+  }
+
+  async updateQuestionStats(id: string, usageIncrement: number, newScore?: number): Promise<void> {
+    const updates: any = {
+      usageCount: sql`${questions.usageCount} + ${usageIncrement}`,
+      updatedAt: sql`now()`
+    };
+    
+    if (newScore !== undefined) {
+      updates.averageScore = newScore;
+    }
+
+    await db.update(questions).set(updates).where(eq(questions.id, id));
+  }
+
+  async getQuizzes(createdBy?: string): Promise<Quiz[]> {
+    let query = db.select().from(quizzes);
+    
+    if (createdBy) {
+      query = query.where(eq(quizzes.createdBy, createdBy));
+    }
+
+    return await query.orderBy(desc(quizzes.createdAt));
+  }
+
+  async getQuiz(id: string): Promise<Quiz | undefined> {
+    const [quiz] = await db.select().from(quizzes).where(eq(quizzes.id, id));
+    return quiz || undefined;
+  }
+
+  async getQuizWithQuestions(id: string): Promise<Quiz & { questions: (QuizQuestion & { question: Question })[] } | undefined> {
+    const quiz = await this.getQuiz(id);
+    if (!quiz) return undefined;
+
+    const quizQuestionsWithDetails = await db
+      .select()
+      .from(quizQuestions)
+      .innerJoin(questions, eq(quizQuestions.questionId, questions.id))
+      .where(eq(quizQuestions.quizId, id))
+      .orderBy(asc(quizQuestions.orderIndex));
+
+    return {
+      ...quiz,
+      questions: quizQuestionsWithDetails.map(row => ({
+        ...row.quiz_questions,
+        question: row.questions
+      }))
+    };
+  }
+
+  async createQuiz(quiz: InsertQuiz): Promise<Quiz> {
+    const [newQuiz] = await db.insert(quizzes).values(quiz).returning();
+    return newQuiz;
+  }
+
+  async updateQuiz(id: string, quiz: Partial<Quiz>): Promise<Quiz> {
+    const [updated] = await db.update(quizzes).set({
+      ...quiz,
+      updatedAt: sql`now()`
+    }).where(eq(quizzes.id, id)).returning();
+    return updated;
+  }
+
+  async deleteQuiz(id: string): Promise<void> {
+    await db.delete(quizzes).where(eq(quizzes.id, id));
+  }
+
+  async addQuestionsToQuiz(quizId: string, questionIds: string[]): Promise<void> {
+    const quizQuestionData = questionIds.map((questionId, index) => ({
+      quizId,
+      questionId,
+      orderIndex: index,
+      points: 1
+    }));
+
+    await db.insert(quizQuestions).values(quizQuestionData);
+  }
+
+  async removeQuestionFromQuiz(quizId: string, questionId: string): Promise<void> {
+    await db.delete(quizQuestions).where(
+      and(
+        eq(quizQuestions.quizId, quizId),
+        eq(quizQuestions.questionId, questionId)
+      )
+    );
+  }
+
+  async getQuizQuestions(quizId: string): Promise<(QuizQuestion & { question: Question })[]> {
+    const result = await db
+      .select()
+      .from(quizQuestions)
+      .innerJoin(questions, eq(quizQuestions.questionId, questions.id))
+      .where(eq(quizQuestions.quizId, quizId))
+      .orderBy(asc(quizQuestions.orderIndex));
+
+    return result.map(row => ({
+      ...row.quiz_questions,
+      question: row.questions
+    }));
+  }
+
+  async getStudentAttempts(studentId: string, quizId?: string): Promise<StudentQuizAttempt[]> {
+    let query = db.select().from(studentQuizAttempts).where(eq(studentQuizAttempts.studentId, studentId));
+    
+    if (quizId) {
+      query = query.where(and(
+        eq(studentQuizAttempts.studentId, studentId),
+        eq(studentQuizAttempts.quizId, quizId)
+      ));
+    }
+
+    return await query.orderBy(desc(studentQuizAttempts.startedAt));
+  }
+
+  async getAttempt(id: string): Promise<StudentQuizAttempt | undefined> {
+    const [attempt] = await db.select().from(studentQuizAttempts).where(eq(studentQuizAttempts.id, id));
+    return attempt || undefined;
+  }
+
+  async createAttempt(attempt: InsertStudentQuizAttempt): Promise<StudentQuizAttempt> {
+    const [newAttempt] = await db.insert(studentQuizAttempts).values(attempt).returning();
+    return newAttempt;
+  }
+
+  async updateAttempt(id: string, attempt: Partial<StudentQuizAttempt>): Promise<StudentQuizAttempt> {
+    const [updated] = await db.update(studentQuizAttempts).set(attempt).where(eq(studentQuizAttempts.id, id)).returning();
+    return updated;
+  }
+
+  async getAttemptWithAnswers(id: string): Promise<StudentQuizAttempt & { answers: (StudentAnswer & { question: Question })[] } | undefined> {
+    const attempt = await this.getAttempt(id);
+    if (!attempt) return undefined;
+
+    const answersWithQuestions = await db
+      .select()
+      .from(studentAnswers)
+      .innerJoin(questions, eq(studentAnswers.questionId, questions.id))
+      .where(eq(studentAnswers.attemptId, id));
+
+    return {
+      ...attempt,
+      answers: answersWithQuestions.map(row => ({
+        ...row.student_answers,
+        question: row.questions
+      }))
+    };
+  }
+
+  async submitAnswer(answer: InsertStudentAnswer): Promise<StudentAnswer> {
+    const [newAnswer] = await db.insert(studentAnswers).values(answer).returning();
+    return newAnswer;
+  }
+
+  async getStudentAnswers(attemptId: string): Promise<(StudentAnswer & { question: Question })[]> {
+    const result = await db
+      .select()
+      .from(studentAnswers)
+      .innerJoin(questions, eq(studentAnswers.questionId, questions.id))
+      .where(eq(studentAnswers.attemptId, attemptId));
+
+    return result.map(row => ({
+      ...row.student_answers,
+      question: row.questions
+    }));
+  }
+
+  async getStudentProgress(studentId: string, subjectId?: string): Promise<StudentProgress[]> {
+    let query = db.select().from(studentProgress).where(eq(studentProgress.studentId, studentId));
+    
+    if (subjectId) {
+      query = query.where(and(
+        eq(studentProgress.studentId, studentId),
+        eq(studentProgress.subjectId, subjectId)
+      ));
+    }
+
+    return await query;
+  }
+
+  async updateStudentProgress(progress: InsertStudentProgress): Promise<StudentProgress> {
+    const existing = await db.select().from(studentProgress).where(
+      and(
+        eq(studentProgress.studentId, progress.studentId),
+        eq(studentProgress.subjectId, progress.subjectId),
+        progress.chapterId ? eq(studentProgress.chapterId, progress.chapterId) : sql`chapter_id IS NULL`,
+        progress.learningObjectiveId ? eq(studentProgress.learningObjectiveId, progress.learningObjectiveId) : sql`learning_objective_id IS NULL`
+      )
+    );
+
+    if (existing.length > 0) {
+      const [updated] = await db.update(studentProgress).set({
+        ...progress,
+        updatedAt: sql`now()`
+      }).where(eq(studentProgress.id, existing[0].id)).returning();
+      return updated;
+    } else {
+      const [newProgress] = await db.insert(studentProgress).values(progress).returning();
+      return newProgress;
+    }
+  }
+
+  async getStudentStats(studentId: string): Promise<{
+    totalQuizzes: number;
+    completedQuizzes: number;
+    averageScore: number;
+    totalTimeSpent: number;
+  }> {
+    const attempts = await db.select().from(studentQuizAttempts).where(eq(studentQuizAttempts.studentId, studentId));
+    
+    const totalQuizzes = attempts.length;
+    const completedQuizzes = attempts.filter(a => a.status === 'completed').length;
+    const averageScore = completedQuizzes > 0 
+      ? attempts.filter(a => a.status === 'completed').reduce((sum, a) => sum + (a.percentage || 0), 0) / completedQuizzes 
+      : 0;
+    const totalTimeSpent = attempts.reduce((sum, a) => sum + (a.timeSpent || 0), 0);
+
+    return {
+      totalQuizzes,
+      completedQuizzes,
+      averageScore,
+      totalTimeSpent
+    };
+  }
+
+  async getSubjectStats(subjectId: string): Promise<{
+    totalQuestions: number;
+    totalQuizzes: number;
+    totalStudents: number;
+    averagePerformance: number;
+  }> {
+    const totalQuestions = await db.select({ count: sql<number>`count(*)` }).from(questions).where(eq(questions.subjectId, subjectId));
+    const totalQuizzes = await db.select({ count: sql<number>`count(*)` }).from(quizzes).where(eq(quizzes.subjectId, subjectId));
+    
+    // Get unique students who have taken quizzes in this subject
+    const studentsResult = await db
+      .select({ count: sql<number>`count(distinct ${studentQuizAttempts.studentId})` })
+      .from(studentQuizAttempts)
+      .innerJoin(quizzes, eq(studentQuizAttempts.quizId, quizzes.id))
+      .where(eq(quizzes.subjectId, subjectId));
+
+    // Calculate average performance
+    const performanceResult = await db
+      .select({ avg: sql<number>`avg(${studentQuizAttempts.percentage})` })
+      .from(studentQuizAttempts)
+      .innerJoin(quizzes, eq(studentQuizAttempts.quizId, quizzes.id))
+      .where(and(
+        eq(quizzes.subjectId, subjectId),
+        eq(studentQuizAttempts.status, 'completed')
+      ));
+
+    return {
+      totalQuestions: totalQuestions[0]?.count || 0,
+      totalQuizzes: totalQuizzes[0]?.count || 0,
+      totalStudents: studentsResult[0]?.count || 0,
+      averagePerformance: performanceResult[0]?.avg || 0
+    };
+  }
+
+  async getLearningGaps(studentId: string, subjectId: string): Promise<{
+    learningObjectiveId: string;
+    objectiveName: string;
+    masteryLevel: number;
+    questionsAttempted: number;
+    questionsCorrect: number;
+    averageScore: number;
+  }[]> {
+    const result = await db
+      .select({
+        learningObjectiveId: learningObjectives.id,
+        objectiveName: learningObjectives.name,
+        masteryLevel: sql<number>`coalesce(${studentProgress.masteryLevel}, 0)`,
+        questionsAttempted: sql<number>`count(${studentAnswers.id})`,
+        questionsCorrect: sql<number>`sum(case when ${studentAnswers.isCorrect} then 1 else 0 end)`,
+        averageScore: sql<number>`avg(${studentAnswers.pointsEarned})`
+      })
+      .from(learningObjectives)
+      .innerJoin(chapters, eq(learningObjectives.chapterId, chapters.id))
+      .leftJoin(studentProgress, and(
+        eq(studentProgress.studentId, studentId),
+        eq(studentProgress.learningObjectiveId, learningObjectives.id)
+      ))
+      .leftJoin(questions, eq(questions.learningObjectiveId, learningObjectives.id))
+      .leftJoin(studentAnswers, and(
+        eq(studentAnswers.questionId, questions.id)
+      ))
+      .leftJoin(studentQuizAttempts, and(
+        eq(studentAnswers.attemptId, studentQuizAttempts.id),
+        eq(studentQuizAttempts.studentId, studentId)
+      ))
+      .where(eq(chapters.subjectId, subjectId))
+      .groupBy(learningObjectives.id, learningObjectives.name, studentProgress.masteryLevel);
+
+    return result.map(row => ({
+      learningObjectiveId: row.learningObjectiveId,
+      objectiveName: row.objectiveName,
+      masteryLevel: row.masteryLevel,
+      questionsAttempted: row.questionsAttempted || 0,
+      questionsCorrect: row.questionsCorrect || 0,
+      averageScore: row.averageScore || 0
+    }));
+  }
+}
+
+export const storage = new DatabaseStorage();

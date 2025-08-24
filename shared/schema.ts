@@ -1,0 +1,341 @@
+import { sql } from "drizzle-orm";
+import { pgTable, text, varchar, integer, timestamp, jsonb, boolean, uuid, real } from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  username: text("username").notNull().unique(),
+  email: text("email").notNull().unique(),
+  password: text("password").notNull(),
+  role: text("role").notNull().default("teacher"), // teacher, student, parent
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const subjects = pgTable("subjects", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description"),
+  createdBy: uuid("created_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const chapters = pgTable("chapters", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description"),
+  subjectId: uuid("subject_id").references(() => subjects.id).notNull(),
+  orderIndex: integer("order_index").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const learningObjectives = pgTable("learning_objectives", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description"),
+  chapterId: uuid("chapter_id").references(() => chapters.id).notNull(),
+  bloomLevel: text("bloom_level").notNull(), // remember, understand, apply, analyze, evaluate, create
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const questions = pgTable("questions", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  type: text("type").notNull(), // multiple_choice, short_answer, essay, true_false
+  options: jsonb("options"), // for multiple choice questions
+  correctAnswer: text("correct_answer"),
+  explanation: text("explanation"),
+  difficulty: text("difficulty").notNull(), // easy, medium, hard
+  points: integer("points").default(1),
+  timeLimit: integer("time_limit"), // in seconds
+  subjectId: uuid("subject_id").references(() => subjects.id).notNull(),
+  chapterId: uuid("chapter_id").references(() => chapters.id),
+  learningObjectiveId: uuid("learning_objective_id").references(() => learningObjectives.id),
+  bloomLevel: text("bloom_level").notNull(),
+  concepts: text("concepts").array(),
+  createdBy: uuid("created_by").references(() => users.id).notNull(),
+  usageCount: integer("usage_count").default(0),
+  averageScore: real("average_score").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const quizzes = pgTable("quizzes", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  description: text("description"),
+  subjectId: uuid("subject_id").references(() => subjects.id).notNull(),
+  chapterId: uuid("chapter_id").references(() => chapters.id),
+  timeLimit: integer("time_limit"), // in minutes
+  totalPoints: integer("total_points").default(0),
+  passingScore: real("passing_score").default(60),
+  isActive: boolean("is_active").default(true),
+  instructions: text("instructions"),
+  createdBy: uuid("created_by").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const quizQuestions = pgTable("quiz_questions", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  quizId: uuid("quiz_id").references(() => quizzes.id).notNull(),
+  questionId: uuid("question_id").references(() => questions.id).notNull(),
+  orderIndex: integer("order_index").notNull(),
+  points: integer("points").default(1),
+});
+
+export const studentQuizAttempts = pgTable("student_quiz_attempts", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: uuid("student_id").references(() => users.id).notNull(),
+  quizId: uuid("quiz_id").references(() => quizzes.id).notNull(),
+  startedAt: timestamp("started_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+  totalScore: real("total_score").default(0),
+  totalPoints: integer("total_points").default(0),
+  percentage: real("percentage").default(0),
+  timeSpent: integer("time_spent"), // in seconds
+  status: text("status").default("in_progress"), // in_progress, completed, abandoned
+});
+
+export const studentAnswers = pgTable("student_answers", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  attemptId: uuid("attempt_id").references(() => studentQuizAttempts.id).notNull(),
+  questionId: uuid("question_id").references(() => questions.id).notNull(),
+  answer: text("answer"),
+  isCorrect: boolean("is_correct").default(false),
+  pointsEarned: real("points_earned").default(0),
+  timeSpent: integer("time_spent"), // in seconds
+  submittedAt: timestamp("submitted_at").defaultNow(),
+});
+
+export const studentProgress = pgTable("student_progress", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  studentId: uuid("student_id").references(() => users.id).notNull(),
+  subjectId: uuid("subject_id").references(() => subjects.id).notNull(),
+  chapterId: uuid("chapter_id").references(() => chapters.id),
+  learningObjectiveId: uuid("learning_objective_id").references(() => learningObjectives.id),
+  masteryLevel: real("mastery_level").default(0), // 0-100
+  attemptsCount: integer("attempts_count").default(0),
+  lastAttemptAt: timestamp("last_attempt_at"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Relations
+export const usersRelations = relations(users, ({ many }) => ({
+  createdSubjects: many(subjects),
+  createdQuestions: many(questions),
+  createdQuizzes: many(quizzes),
+  quizAttempts: many(studentQuizAttempts),
+  progress: many(studentProgress),
+}));
+
+export const subjectsRelations = relations(subjects, ({ one, many }) => ({
+  createdBy: one(users, {
+    fields: [subjects.createdBy],
+    references: [users.id],
+  }),
+  chapters: many(chapters),
+  questions: many(questions),
+  quizzes: many(quizzes),
+  progress: many(studentProgress),
+}));
+
+export const chaptersRelations = relations(chapters, ({ one, many }) => ({
+  subject: one(subjects, {
+    fields: [chapters.subjectId],
+    references: [subjects.id],
+  }),
+  learningObjectives: many(learningObjectives),
+  questions: many(questions),
+  quizzes: many(quizzes),
+  progress: many(studentProgress),
+}));
+
+export const learningObjectivesRelations = relations(learningObjectives, ({ one, many }) => ({
+  chapter: one(chapters, {
+    fields: [learningObjectives.chapterId],
+    references: [chapters.id],
+  }),
+  questions: many(questions),
+  progress: many(studentProgress),
+}));
+
+export const questionsRelations = relations(questions, ({ one, many }) => ({
+  subject: one(subjects, {
+    fields: [questions.subjectId],
+    references: [subjects.id],
+  }),
+  chapter: one(chapters, {
+    fields: [questions.chapterId],
+    references: [chapters.id],
+  }),
+  learningObjective: one(learningObjectives, {
+    fields: [questions.learningObjectiveId],
+    references: [learningObjectives.id],
+  }),
+  createdBy: one(users, {
+    fields: [questions.createdBy],
+    references: [users.id],
+  }),
+  quizQuestions: many(quizQuestions),
+  studentAnswers: many(studentAnswers),
+}));
+
+export const quizzesRelations = relations(quizzes, ({ one, many }) => ({
+  subject: one(subjects, {
+    fields: [quizzes.subjectId],
+    references: [subjects.id],
+  }),
+  chapter: one(chapters, {
+    fields: [quizzes.chapterId],
+    references: [chapters.id],
+  }),
+  createdBy: one(users, {
+    fields: [quizzes.createdBy],
+    references: [users.id],
+  }),
+  quizQuestions: many(quizQuestions),
+  attempts: many(studentQuizAttempts),
+}));
+
+export const quizQuestionsRelations = relations(quizQuestions, ({ one }) => ({
+  quiz: one(quizzes, {
+    fields: [quizQuestions.quizId],
+    references: [quizzes.id],
+  }),
+  question: one(questions, {
+    fields: [quizQuestions.questionId],
+    references: [questions.id],
+  }),
+}));
+
+export const studentQuizAttemptsRelations = relations(studentQuizAttempts, ({ one, many }) => ({
+  student: one(users, {
+    fields: [studentQuizAttempts.studentId],
+    references: [users.id],
+  }),
+  quiz: one(quizzes, {
+    fields: [studentQuizAttempts.quizId],
+    references: [quizzes.id],
+  }),
+  answers: many(studentAnswers),
+}));
+
+export const studentAnswersRelations = relations(studentAnswers, ({ one }) => ({
+  attempt: one(studentQuizAttempts, {
+    fields: [studentAnswers.attemptId],
+    references: [studentQuizAttempts.id],
+  }),
+  question: one(questions, {
+    fields: [studentAnswers.questionId],
+    references: [questions.id],
+  }),
+}));
+
+export const studentProgressRelations = relations(studentProgress, ({ one }) => ({
+  student: one(users, {
+    fields: [studentProgress.studentId],
+    references: [users.id],
+  }),
+  subject: one(subjects, {
+    fields: [studentProgress.subjectId],
+    references: [subjects.id],
+  }),
+  chapter: one(chapters, {
+    fields: [studentProgress.chapterId],
+    references: [chapters.id],
+  }),
+  learningObjective: one(learningObjectives, {
+    fields: [studentProgress.learningObjectiveId],
+    references: [learningObjectives.id],
+  }),
+}));
+
+// Insert schemas
+export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertSubjectSchema = createInsertSchema(subjects).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertChapterSchema = createInsertSchema(chapters).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertLearningObjectiveSchema = createInsertSchema(learningObjectives).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertQuestionSchema = createInsertSchema(questions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  usageCount: true,
+  averageScore: true,
+});
+
+export const insertQuizSchema = createInsertSchema(quizzes).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertQuizQuestionSchema = createInsertSchema(quizQuestions).omit({
+  id: true,
+});
+
+export const insertStudentQuizAttemptSchema = createInsertSchema(studentQuizAttempts).omit({
+  id: true,
+  startedAt: true,
+});
+
+export const insertStudentAnswerSchema = createInsertSchema(studentAnswers).omit({
+  id: true,
+  submittedAt: true,
+});
+
+export const insertStudentProgressSchema = createInsertSchema(studentProgress).omit({
+  id: true,
+  updatedAt: true,
+});
+
+// Types
+export type User = typeof users.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
+
+export type Subject = typeof subjects.$inferSelect;
+export type InsertSubject = z.infer<typeof insertSubjectSchema>;
+
+export type Chapter = typeof chapters.$inferSelect;
+export type InsertChapter = z.infer<typeof insertChapterSchema>;
+
+export type LearningObjective = typeof learningObjectives.$inferSelect;
+export type InsertLearningObjective = z.infer<typeof insertLearningObjectiveSchema>;
+
+export type Question = typeof questions.$inferSelect;
+export type InsertQuestion = z.infer<typeof insertQuestionSchema>;
+
+export type Quiz = typeof quizzes.$inferSelect;
+export type InsertQuiz = z.infer<typeof insertQuizSchema>;
+
+export type QuizQuestion = typeof quizQuestions.$inferSelect;
+export type InsertQuizQuestion = z.infer<typeof insertQuizQuestionSchema>;
+
+export type StudentQuizAttempt = typeof studentQuizAttempts.$inferSelect;
+export type InsertStudentQuizAttempt = z.infer<typeof insertStudentQuizAttemptSchema>;
+
+export type StudentAnswer = typeof studentAnswers.$inferSelect;
+export type InsertStudentAnswer = z.infer<typeof insertStudentAnswerSchema>;
+
+export type StudentProgress = typeof studentProgress.$inferSelect;
+export type InsertStudentProgress = z.infer<typeof insertStudentProgressSchema>;

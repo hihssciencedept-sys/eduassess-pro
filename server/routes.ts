@@ -1,0 +1,464 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { 
+  insertUserSchema, insertSubjectSchema, insertChapterSchema, insertLearningObjectiveSchema,
+  insertQuestionSchema, insertQuizSchema, insertStudentQuizAttemptSchema, insertStudentAnswerSchema
+} from "@shared/schema";
+import multer from "multer";
+
+// Configure multer for file uploads
+const upload = multer({ 
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
+});
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // User routes
+  app.get("/api/users/:id", async (req, res) => {
+    try {
+      const user = await storage.getUser(req.params.id);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      res.json(user);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get user" });
+    }
+  });
+
+  app.post("/api/users", async (req, res) => {
+    try {
+      const userData = insertUserSchema.parse(req.body);
+      const user = await storage.createUser(userData);
+      res.status(201).json(user);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid user data" });
+    }
+  });
+
+  // Subject routes
+  app.get("/api/subjects", async (req, res) => {
+    try {
+      const subjects = await storage.getSubjects();
+      res.json(subjects);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get subjects" });
+    }
+  });
+
+  app.get("/api/subjects/:id", async (req, res) => {
+    try {
+      const subject = await storage.getSubject(req.params.id);
+      if (!subject) {
+        return res.status(404).json({ message: "Subject not found" });
+      }
+      res.json(subject);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get subject" });
+    }
+  });
+
+  app.post("/api/subjects", async (req, res) => {
+    try {
+      const subjectData = insertSubjectSchema.parse(req.body);
+      const subject = await storage.createSubject(subjectData);
+      res.status(201).json(subject);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid subject data" });
+    }
+  });
+
+  app.put("/api/subjects/:id", async (req, res) => {
+    try {
+      const subject = await storage.updateSubject(req.params.id, req.body);
+      res.json(subject);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to update subject" });
+    }
+  });
+
+  app.delete("/api/subjects/:id", async (req, res) => {
+    try {
+      await storage.deleteSubject(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete subject" });
+    }
+  });
+
+  // Chapter routes
+  app.get("/api/subjects/:subjectId/chapters", async (req, res) => {
+    try {
+      const chapters = await storage.getChaptersBySubject(req.params.subjectId);
+      res.json(chapters);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get chapters" });
+    }
+  });
+
+  app.post("/api/chapters", async (req, res) => {
+    try {
+      const chapterData = insertChapterSchema.parse(req.body);
+      const chapter = await storage.createChapter(chapterData);
+      res.status(201).json(chapter);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid chapter data" });
+    }
+  });
+
+  app.put("/api/chapters/:id", async (req, res) => {
+    try {
+      const chapter = await storage.updateChapter(req.params.id, req.body);
+      res.json(chapter);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to update chapter" });
+    }
+  });
+
+  app.delete("/api/chapters/:id", async (req, res) => {
+    try {
+      await storage.deleteChapter(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete chapter" });
+    }
+  });
+
+  // Learning objective routes
+  app.get("/api/chapters/:chapterId/objectives", async (req, res) => {
+    try {
+      const objectives = await storage.getLearningObjectivesByChapter(req.params.chapterId);
+      res.json(objectives);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get learning objectives" });
+    }
+  });
+
+  app.post("/api/objectives", async (req, res) => {
+    try {
+      const objectiveData = insertLearningObjectiveSchema.parse(req.body);
+      const objective = await storage.createLearningObjective(objectiveData);
+      res.status(201).json(objective);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid learning objective data" });
+    }
+  });
+
+  app.put("/api/objectives/:id", async (req, res) => {
+    try {
+      const objective = await storage.updateLearningObjective(req.params.id, req.body);
+      res.json(objective);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to update learning objective" });
+    }
+  });
+
+  app.delete("/api/objectives/:id", async (req, res) => {
+    try {
+      await storage.deleteLearningObjective(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete learning objective" });
+    }
+  });
+
+  // Question routes
+  app.get("/api/questions", async (req, res) => {
+    try {
+      const filters = {
+        subjectId: req.query.subjectId as string,
+        chapterId: req.query.chapterId as string,
+        difficulty: req.query.difficulty as string,
+        bloomLevel: req.query.bloomLevel as string,
+        search: req.query.search as string,
+        limit: req.query.limit ? parseInt(req.query.limit as string) : undefined,
+        offset: req.query.offset ? parseInt(req.query.offset as string) : undefined,
+      };
+      const questions = await storage.getQuestions(filters);
+      res.json(questions);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get questions" });
+    }
+  });
+
+  app.get("/api/questions/:id", async (req, res) => {
+    try {
+      const question = await storage.getQuestion(req.params.id);
+      if (!question) {
+        return res.status(404).json({ message: "Question not found" });
+      }
+      res.json(question);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get question" });
+    }
+  });
+
+  app.post("/api/questions", async (req, res) => {
+    try {
+      const questionData = insertQuestionSchema.parse(req.body);
+      const question = await storage.createQuestion(questionData);
+      res.status(201).json(question);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid question data" });
+    }
+  });
+
+  app.put("/api/questions/:id", async (req, res) => {
+    try {
+      const question = await storage.updateQuestion(req.params.id, req.body);
+      res.json(question);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to update question" });
+    }
+  });
+
+  app.delete("/api/questions/:id", async (req, res) => {
+    try {
+      await storage.deleteQuestion(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete question" });
+    }
+  });
+
+  // Quiz import route
+  app.post("/api/questions/import", upload.single("file"), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      const { subjectId, chapterId, createdBy } = req.body;
+      const fileContent = req.file.buffer.toString('utf-8');
+      
+      // Simple CSV parsing for demonstration
+      // In a real implementation, you'd handle different file formats
+      const lines = fileContent.split('\n').filter(line => line.trim());
+      const questions = [];
+
+      for (let i = 1; i < lines.length; i++) { // Skip header
+        const [title, content, type, options, correctAnswer, difficulty, bloomLevel] = lines[i].split(',');
+        
+        if (title && content) {
+          const questionData = {
+            title: title.trim(),
+            content: content.trim(),
+            type: type?.trim() || 'multiple_choice',
+            options: options ? JSON.parse(options.trim()) : null,
+            correctAnswer: correctAnswer?.trim(),
+            difficulty: difficulty?.trim() || 'medium',
+            bloomLevel: bloomLevel?.trim() || 'understand',
+            subjectId,
+            chapterId: chapterId || null,
+            learningObjectiveId: null,
+            concepts: [],
+            createdBy
+          };
+
+          const question = await storage.createQuestion(questionData);
+          questions.push(question);
+        }
+      }
+
+      res.status(201).json({ 
+        message: `Successfully imported ${questions.length} questions`,
+        questions 
+      });
+    } catch (error) {
+      console.error('Import error:', error);
+      res.status(500).json({ message: "Failed to import questions" });
+    }
+  });
+
+  // Quiz routes
+  app.get("/api/quizzes", async (req, res) => {
+    try {
+      const createdBy = req.query.createdBy as string;
+      const quizzes = await storage.getQuizzes(createdBy);
+      res.json(quizzes);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get quizzes" });
+    }
+  });
+
+  app.get("/api/quizzes/:id", async (req, res) => {
+    try {
+      const quiz = await storage.getQuiz(req.params.id);
+      if (!quiz) {
+        return res.status(404).json({ message: "Quiz not found" });
+      }
+      res.json(quiz);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get quiz" });
+    }
+  });
+
+  app.get("/api/quizzes/:id/questions", async (req, res) => {
+    try {
+      const quiz = await storage.getQuizWithQuestions(req.params.id);
+      if (!quiz) {
+        return res.status(404).json({ message: "Quiz not found" });
+      }
+      res.json(quiz);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get quiz questions" });
+    }
+  });
+
+  app.post("/api/quizzes", async (req, res) => {
+    try {
+      const quizData = insertQuizSchema.parse(req.body);
+      const quiz = await storage.createQuiz(quizData);
+      res.status(201).json(quiz);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid quiz data" });
+    }
+  });
+
+  app.put("/api/quizzes/:id", async (req, res) => {
+    try {
+      const quiz = await storage.updateQuiz(req.params.id, req.body);
+      res.json(quiz);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to update quiz" });
+    }
+  });
+
+  app.delete("/api/quizzes/:id", async (req, res) => {
+    try {
+      await storage.deleteQuiz(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete quiz" });
+    }
+  });
+
+  // Quiz question management
+  app.post("/api/quizzes/:id/questions", async (req, res) => {
+    try {
+      const { questionIds } = req.body;
+      await storage.addQuestionsToQuiz(req.params.id, questionIds);
+      res.status(201).json({ message: "Questions added to quiz" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to add questions to quiz" });
+    }
+  });
+
+  app.delete("/api/quizzes/:quizId/questions/:questionId", async (req, res) => {
+    try {
+      await storage.removeQuestionFromQuiz(req.params.quizId, req.params.questionId);
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to remove question from quiz" });
+    }
+  });
+
+  // Student quiz attempts
+  app.get("/api/students/:studentId/attempts", async (req, res) => {
+    try {
+      const quizId = req.query.quizId as string;
+      const attempts = await storage.getStudentAttempts(req.params.studentId, quizId);
+      res.json(attempts);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get student attempts" });
+    }
+  });
+
+  app.post("/api/attempts", async (req, res) => {
+    try {
+      const attemptData = insertStudentQuizAttemptSchema.parse(req.body);
+      const attempt = await storage.createAttempt(attemptData);
+      res.status(201).json(attempt);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid attempt data" });
+    }
+  });
+
+  app.put("/api/attempts/:id", async (req, res) => {
+    try {
+      const attempt = await storage.updateAttempt(req.params.id, req.body);
+      res.json(attempt);
+    } catch (error) {
+      res.status(400).json({ message: "Failed to update attempt" });
+    }
+  });
+
+  app.get("/api/attempts/:id", async (req, res) => {
+    try {
+      const attempt = await storage.getAttemptWithAnswers(req.params.id);
+      if (!attempt) {
+        return res.status(404).json({ message: "Attempt not found" });
+      }
+      res.json(attempt);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get attempt" });
+    }
+  });
+
+  // Student answers
+  app.post("/api/answers", async (req, res) => {
+    try {
+      const answerData = insertStudentAnswerSchema.parse(req.body);
+      const answer = await storage.submitAnswer(answerData);
+      res.status(201).json(answer);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid answer data" });
+    }
+  });
+
+  app.get("/api/attempts/:attemptId/answers", async (req, res) => {
+    try {
+      const answers = await storage.getStudentAnswers(req.params.attemptId);
+      res.json(answers);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get student answers" });
+    }
+  });
+
+  // Student progress and analytics
+  app.get("/api/students/:studentId/progress", async (req, res) => {
+    try {
+      const subjectId = req.query.subjectId as string;
+      const progress = await storage.getStudentProgress(req.params.studentId, subjectId);
+      res.json(progress);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get student progress" });
+    }
+  });
+
+  app.get("/api/students/:studentId/stats", async (req, res) => {
+    try {
+      const stats = await storage.getStudentStats(req.params.studentId);
+      res.json(stats);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get student stats" });
+    }
+  });
+
+  app.get("/api/students/:studentId/learning-gaps", async (req, res) => {
+    try {
+      const subjectId = req.query.subjectId as string;
+      if (!subjectId) {
+        return res.status(400).json({ message: "Subject ID is required" });
+      }
+      const gaps = await storage.getLearningGaps(req.params.studentId, subjectId);
+      res.json(gaps);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get learning gaps" });
+    }
+  });
+
+  // Subject statistics
+  app.get("/api/subjects/:subjectId/stats", async (req, res) => {
+    try {
+      const stats = await storage.getSubjectStats(req.params.subjectId);
+      res.json(stats);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get subject stats" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

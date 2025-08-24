@@ -1,0 +1,112 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: hsl(249, 100%, 99%);
+  --foreground: hsl(213, 20%, 10%);
+  --card: hsl(0, 0%, 100%);
+  --card-foreground: hsl(213, 20%, 10%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(213, 20%, 10%);
+  --primary: hsl(214, 85%, 59%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(158, 87%, 40%);
+  --secondary-foreground: hsl(0, 0%, 100%);
+  --muted: hsl(220, 9%, 46%);
+  --muted-foreground: hsl(220, 9%, 46%);
+  --accent: hsl(20, 87%, 48%);
+  --accent-foreground: hsl(0, 0%, 100%);
+  --destructive: hsl(0, 84%, 60%);
+  --destructive-foreground: hsl(0, 0%, 100%);
+  --border: hsl(217, 20%, 91%);
+  --input: hsl(217, 20%, 97%);
+  --ring: hsl(214, 85%, 59%);
+  --radius: 0.75rem;
+  --font-sans: 'Inter', sans-serif;
+  --font-serif: Georgia, serif;
+  --font-mono: Menlo, monospace;
+}
+
+.dark {
+  --background: hsl(213, 20%, 10%);
+  --foreground: hsl(249, 100%, 99%);
+  --card: hsl(213, 22%, 12%);
+  --card-foreground: hsl(249, 100%, 99%);
+  --popover: hsl(213, 22%, 12%);
+  --popover-foreground: hsl(249, 100%, 99%);
+  --primary: hsl(214, 85%, 59%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(158, 87%, 40%);
+  --secondary-foreground: hsl(0, 0%, 100%);
+  --muted: hsl(220, 9%, 46%);
+  --muted-foreground: hsl(220, 9%, 46%);
+  --accent: hsl(20, 87%, 48%);
+  --accent-foreground: hsl(0, 0%, 100%);
+  --destructive: hsl(0, 84%, 60%);
+  --destructive-foreground: hsl(0, 0%, 100%);
+  --border: hsl(217, 20%, 20%);
+  --input: hsl(217, 20%, 15%);
+  --ring: hsl(214, 85%, 59%);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-semibold;
+  }
+}
+
+@layer utilities {
+  .bg-background-light {
+    background-color: hsl(249, 100%, 99%);
+  }
+  
+  .text-primary-blue {
+    color: hsl(214, 85%, 59%);
+  }
+  
+  .text-secondary-green {
+    color: hsl(158, 87%, 40%);
+  }
+  
+  .text-accent-orange {
+    color: hsl(20, 87%, 48%);
+  }
+  
+  .text-muted-gray {
+    color: hsl(220, 9%, 46%);
+  }
+  
+  .bg-primary-blue {
+    background-color: hsl(214, 85%, 59%);
+  }
+  
+  .bg-secondary-green {
+    background-color: hsl(158, 87%, 40%);
+  }
+  
+  .bg-accent-orange {
+    background-color: hsl(20, 87%, 48%);
+  }
+
+  .hover\:bg-primary-blue:hover {
+    background-color: hsl(214, 85%, 52%);
+  }
+  
+  .hover\:bg-secondary-green:hover {
+    background-color: hsl(158, 87%, 35%);
+  }
+  
+  .hover\:bg-accent-orange:hover {
+    background-color: hsl(20, 87%, 43%);
+  }
+}

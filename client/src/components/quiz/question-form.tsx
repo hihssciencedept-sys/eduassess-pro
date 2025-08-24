@@ -1,0 +1,475 @@
+import { useState } from "react";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { Plus, Trash2, Save, X } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+import TagSelector from "./tag-selector";
+import type { Question, InsertQuestion } from "@shared/schema";
+
+interface QuestionFormProps {
+  question?: Question;
+  onSave?: (question: Question) => void;
+  onCancel?: () => void;
+}
+
+interface QuestionData extends Omit<InsertQuestion, 'options'> {
+  options?: string[];
+}
+
+export default function QuestionForm({ question, onSave, onCancel }: QuestionFormProps) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const [formData, setFormData] = useState<QuestionData>({
+    title: question?.title || "",
+    content: question?.content || "",
+    type: question?.type || "multiple_choice",
+    options: question?.options as string[] || ["", "", "", ""],
+    correctAnswer: question?.correctAnswer || "",
+    explanation: question?.explanation || "",
+    difficulty: question?.difficulty || "medium",
+    points: question?.points || 1,
+    timeLimit: question?.timeLimit || null,
+    subjectId: question?.subjectId || "",
+    chapterId: question?.chapterId || null,
+    learningObjectiveId: question?.learningObjectiveId || null,
+    bloomLevel: question?.bloomLevel || "understand",
+    concepts: question?.concepts || [],
+    createdBy: question?.createdBy || "user-1" // Mock current user
+  });
+
+  const { data: subjects = [] } = useQuery({
+    queryKey: ["/api/subjects"],
+  });
+
+  const { data: chapters = [] } = useQuery({
+    queryKey: ["/api/subjects", formData.subjectId, "chapters"],
+    enabled: !!formData.subjectId
+  });
+
+  const { data: objectives = [] } = useQuery({
+    queryKey: ["/api/chapters", formData.chapterId, "objectives"],
+    enabled: !!formData.chapterId
+  });
+
+  const createQuestionMutation = useMutation({
+    mutationFn: async (questionData: InsertQuestion) => {
+      const response = await apiRequest("POST", "/api/questions", questionData);
+      return response.json();
+    },
+    onSuccess: (newQuestion: Question) => {
+      toast({
+        title: "Question Created",
+        description: "Question has been created successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
+      onSave?.(newQuestion);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create question. Please try again.",
+        variant: "destructive",
+      });
+    }
+  });
+
+  const updateQuestionMutation = useMutation({
+    mutationFn: async ({ id, questionData }: { id: string, questionData: Partial<Question> }) => {
+      const response = await apiRequest("PUT", `/api/questions/${id}`, questionData);
+      return response.json();
+    },
+    onSuccess: (updatedQuestion: Question) => {
+      toast({
+        title: "Question Updated",
+        description: "Question has been updated successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
+      onSave?.(updatedQuestion);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update question. Please try again.",
+        variant: "destructive",
+      });
+    }
+  });
+
+  const updateField = (field: keyof QuestionData, value: any) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const updateOption = (index: number, value: string) => {
+    const newOptions = [...(formData.options || [])];
+    newOptions[index] = value;
+    setFormData(prev => ({ ...prev, options: newOptions }));
+  };
+
+  const addOption = () => {
+    const newOptions = [...(formData.options || []), ""];
+    setFormData(prev => ({ ...prev, options: newOptions }));
+  };
+
+  const removeOption = (index: number) => {
+    const newOptions = (formData.options || []).filter((_, i) => i !== index);
+    setFormData(prev => ({ ...prev, options: newOptions }));
+  };
+
+  const handleSave = () => {
+    if (!formData.title.trim() || !formData.content.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Please fill in the question title and content.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!formData.subjectId) {
+      toast({
+        title: "Validation Error", 
+        description: "Please select a subject.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (formData.type === "multiple_choice" && (!formData.options || formData.options.length < 2)) {
+      toast({
+        title: "Validation Error",
+        description: "Multiple choice questions need at least 2 options.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const questionData: InsertQuestion = {
+      ...formData,
+      options: formData.type === "multiple_choice" ? formData.options : null,
+    };
+
+    if (question?.id) {
+      updateQuestionMutation.mutate({ id: question.id, questionData });
+    } else {
+      createQuestionMutation.mutate(questionData);
+    }
+  };
+
+  const isLoading = createQuestionMutation.isPending || updateQuestionMutation.isPending;
+
+  return (
+    <Card className="w-full max-w-4xl mx-auto">
+      <CardHeader>
+        <CardTitle className="flex items-center justify-between">
+          <span>{question ? "Edit Question" : "Create New Question"}</span>
+          {onCancel && (
+            <Button variant="ghost" size="sm" onClick={onCancel} data-testid="button-cancel">
+              <X className="h-4 w-4" />
+            </Button>
+          )}
+        </CardTitle>
+      </CardHeader>
+      
+      <CardContent className="space-y-6">
+        {/* Basic Information */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="title" className="text-sm font-medium">
+                Question Title
+              </Label>
+              <Input
+                id="title"
+                value={formData.title}
+                onChange={(e) => updateField('title', e.target.value)}
+                placeholder="Enter a concise question title..."
+                data-testid="input-question-title"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="content" className="text-sm font-medium">
+                Question Content
+              </Label>
+              <Textarea
+                id="content"
+                value={formData.content}
+                onChange={(e) => updateField('content', e.target.value)}
+                placeholder="Enter the full question content..."
+                className="min-h-[100px]"
+                data-testid="textarea-question-content"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="type" className="text-sm font-medium">
+                  Question Type
+                </Label>
+                <Select value={formData.type} onValueChange={(value) => updateField('type', value)}>
+                  <SelectTrigger data-testid="select-question-type">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="multiple_choice">Multiple Choice</SelectItem>
+                    <SelectItem value="short_answer">Short Answer</SelectItem>
+                    <SelectItem value="essay">Essay</SelectItem>
+                    <SelectItem value="true_false">True/False</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="points" className="text-sm font-medium">
+                  Points
+                </Label>
+                <Input
+                  id="points"
+                  type="number"
+                  min="1"
+                  max="10"
+                  value={formData.points}
+                  onChange={(e) => updateField('points', parseInt(e.target.value) || 1)}
+                  data-testid="input-points"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="subject" className="text-sm font-medium">
+                Subject
+              </Label>
+              <Select value={formData.subjectId} onValueChange={(value) => updateField('subjectId', value)}>
+                <SelectTrigger data-testid="select-subject">
+                  <SelectValue placeholder="Select subject" />
+                </SelectTrigger>
+                <SelectContent>
+                  {subjects.map((subject: any) => (
+                    <SelectItem key={subject.id} value={subject.id}>
+                      {subject.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="chapter" className="text-sm font-medium">
+                Chapter (Optional)
+              </Label>
+              <Select 
+                value={formData.chapterId || ""} 
+                onValueChange={(value) => updateField('chapterId', value || null)}
+                disabled={!formData.subjectId}
+              >
+                <SelectTrigger data-testid="select-chapter">
+                  <SelectValue placeholder="Select chapter" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">No specific chapter</SelectItem>
+                  {chapters.map((chapter: any) => (
+                    <SelectItem key={chapter.id} value={chapter.id}>
+                      {chapter.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="objective" className="text-sm font-medium">
+                Learning Objective (Optional)
+              </Label>
+              <Select 
+                value={formData.learningObjectiveId || ""} 
+                onValueChange={(value) => updateField('learningObjectiveId', value || null)}
+                disabled={!formData.chapterId}
+              >
+                <SelectTrigger data-testid="select-objective">
+                  <SelectValue placeholder="Select learning objective" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">No specific objective</SelectItem>
+                  {objectives.map((objective: any) => (
+                    <SelectItem key={objective.id} value={objective.id}>
+                      {objective.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </div>
+
+        {/* Options for Multiple Choice */}
+        {formData.type === "multiple_choice" && (
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <Label className="text-sm font-medium">Answer Options</Label>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={addOption}
+                data-testid="button-add-option"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Add Option
+              </Button>
+            </div>
+            <div className="space-y-3">
+              {(formData.options || []).map((option, index) => (
+                <div key={index} className="flex items-center space-x-3">
+                  <div className="flex-1">
+                    <Input
+                      value={option}
+                      onChange={(e) => updateOption(index, e.target.value)}
+                      placeholder={`Option ${index + 1}`}
+                      data-testid={`input-option-${index}`}
+                    />
+                  </div>
+                  {(formData.options?.length || 0) > 2 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => removeOption(index)}
+                      className="text-red-600 hover:text-red-700"
+                      data-testid={`button-remove-option-${index}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Correct Answer */}
+        <div>
+          <Label htmlFor="correctAnswer" className="text-sm font-medium">
+            Correct Answer
+          </Label>
+          {formData.type === "multiple_choice" ? (
+            <Select value={formData.correctAnswer} onValueChange={(value) => updateField('correctAnswer', value)}>
+              <SelectTrigger data-testid="select-correct-answer">
+                <SelectValue placeholder="Select correct answer" />
+              </SelectTrigger>
+              <SelectContent>
+                {(formData.options || []).filter(opt => opt.trim()).map((option, index) => (
+                  <SelectItem key={index} value={option}>
+                    {option}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <Textarea
+              id="correctAnswer"
+              value={formData.correctAnswer}
+              onChange={(e) => updateField('correctAnswer', e.target.value)}
+              placeholder="Enter the correct answer or key points..."
+              data-testid="textarea-correct-answer"
+            />
+          )}
+        </div>
+
+        {/* Explanation */}
+        <div>
+          <Label htmlFor="explanation" className="text-sm font-medium">
+            Explanation (Optional)
+          </Label>
+          <Textarea
+            id="explanation"
+            value={formData.explanation}
+            onChange={(e) => updateField('explanation', e.target.value)}
+            placeholder="Provide an explanation for the correct answer..."
+            data-testid="textarea-explanation"
+          />
+        </div>
+
+        {/* Tags and Metadata */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="difficulty" className="text-sm font-medium">
+                Difficulty Level
+              </Label>
+              <Select value={formData.difficulty} onValueChange={(value) => updateField('difficulty', value)}>
+                <SelectTrigger data-testid="select-difficulty">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="easy">Easy</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="hard">Hard</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="bloomLevel" className="text-sm font-medium">
+                Bloom's Taxonomy Level
+              </Label>
+              <Select value={formData.bloomLevel} onValueChange={(value) => updateField('bloomLevel', value)}>
+                <SelectTrigger data-testid="select-bloom-level">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="remember">Remember</SelectItem>
+                  <SelectItem value="understand">Understand</SelectItem>
+                  <SelectItem value="apply">Apply</SelectItem>
+                  <SelectItem value="analyze">Analyze</SelectItem>
+                  <SelectItem value="evaluate">Evaluate</SelectItem>
+                  <SelectItem value="create">Create</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div>
+            <Label className="text-sm font-medium mb-2 block">
+              Concepts (Tags)
+            </Label>
+            <TagSelector
+              selectedTags={formData.concepts}
+              onTagsChange={(tags) => updateField('concepts', tags)}
+              placeholder="Add concept tags..."
+            />
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex items-center justify-end space-x-3 pt-6 border-t border-gray-200">
+          {onCancel && (
+            <Button
+              variant="outline"
+              onClick={onCancel}
+              disabled={isLoading}
+              data-testid="button-cancel-form"
+            >
+              Cancel
+            </Button>
+          )}
+          <Button
+            onClick={handleSave}
+            disabled={isLoading}
+            className="bg-primary text-white hover:bg-primary/90"
+            data-testid="button-save-question"
+          >
+            <Save className="h-4 w-4 mr-2" />
+            {isLoading ? "Saving..." : question ? "Update Question" : "Create Question"}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
