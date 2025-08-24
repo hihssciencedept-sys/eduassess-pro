@@ -43,8 +43,7 @@ export const learningObjectives = pgTable("learning_objectives", {
 
 export const questions = pgTable("questions", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
-  title: text("title").notNull(),
-  content: text("content").notNull(),
+  questionStem: text("question_stem").notNull(), // Rich text content with formatting
   type: text("type").notNull(), // multiple_choice, short_answer, essay, true_false
   options: jsonb("options"), // for multiple choice questions
   correctAnswer: text("correct_answer"),
@@ -52,6 +51,7 @@ export const questions = pgTable("questions", {
   difficulty: text("difficulty").notNull(), // easy, medium, hard
   points: integer("points").default(1),
   timeLimit: integer("time_limit"), // in seconds
+  imageUrl: text("image_url"), // Path to uploaded image
   subjectId: uuid("subject_id").references(() => subjects.id).notNull(),
   chapterId: uuid("chapter_id").references(() => chapters.id),
   learningObjectiveId: uuid("learning_objective_id").references(() => learningObjectives.id),
@@ -282,6 +282,19 @@ export const insertQuestionSchema = createInsertSchema(questions).omit({
   updatedAt: true,
   usageCount: true,
   averageScore: true,
+}).extend({
+  // Legacy support - map old fields to new schema
+  title: z.string().optional(),
+  content: z.string().optional(),
+}).transform((data) => {
+  // Transform legacy fields to new schema
+  if (data.title || data.content) {
+    data.questionStem = data.content || data.title || data.questionStem;
+  }
+  // Remove legacy fields
+  delete data.title;
+  delete data.content;
+  return data;
 });
 
 export const insertQuizSchema = createInsertSchema(quizzes).omit({

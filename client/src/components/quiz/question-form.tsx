@@ -4,9 +4,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { Plus, Trash2, Save, X } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import TagSelector from "./tag-selector";
@@ -20,6 +20,8 @@ interface QuestionFormProps {
 
 interface QuestionData extends Omit<InsertQuestion, 'options'> {
   options?: string[];
+  questionStem: string;
+  imageUrl?: string;
 }
 
 export default function QuestionForm({ question, onSave, onCancel }: QuestionFormProps) {
@@ -27,8 +29,7 @@ export default function QuestionForm({ question, onSave, onCancel }: QuestionFor
   const queryClient = useQueryClient();
 
   const [formData, setFormData] = useState<QuestionData>({
-    title: question?.title || "",
-    content: question?.content || "",
+    questionStem: (question as any)?.questionStem || question?.content || "",
     type: question?.type || "multiple_choice",
     options: question?.options as string[] || ["", "", "", ""],
     correctAnswer: question?.correctAnswer || "",
@@ -36,12 +37,13 @@ export default function QuestionForm({ question, onSave, onCancel }: QuestionFor
     difficulty: question?.difficulty || "medium",
     points: question?.points || 1,
     timeLimit: question?.timeLimit || null,
+    imageUrl: (question as any)?.imageUrl || "",
     subjectId: question?.subjectId || "",
     chapterId: question?.chapterId || null,
     learningObjectiveId: question?.learningObjectiveId || null,
-    bloomLevel: question?.bloomLevel || "understand",
+    bloomLevel: question?.bloomLevel || "understanding",
     concepts: question?.concepts || [],
-    createdBy: question?.createdBy || "user-1" // Mock current user
+    createdBy: question?.createdBy || "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a" // Default teacher ID
   });
 
   const { data: subjects = [] } = useQuery({
@@ -102,6 +104,49 @@ export default function QuestionForm({ question, onSave, onCancel }: QuestionFor
     }
   });
 
+  // Image upload functionality
+  const uploadImageMutation = useMutation({
+    mutationFn: async (file: File) => {
+      // Get upload URL
+      const response = await apiRequest("POST", "/api/objects/upload");
+      const { uploadURL } = await response.json();
+      
+      // Upload file to signed URL
+      const uploadResponse = await fetch(uploadURL, {
+        method: "PUT",
+        body: file,
+        headers: {
+          "Content-Type": file.type,
+        },
+      });
+      
+      if (!uploadResponse.ok) {
+        throw new Error("Upload failed");
+      }
+      
+      // Set ACL policy and get object path
+      const aclResponse = await apiRequest("PUT", "/api/question-images", {
+        imageURL: uploadURL,
+      });
+      const { objectPath } = await aclResponse.json();
+      
+      return objectPath;
+    },
+    onError: () => {
+      toast({
+        title: "Upload Failed",
+        description: "Failed to upload image. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleImageUpload = async (file: File): Promise<string> => {
+    const objectPath = await uploadImageMutation.mutateAsync(file);
+    setFormData(prev => ({ ...prev, imageUrl: objectPath }));
+    return objectPath;
+  };
+
   const updateField = (field: keyof QuestionData, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
@@ -123,10 +168,10 @@ export default function QuestionForm({ question, onSave, onCancel }: QuestionFor
   };
 
   const handleSave = () => {
-    if (!formData.title.trim() || !formData.content.trim()) {
+    if (!formData.questionStem.trim()) {
       toast({
         title: "Validation Error",
-        description: "Please fill in the question title and content.",
+        description: "Please enter the question content.",
         variant: "destructive",
       });
       return;
@@ -183,30 +228,24 @@ export default function QuestionForm({ question, onSave, onCancel }: QuestionFor
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="space-y-4">
             <div>
-              <Label htmlFor="title" className="text-sm font-medium">
-                Question Title
+              <Label htmlFor="questionStem" className="text-sm font-medium">
+                Question
               </Label>
-              <Input
-                id="title"
-                value={formData.title}
-                onChange={(e) => updateField('title', e.target.value)}
-                placeholder="Enter a concise question title..."
-                data-testid="input-question-title"
+              <RichTextEditor
+                content={formData.questionStem}
+                onChange={(content) => updateField('questionStem', content)}
+                onImageUpload={handleImageUpload}
+                placeholder="Enter your question with rich formatting..."
               />
-            </div>
-
-            <div>
-              <Label htmlFor="content" className="text-sm font-medium">
-                Question Content
-              </Label>
-              <Textarea
-                id="content"
-                value={formData.content}
-                onChange={(e) => updateField('content', e.target.value)}
-                placeholder="Enter the full question content..."
-                className="min-h-[100px]"
-                data-testid="textarea-question-content"
-              />
+              {formData.imageUrl && (
+                <div className="mt-2">
+                  <img 
+                    src={formData.imageUrl} 
+                    alt="Question image" 
+                    className="max-w-xs rounded-lg border"
+                  />
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-4">

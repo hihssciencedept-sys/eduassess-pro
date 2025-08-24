@@ -230,7 +230,7 @@ export class DatabaseStorage implements IStorage {
       conditions.push(eq(questions.bloomLevel, filters.bloomLevel));
     }
     if (filters?.search) {
-      conditions.push(like(questions.title, `%${filters.search}%`));
+      conditions.push(like(questions.questionStem, `%${filters.search}%`));
     }
 
     if (conditions.length > 0) {
