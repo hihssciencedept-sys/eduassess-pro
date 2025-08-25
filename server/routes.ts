@@ -959,7 +959,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/classes/:id", async (req, res) => {
     try {
-      const classItem = await storage.updateClass(req.params.id, req.body);
+      // Remove timestamps and ID from update data to prevent conflicts
+      const { id, createdAt, ...updateData } = req.body;
+      const classItem = await storage.updateClass(req.params.id, updateData);
       res.json(classItem);
     } catch (error) {
       console.error("Update class error:", error);

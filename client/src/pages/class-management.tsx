@@ -345,69 +345,59 @@ export default function ClassManagement() {
                   <p>No classes yet. Create your first class above.</p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="space-y-2">
                   {classes.map((classItem) => (
-                    <Card key={classItem.id} className="hover:shadow-lg transition-shadow" data-testid={`card-class-${classItem.id}`}>
-                      <CardHeader className="pb-3">
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1 min-w-0">
-                            <CardTitle className="text-lg font-semibold text-gray-900 mb-1 truncate">
-                              {classItem.name}
-                            </CardTitle>
-                            <p className="text-sm text-gray-600">
-                              {classItem.subject?.name}
-                            </p>
-                          </div>
+                    <div key={classItem.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 transition-colors" data-testid={`row-class-${classItem.id}`}>
+                      <div className="flex-1 grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div>
+                          <h3 className="font-semibold text-gray-900 truncate" data-testid={`text-class-name-${classItem.id}`}>
+                            {classItem.name}
+                          </h3>
+                          <p className="text-sm text-gray-500">
+                            {classItem.subject?.name || 'No Subject'}
+                          </p>
                         </div>
-                      </CardHeader>
-
-                      <CardContent className="pt-0">
-                        <div className="space-y-2 mb-4">
-                          <div className="flex items-center text-sm text-gray-600">
-                            <Calendar className="w-4 h-4 mr-2" />
-                            {classItem.academicYear}
-                          </div>
-                          <div className="flex items-center text-sm text-gray-600">
-                            <Users className="w-4 h-4 mr-2" />
-                            {classItem.enrollmentCount || 0} students
-                          </div>
-                          {classItem.description && (
-                            <p className="text-sm text-gray-500 line-clamp-2">
-                              {classItem.description}
-                            </p>
-                          )}
+                        <div className="flex items-center text-sm text-gray-600">
+                          <Calendar className="w-4 h-4 mr-2" />
+                          <span>{classItem.academicYear}</span>
                         </div>
-
-                        <div className="flex space-x-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setSelectedClass(classItem.id)}
-                            data-testid={`button-manage-students-${classItem.id}`}
-                          >
-                            <Users className="w-3 h-3 mr-1" />
-                            Students
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleEditClass(classItem)}
-                            data-testid={`button-edit-class-${classItem.id}`}
-                          >
-                            <Edit2 className="w-3 h-3" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="text-red-600 hover:text-red-700"
-                            onClick={() => handleDeleteClass(classItem.id)}
-                            data-testid={`button-delete-class-${classItem.id}`}
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </Button>
+                        <div className="flex items-center text-sm text-gray-600">
+                          <Users className="w-4 h-4 mr-2" />
+                          <span>{classItem.enrollmentCount || 0} students</span>
                         </div>
-                      </CardContent>
-                    </Card>
+                        <div className="text-sm text-gray-500 truncate">
+                          {classItem.description || 'No description'}
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-2 ml-4">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setSelectedClass(classItem.id)}
+                          data-testid={`button-manage-students-${classItem.id}`}
+                        >
+                          <Users className="w-3 h-3 mr-1" />
+                          Students
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleEditClass(classItem)}
+                          data-testid={`button-edit-class-${classItem.id}`}
+                        >
+                          <Edit2 className="w-3 h-3" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="text-red-600 hover:text-red-700"
+                          onClick={() => handleDeleteClass(classItem.id)}
+                          data-testid={`button-delete-class-${classItem.id}`}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    </div>
                   ))}
                 </div>
               )}
