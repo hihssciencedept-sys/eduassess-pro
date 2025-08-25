@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { 
   Plus, Edit2, Trash2, Upload, Download, Users, BookOpen, 
@@ -31,6 +32,8 @@ export default function ClassManagement() {
   const [selectedClass, setSelectedClass] = useState<string>("");
   const [showStudentForm, setShowStudentForm] = useState(false);
   const [newStudent, setNewStudent] = useState<any>({});
+  const [editingStudent, setEditingStudent] = useState<User | null>(null);
+  const [deletingStudent, setDeletingStudent] = useState<User | null>(null);
   
   // File upload refs
   const studentFileRef = useRef<HTMLInputElement>(null);
@@ -154,6 +157,40 @@ export default function ClassManagement() {
         description: error.message,
         variant: "destructive",
       });
+    }
+  });
+
+  const updateStudentMutation = useMutation({
+    mutationFn: async (data: { id: string; name: string; email: string }) => {
+      const response = await apiRequest("PUT", `/api/students/${data.id}`, {
+        name: data.name,
+        email: data.email
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/students"] });
+      setEditingStudent(null);
+      toast({ title: "Student updated successfully" });
+    },
+    onError: (error) => {
+      console.error('Update student error:', error);
+      toast({ title: "Failed to update student", variant: "destructive" });
+    }
+  });
+
+  const deleteStudentMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/students/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/students"] });
+      setDeletingStudent(null);
+      toast({ title: "Student deleted successfully" });
+    },
+    onError: (error) => {
+      console.error('Delete student error:', error);
+      toast({ title: "Failed to delete student", variant: "destructive" });
     }
   });
 
@@ -618,6 +655,24 @@ export default function ClassManagement() {
                           {student.email}
                         </p>
                       </div>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setEditingStudent(student)}
+                          data-testid={`button-edit-student-${student.id}`}
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setDeletingStudent(student)}
+                          data-testid={`button-delete-student-${student.id}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -626,6 +681,78 @@ export default function ClassManagement() {
           </Card>
         </>
       )}
+      
+      {/* Edit Student Dialog */}
+      {editingStudent && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md">
+            <h3 className="text-lg font-semibold mb-4">Edit Student</h3>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="edit-student-name">Name</Label>
+                <Input
+                  id="edit-student-name"
+                  value={editingStudent.name}
+                  onChange={(e) => setEditingStudent({ ...editingStudent, name: e.target.value })}
+                  data-testid="input-edit-student-name"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-student-email">Email</Label>
+                <Input
+                  id="edit-student-email"
+                  type="email"
+                  value={editingStudent.email}
+                  onChange={(e) => setEditingStudent({ ...editingStudent, email: e.target.value })}
+                  data-testid="input-edit-student-email"
+                />
+              </div>
+              <div className="flex gap-2 justify-end">
+                <Button
+                  variant="outline"
+                  onClick={() => setEditingStudent(null)}
+                  data-testid="button-cancel-edit"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={() => updateStudentMutation.mutate({
+                    id: editingStudent.id,
+                    name: editingStudent.name,
+                    email: editingStudent.email
+                  })}
+                  disabled={updateStudentMutation.isPending}
+                  data-testid="button-save-student"
+                >
+                  {updateStudentMutation.isPending ? "Saving..." : "Save"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Student Dialog */}
+      <AlertDialog open={!!deletingStudent} onOpenChange={() => setDeletingStudent(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Student</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete {deletingStudent?.name}? This action cannot be undone.
+              The student will be removed from all classes.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => deletingStudent && deleteStudentMutation.mutate(deletingStudent.id)}
+              data-testid="button-confirm-delete"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

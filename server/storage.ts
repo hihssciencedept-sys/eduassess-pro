@@ -669,6 +669,18 @@ export class DatabaseStorage implements IStorage {
     return newStudent;
   }
 
+  async updateStudent(id: string, studentData: Partial<InsertUser>): Promise<User> {
+    const [updated] = await db.update(users).set(studentData).where(eq(users.id, id)).returning();
+    return updated;
+  }
+
+  async deleteStudent(id: string): Promise<void> {
+    // Delete enrollments first
+    await db.delete(classEnrollments).where(eq(classEnrollments.studentId, id));
+    // Delete student
+    await db.delete(users).where(eq(users.id, id));
+  }
+
   // Class enrollment methods
   async getClassEnrollments(classId: string): Promise<{ id: string; student: User; enrolledAt: Date }[]> {
     const enrollments = await db.select({

@@ -990,6 +990,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put("/api/students/:id", async (req, res) => {
+    try {
+      const updated = await storage.updateStudent(req.params.id, req.body);
+      res.json(updated);
+    } catch (error) {
+      console.error("Update student error:", error);
+      res.status(500).json({ message: "Failed to update student" });
+    }
+  });
+
+  app.delete("/api/students/:id", async (req, res) => {
+    try {
+      await storage.deleteStudent(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Delete student error:", error);
+      res.status(500).json({ message: "Failed to delete student" });
+    }
+  });
+
   app.post("/api/students", async (req, res) => {
     try {
       const studentData = insertUserSchema.parse(req.body);
