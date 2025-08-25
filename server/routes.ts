@@ -334,6 +334,133 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Unified curriculum import route
+  app.post("/api/curriculum/import", upload.single("file"), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      const csvContent = req.file.buffer.toString();
+      const lines = csvContent.split('\n').filter(line => line.trim());
+      
+      if (lines.length < 2) {
+        return res.status(400).json({ message: "CSV file must have at least a header and one data row" });
+      }
+
+      const errors = [];
+      const createdBy = "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a"; // Default teacher ID
+      
+      // Track what we create
+      const createdSubjects = new Map();
+      const createdChapters = new Map();
+      const createdObjectives = [];
+
+      // Parse CSV properly handling quoted fields
+      for (let i = 1; i < lines.length; i++) {
+        try {
+          const line = lines[i].trim();
+          if (!line) continue;
+
+          // Simple CSV parsing that handles quotes
+          const values = [];
+          let current = '';
+          let inQuotes = false;
+          
+          for (let j = 0; j < line.length; j++) {
+            const char = line[j];
+            if (char === '"') {
+              inQuotes = !inQuotes;
+            } else if (char === ',' && !inQuotes) {
+              values.push(current.trim());
+              current = '';
+            } else {
+              current += char;
+            }
+          }
+          values.push(current.trim());
+
+          // Need at least 5 values: subjectName,chapterName,chapterDescription,learningObjective,bloomLevel
+          if (values.length >= 5 && values[0] && values[1] && values[2] && values[3] && values[4]) {
+            const subjectName = values[0];
+            const chapterName = values[1]; 
+            const chapterDescription = values[2];
+            const objectiveName = values[3];
+            const bloomLevel = values[4].toLowerCase();
+
+            // Create or get subject
+            let subject = createdSubjects.get(subjectName.toLowerCase());
+            if (!subject) {
+              const existingSubjects = await storage.getSubjects();
+              subject = existingSubjects.find(s => s.name.toLowerCase() === subjectName.toLowerCase());
+              
+              if (!subject) {
+                // Create new subject (without description)
+                const subjectData = insertSubjectSchema.parse({
+                  name: subjectName,
+                  createdBy
+                });
+                subject = await storage.createSubject(subjectData);
+              }
+              createdSubjects.set(subjectName.toLowerCase(), subject);
+            }
+
+            // Create or get chapter
+            const chapterKey = `${subjectName.toLowerCase()}-${chapterName.toLowerCase()}`;
+            let chapter = createdChapters.get(chapterKey);
+            if (!chapter) {
+              const existingChapters = await storage.getChaptersBySubject(subject.id);
+              chapter = existingChapters.find(c => c.name.toLowerCase() === chapterName.toLowerCase());
+              
+              if (!chapter) {
+                // Create new chapter
+                const chapterData = insertChapterSchema.parse({
+                  name: chapterName,
+                  description: chapterDescription,
+                  subjectId: subject.id,
+                  orderIndex: existingChapters.length + 1
+                });
+                chapter = await storage.createChapter(chapterData);
+              }
+              createdChapters.set(chapterKey, chapter);
+            }
+
+            // Create learning objective
+            const objectiveData = insertLearningObjectiveSchema.parse({
+              name: objectiveName,
+              chapterId: chapter.id,
+              bloomLevel: bloomLevel
+            });
+            const objective = await storage.createLearningObjective(objectiveData);
+            createdObjectives.push(objective);
+          }
+        } catch (error) {
+          console.error(`Error processing line ${i + 1}:`, error);
+          errors.push(`Line ${i + 1}: ${error.message}`);
+        }
+      }
+
+      const subjectCount = createdSubjects.size;
+      const chapterCount = createdChapters.size;
+      const objectiveCount = createdObjectives.length;
+
+      console.log(`Successfully imported ${subjectCount} subjects, ${chapterCount} chapters, and ${objectiveCount} learning objectives`);
+      if (errors.length > 0) {
+        console.log(`Errors during import:`, errors);
+      }
+
+      res.status(201).json({ 
+        subjectCount, 
+        chapterCount, 
+        objectiveCount, 
+        errors 
+      });
+    } catch (error) {
+      console.error("Unified curriculum import error:", error);
+      res.status(500).json({ message: "Failed to import curriculum data", error: error.message });
+    }
+  });
+
   // Learning objective routes
   app.get("/api/objectives", async (req, res) => {
     try {

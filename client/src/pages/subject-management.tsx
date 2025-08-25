@@ -20,10 +20,8 @@ export default function SubjectManagement() {
   const [newItem, setNewItem] = useState<any>({});
   const [isEditing, setIsEditing] = useState(false);
   
-  // File upload refs
-  const subjectFileRef = useRef<HTMLInputElement>(null);
-  const chapterFileRef = useRef<HTMLInputElement>(null);
-  const objectiveFileRef = useRef<HTMLInputElement>(null);
+  // File upload ref for unified import
+  const unifiedFileRef = useRef<HTMLInputElement>(null);
 
   // Fetch data
   const { data: subjects = [] } = useQuery<Subject[]>({
@@ -156,77 +154,25 @@ export default function SubjectManagement() {
     }
   });
 
-  // Import mutations
-  const importSubjectsMutation = useMutation({
+
+  const unifiedImportMutation = useMutation({
     mutationFn: async (formData: FormData) => {
-      const response = await fetch("/api/subjects/import", {
+      const response = await fetch("/api/curriculum/import", {
         method: "POST",
         body: formData,
       });
       if (!response.ok) {
-        throw new Error("Failed to import subjects");
+        throw new Error("Failed to import curriculum data");
       }
       return response.json();
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/subjects"] });
-      toast({
-        title: "Import Successful",
-        description: `Successfully imported ${data.count || 0} subjects`,
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Import Failed",
-        description: error.message,
-        variant: "destructive",
-      });
-    }
-  });
-
-  const importChaptersMutation = useMutation({
-    mutationFn: async (formData: FormData) => {
-      const response = await fetch("/api/chapters/import", {
-        method: "POST",
-        body: formData,
-      });
-      if (!response.ok) {
-        throw new Error("Failed to import chapters");
-      }
-      return response.json();
-    },
-    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/chapters"] });
-      toast({
-        title: "Import Successful",
-        description: `Successfully imported ${data.count || 0} chapters`,
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Import Failed",
-        description: error.message,
-        variant: "destructive",
-      });
-    }
-  });
-
-  const importObjectivesMutation = useMutation({
-    mutationFn: async (formData: FormData) => {
-      const response = await fetch("/api/objectives/import", {
-        method: "POST",
-        body: formData,
-      });
-      if (!response.ok) {
-        throw new Error("Failed to import learning objectives");
-      }
-      return response.json();
-    },
-    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/objectives"] });
       toast({
-        title: "Import Successful",
-        description: `Successfully imported ${data.count || 0} learning objectives`,
+        title: "Import Successful", 
+        description: `Successfully imported ${data.subjectCount || 0} subjects, ${data.chapterCount || 0} chapters, and ${data.objectiveCount || 0} learning objectives`,
       });
     },
     onError: (error: Error) => {
@@ -299,45 +245,28 @@ export default function SubjectManagement() {
     setIsEditing(false);
   };
 
-  const handleFileImport = (file: File, type: 'subjects' | 'chapters' | 'objectives') => {
+  const handleUnifiedImport = (file: File) => {
     const formData = new FormData();
     formData.append("file", file);
-    
-    if (type === 'subjects') {
-      importSubjectsMutation.mutate(formData);
-    } else if (type === 'chapters') {
-      importChaptersMutation.mutate(formData);
-    } else if (type === 'objectives') {
-      importObjectivesMutation.mutate(formData);
-    }
+    unifiedImportMutation.mutate(formData);
   };
 
-  const downloadTemplate = (type: 'subjects' | 'chapters' | 'objectives') => {
-    let csvContent = '';
-    
-    if (type === 'subjects') {
-      csvContent = 'name,description\n' +
-        '"Mathematics","Study of numbers and mathematical concepts"\n' +
-        '"Science","Study of the natural world and phenomena"\n' +
-        '"English","Language arts and literature"\n';
-    } else if (type === 'chapters') {
-      csvContent = 'subjectName,name,description\n' +
-        '"Mathematics","Algebra","Study of mathematical symbols and equations"\n' +
-        '"Mathematics","Geometry","Study of shapes and spatial relationships"\n' +
-        '"Science","Physics","Study of matter and energy"\n';
-    } else if (type === 'objectives') {
-      csvContent = 'subjectName,chapterName,name,bloomLevel\n' +
-        '"Mathematics","Algebra","Solve linear equations","apply"\n' +
-        '"Mathematics","Algebra","Identify algebraic expressions","recall"\n' +
-        '"Mathematics","Geometry","Calculate area of shapes","apply"\n' +
-        '"Science","Physics","Understand Newton\'s laws","understanding"\n';
-    }
+  const downloadUnifiedTemplate = () => {
+    const csvContent = 'subjectName,chapterName,chapterDescription,learningObjective,bloomLevel\n' +
+      '"Mathematics","Algebra","Study of mathematical symbols and equations","Solve linear equations","apply"\n' +
+      '"Mathematics","Algebra","Study of mathematical symbols and equations","Identify algebraic expressions","recall"\n' +
+      '"Mathematics","Geometry","Study of shapes and spatial relationships","Calculate area of shapes","apply"\n' +
+      '"Mathematics","Geometry","Study of shapes and spatial relationships","Find perimeter of shapes","recall"\n' +
+      '"Science","Physics","Study of matter and energy","Understand Newton\'s first law","understanding"\n' +
+      '"Science","Physics","Study of matter and energy","Apply force equations","apply"\n' +
+      '"Science","Chemistry","Study of matter and its properties","Identify chemical elements","recall"\n' +
+      '"English","Grammar","Rules and structure of language","Apply proper punctuation","apply"\n';
 
     const blob = new Blob([csvContent], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${type}-template.csv`;
+    a.download = 'curriculum-template.csv';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -359,16 +288,6 @@ export default function SubjectManagement() {
               onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
               placeholder="e.g., Mathematics"
               data-testid="input-subject-name"
-            />
-          </div>
-          <div>
-            <Label htmlFor="subject-description">Description</Label>
-            <Textarea
-              id="subject-description"
-              value={newItem.description || ""}
-              onChange={(e) => setNewItem({ ...newItem, description: e.target.value })}
-              placeholder="Brief description of the subject"
-              data-testid="textarea-subject-description"
             />
           </div>
           <div className="flex space-x-2">
@@ -393,54 +312,6 @@ export default function SubjectManagement() {
         </CardContent>
       </Card>
 
-      {/* Import Section */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Import Subjects</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-gray-600">
-            Import multiple subjects at once using a CSV file. 
-            <Button 
-              variant="link" 
-              onClick={() => downloadTemplate('subjects')}
-              className="p-0 h-auto text-blue-600"
-              data-testid="button-download-subjects-template"
-            >
-              Download template
-            </Button>
-          </p>
-          <div className="flex space-x-2">
-            <Input
-              type="file"
-              ref={subjectFileRef}
-              accept=".csv"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleFileImport(file, 'subjects');
-              }}
-              className="hidden"
-            />
-            <Button
-              variant="outline"
-              onClick={() => subjectFileRef.current?.click()}
-              disabled={importSubjectsMutation.isPending}
-              data-testid="button-import-subjects"
-            >
-              <Upload className="w-4 h-4 mr-2" />
-              Import CSV
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => downloadTemplate('subjects')}
-              data-testid="button-template-subjects"
-            >
-              <Download className="w-4 h-4 mr-2" />
-              Template
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
 
       <Card>
         <CardHeader>
@@ -454,7 +325,6 @@ export default function SubjectManagement() {
                   <h4 className="font-medium" data-testid={`text-subject-${subject.name.toLowerCase()}`}>
                     {subject.name}
                   </h4>
-                  <p className="text-sm text-gray-600">{subject.description}</p>
                 </div>
                 <div className="flex space-x-2">
                   <Button
@@ -550,54 +420,6 @@ export default function SubjectManagement() {
         </CardContent>
       </Card>
 
-      {/* Import Section */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Import Chapters</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-gray-600">
-            Import multiple chapters at once using a CSV file. 
-            <Button 
-              variant="link" 
-              onClick={() => downloadTemplate('chapters')}
-              className="p-0 h-auto text-blue-600"
-              data-testid="button-download-chapters-template"
-            >
-              Download template
-            </Button>
-          </p>
-          <div className="flex space-x-2">
-            <Input
-              type="file"
-              ref={chapterFileRef}
-              accept=".csv"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleFileImport(file, 'chapters');
-              }}
-              className="hidden"
-            />
-            <Button
-              variant="outline"
-              onClick={() => chapterFileRef.current?.click()}
-              disabled={importChaptersMutation.isPending}
-              data-testid="button-import-chapters"
-            >
-              <Upload className="w-4 h-4 mr-2" />
-              Import CSV
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => downloadTemplate('chapters')}
-              data-testid="button-template-chapters"
-            >
-              <Download className="w-4 h-4 mr-2" />
-              Template
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
 
       <Card>
         <CardHeader>
@@ -734,54 +556,6 @@ export default function SubjectManagement() {
           </CardContent>
         </Card>
 
-        {/* Import Section */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Import Learning Objectives</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-sm text-gray-600">
-              Import multiple learning objectives at once using a CSV file. 
-              <Button 
-                variant="link" 
-                onClick={() => downloadTemplate('objectives')}
-                className="p-0 h-auto text-blue-600"
-                data-testid="button-download-objectives-template"
-              >
-                Download template
-              </Button>
-            </p>
-            <div className="flex space-x-2">
-              <Input
-                type="file"
-                ref={objectiveFileRef}
-                accept=".csv"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleFileImport(file, 'objectives');
-                }}
-                className="hidden"
-              />
-              <Button
-                variant="outline"
-                onClick={() => objectiveFileRef.current?.click()}
-                disabled={importObjectivesMutation.isPending}
-                data-testid="button-import-objectives"
-              >
-                <Upload className="w-4 h-4 mr-2" />
-                Import CSV
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => downloadTemplate('objectives')}
-                data-testid="button-template-objectives"
-              >
-                <Download className="w-4 h-4 mr-2" />
-                Template
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
 
         <Card>
           <CardHeader>
@@ -857,6 +631,55 @@ export default function SubjectManagement() {
           Manage subjects, chapters, and learning objectives for your question bank
         </p>
       </div>
+
+      {/* Unified Import Section */}
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle>Import Complete Curriculum</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-gray-600">
+            Import subjects, chapters, and learning objectives all at once using a single CSV file. 
+            <Button 
+              variant="link" 
+              onClick={downloadUnifiedTemplate}
+              className="p-0 h-auto text-blue-600"
+              data-testid="button-download-unified-template"
+            >
+              Download template
+            </Button>
+          </p>
+          <div className="flex space-x-2">
+            <Input
+              type="file"
+              ref={unifiedFileRef}
+              accept=".csv"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleUnifiedImport(file);
+              }}
+              className="hidden"
+            />
+            <Button
+              variant="outline"
+              onClick={() => unifiedFileRef.current?.click()}
+              disabled={unifiedImportMutation.isPending}
+              data-testid="button-import-unified"
+            >
+              <Upload className="w-4 h-4 mr-2" />
+              Import Curriculum CSV
+            </Button>
+            <Button
+              variant="outline"
+              onClick={downloadUnifiedTemplate}
+              data-testid="button-template-unified"
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Template
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="mb-6">
         <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">
