@@ -23,7 +23,14 @@ export default function QuizTaking() {
   const queryClient = useQueryClient();
   
   const quizId = params.id;
-  const studentId = "student-1"; // Mock current student
+  // Student identification from URL parameters
+  // Students can access quizzes with URLs like: /quiz/:id/take?student=john.smith
+  const urlParams = new URLSearchParams(window.location.search);
+  const studentUsername = urlParams.get("student");
+  const studentId = studentUsername || "student-1"; // Fallback for testing
+  
+  // Display student identification info
+  const studentInfo = studentUsername ? `Student: ${studentUsername}` : "Demo Mode";
   
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -351,6 +358,10 @@ export default function QuizTaking() {
             <Badge variant="outline" data-testid="text-question-progress">
               Question {currentQuestionIndex + 1} of {quiz.questions.length}
             </Badge>
+            <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+              <User className="w-4 h-4" />
+              <span data-testid="text-student-info">{studentInfo}</span>
+            </div>
           </div>
           {quiz.timeLimit && (
             <div className="flex items-center space-x-2">

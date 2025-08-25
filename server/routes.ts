@@ -3,7 +3,8 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { 
   insertUserSchema, insertSubjectSchema, insertChapterSchema, insertLearningObjectiveSchema,
-  insertQuestionSchema, insertQuizSchema, insertStudentQuizAttemptSchema, insertStudentAnswerSchema
+  insertQuestionSchema, insertQuizSchema, insertStudentQuizAttemptSchema, insertStudentAnswerSchema,
+  insertClassSchema
 } from "@shared/schema";
 import multer from "multer";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
@@ -918,6 +919,211 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(stats);
     } catch (error) {
       res.status(500).json({ message: "Failed to get subject stats" });
+    }
+  });
+
+  // Class management routes
+  app.get("/api/classes", async (req, res) => {
+    try {
+      const classes = await storage.getAllClasses();
+      res.json(classes);
+    } catch (error) {
+      console.error("Get classes error:", error);
+      res.status(500).json({ message: "Failed to get classes" });
+    }
+  });
+
+  app.get("/api/classes/:id", async (req, res) => {
+    try {
+      const classItem = await storage.getClass(req.params.id);
+      if (!classItem) {
+        return res.status(404).json({ message: "Class not found" });
+      }
+      res.json(classItem);
+    } catch (error) {
+      console.error("Get class error:", error);
+      res.status(500).json({ message: "Failed to get class" });
+    }
+  });
+
+  app.post("/api/classes", async (req, res) => {
+    try {
+      const classData = insertClassSchema.parse(req.body);
+      const classItem = await storage.createClass(classData);
+      res.status(201).json(classItem);
+    } catch (error) {
+      console.error("Create class error:", error);
+      res.status(400).json({ message: "Invalid class data" });
+    }
+  });
+
+  app.put("/api/classes/:id", async (req, res) => {
+    try {
+      const classItem = await storage.updateClass(req.params.id, req.body);
+      res.json(classItem);
+    } catch (error) {
+      console.error("Update class error:", error);
+      res.status(400).json({ message: "Failed to update class" });
+    }
+  });
+
+  app.delete("/api/classes/:id", async (req, res) => {
+    try {
+      await storage.deleteClass(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Delete class error:", error);
+      res.status(500).json({ message: "Failed to delete class" });
+    }
+  });
+
+  // Student management routes
+  app.get("/api/students", async (req, res) => {
+    try {
+      const students = await storage.getStudents();
+      res.json(students);
+    } catch (error) {
+      console.error("Get students error:", error);
+      res.status(500).json({ message: "Failed to get students" });
+    }
+  });
+
+  app.post("/api/students", async (req, res) => {
+    try {
+      const studentData = insertUserSchema.parse(req.body);
+      const student = await storage.createStudent(studentData);
+      res.status(201).json(student);
+    } catch (error) {
+      console.error("Create student error:", error);
+      res.status(400).json({ message: "Invalid student data" });
+    }
+  });
+
+  app.post("/api/students/import", upload.single("file"), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      const csvContent = req.file.buffer.toString();
+      const lines = csvContent.split('\n').filter(line => line.trim());
+      
+      if (lines.length < 2) {
+        return res.status(400).json({ message: "CSV file must have at least a header and one data row" });
+      }
+
+      const students = [];
+      const errors = [];
+
+      // Parse CSV properly handling quoted fields
+      for (let i = 1; i < lines.length; i++) {
+        try {
+          const line = lines[i].trim();
+          if (!line) continue;
+
+          // Simple CSV parsing that handles quotes
+          const values = [];
+          let current = '';
+          let inQuotes = false;
+          
+          for (let j = 0; j < line.length; j++) {
+            const char = line[j];
+            if (char === '"') {
+              inQuotes = !inQuotes;
+            } else if (char === ',' && !inQuotes) {
+              values.push(current.trim());
+              current = '';
+            } else {
+              current += char;
+            }
+          }
+          values.push(current.trim()); // Don't forget the last value
+
+          // Clean up quotes
+          const cleanValues = values.map(v => v.replace(/^["']|["']$/g, ''));
+
+          if (cleanValues.length < 4) {
+            errors.push(`Row ${i + 1}: Insufficient columns (expected: firstName,lastName,email,username)`);
+            continue;
+          }
+
+          const [firstName, lastName, email, username] = cleanValues;
+
+          if (!firstName || !lastName || !email || !username) {
+            errors.push(`Row ${i + 1}: Missing required fields`);
+            continue;
+          }
+
+          students.push({
+            firstName,
+            lastName,
+            email,
+            username,
+            password: email, // Default password as email
+            role: "student"
+          });
+
+        } catch (error) {
+          errors.push(`Row ${i + 1}: ${(error as Error).message}`);
+        }
+      }
+
+      if (errors.length > 0) {
+        return res.status(400).json({ message: "Import errors", errors });
+      }
+
+      // Create students
+      let successCount = 0;
+      for (const studentData of students) {
+        try {
+          await storage.createStudent(studentData);
+          successCount++;
+        } catch (error) {
+          console.error("Error creating student:", error);
+        }
+      }
+
+      res.status(201).json({ 
+        message: `Successfully imported ${successCount} students`, 
+        studentCount: successCount 
+      });
+
+    } catch (error) {
+      console.error("Import students error:", error);
+      res.status(500).json({ message: "Failed to import students" });
+    }
+  });
+
+  // Class enrollment routes
+  app.get("/api/classes/:id/students", async (req, res) => {
+    try {
+      const students = await storage.getStudentsByClass(req.params.id);
+      res.json(students);
+    } catch (error) {
+      console.error("Get class students error:", error);
+      res.status(500).json({ message: "Failed to get class students" });
+    }
+  });
+
+  app.post("/api/classes/enroll", async (req, res) => {
+    try {
+      const { classId, studentId } = req.body;
+      const enrollment = await storage.enrollStudent(classId, studentId);
+      res.status(201).json(enrollment);
+    } catch (error) {
+      console.error("Enroll student error:", error);
+      res.status(400).json({ message: "Failed to enroll student" });
+    }
+  });
+
+  app.delete("/api/classes/unenroll", async (req, res) => {
+    try {
+      const { classId, studentId } = req.body;
+      await storage.unenrollStudent(classId, studentId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Unenroll student error:", error);
+      res.status(500).json({ message: "Failed to unenroll student" });
     }
   });
 

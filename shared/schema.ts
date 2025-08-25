@@ -124,6 +124,25 @@ export const studentProgress = pgTable("student_progress", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const classes = pgTable("classes", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description"),
+  teacherId: uuid("teacher_id").references(() => users.id).notNull(),
+  subjectId: uuid("subject_id").references(() => subjects.id).notNull(),
+  academicYear: text("academic_year").notNull(), // e.g., "2024-25"
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const classEnrollments = pgTable("class_enrollments", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  classId: uuid("class_id").references(() => classes.id).notNull(),
+  studentId: uuid("student_id").references(() => users.id).notNull(),
+  enrolledAt: timestamp("enrolled_at").defaultNow(),
+  isActive: boolean("is_active").default(true),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   createdSubjects: many(subjects),
@@ -131,6 +150,8 @@ export const usersRelations = relations(users, ({ many }) => ({
   createdQuizzes: many(quizzes),
   quizAttempts: many(studentQuizAttempts),
   progress: many(studentProgress),
+  teachingClasses: many(classes),
+  classEnrollments: many(classEnrollments),
 }));
 
 export const subjectsRelations = relations(subjects, ({ one, many }) => ({
@@ -142,6 +163,7 @@ export const subjectsRelations = relations(subjects, ({ one, many }) => ({
   questions: many(questions),
   quizzes: many(quizzes),
   progress: many(studentProgress),
+  classes: many(classes),
 }));
 
 export const chaptersRelations = relations(chapters, ({ one, many }) => ({
@@ -233,6 +255,29 @@ export const studentAnswersRelations = relations(studentAnswers, ({ one }) => ({
   question: one(questions, {
     fields: [studentAnswers.questionId],
     references: [questions.id],
+  }),
+}));
+
+export const classesRelations = relations(classes, ({ one, many }) => ({
+  teacher: one(users, {
+    fields: [classes.teacherId],
+    references: [users.id],
+  }),
+  subject: one(subjects, {
+    fields: [classes.subjectId],
+    references: [subjects.id],
+  }),
+  enrollments: many(classEnrollments),
+}));
+
+export const classEnrollmentsRelations = relations(classEnrollments, ({ one }) => ({
+  class: one(classes, {
+    fields: [classEnrollments.classId],
+    references: [classes.id],
+  }),
+  student: one(users, {
+    fields: [classEnrollments.studentId],
+    references: [users.id],
   }),
 }));
 
@@ -352,3 +397,19 @@ export type InsertStudentAnswer = z.infer<typeof insertStudentAnswerSchema>;
 
 export type StudentProgress = typeof studentProgress.$inferSelect;
 export type InsertStudentProgress = z.infer<typeof insertStudentProgressSchema>;
+
+export const insertClassSchema = createInsertSchema(classes).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertClassEnrollmentSchema = createInsertSchema(classEnrollments).omit({
+  id: true,
+  enrolledAt: true,
+});
+
+export type Class = typeof classes.$inferSelect;
+export type InsertClass = z.infer<typeof insertClassSchema>;
+
+export type ClassEnrollment = typeof classEnrollments.$inferSelect;
+export type InsertClassEnrollment = z.infer<typeof insertClassEnrollmentSchema>;

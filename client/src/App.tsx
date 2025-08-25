@@ -14,6 +14,7 @@ import QuizView from "@/pages/quiz-view";
 import QuizResults from "@/pages/quiz-results";
 import ParentDashboard from "@/pages/parent-dashboard";
 import SubjectManagement from "@/pages/subject-management";
+import ClassManagement from "@/pages/class-management";
 import Header from "@/components/layout/header";
 
 function Router() {
@@ -33,6 +34,7 @@ function Router() {
           <Route path="/quiz/:id" component={QuizTaking} />
           <Route path="/parent-dashboard" component={ParentDashboard} />
           <Route path="/subject-management" component={SubjectManagement} />
+          <Route path="/classes" component={ClassManagement} />
           <Route component={NotFound} />
         </Switch>
       </main>

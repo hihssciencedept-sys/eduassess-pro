@@ -1,11 +1,12 @@
 import { 
   users, subjects, chapters, learningObjectives, questions, quizzes, quizQuestions,
-  studentQuizAttempts, studentAnswers, studentProgress,
+  studentQuizAttempts, studentAnswers, studentProgress, classes, classEnrollments,
   type User, type InsertUser, type Subject, type InsertSubject, type Chapter, type InsertChapter,
   type LearningObjective, type InsertLearningObjective, type Question, type InsertQuestion,
   type Quiz, type InsertQuiz, type QuizQuestion, type InsertQuizQuestion,
   type StudentQuizAttempt, type InsertStudentQuizAttempt, type StudentAnswer, type InsertStudentAnswer,
-  type StudentProgress, type InsertStudentProgress
+  type StudentProgress, type InsertStudentProgress, type Class, type InsertClass, 
+  type ClassEnrollment, type InsertClassEnrollment
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, inArray, sql } from "drizzle-orm";
@@ -581,6 +582,91 @@ export class DatabaseStorage implements IStorage {
       questionsCorrect: row.questionsCorrect || 0,
       averageScore: row.averageScore || 0
     }));
+  }
+
+  // Class management methods
+  async getAllClasses(): Promise<Class[]> {
+    return await db.select().from(classes).orderBy(desc(classes.createdAt));
+  }
+
+  async getClassesByTeacher(teacherId: string): Promise<Class[]> {
+    return await db.select().from(classes).where(eq(classes.teacherId, teacherId)).orderBy(desc(classes.createdAt));
+  }
+
+  async getClass(id: string): Promise<Class | undefined> {
+    const [classItem] = await db.select().from(classes).where(eq(classes.id, id));
+    return classItem || undefined;
+  }
+
+  async createClass(classData: InsertClass): Promise<Class> {
+    const [newClass] = await db.insert(classes).values(classData).returning();
+    return newClass;
+  }
+
+  async updateClass(id: string, classData: Partial<Class>): Promise<Class> {
+    const [updated] = await db.update(classes).set(classData).where(eq(classes.id, id)).returning();
+    return updated;
+  }
+
+  async deleteClass(id: string): Promise<void> {
+    // Delete enrollments first
+    await db.delete(classEnrollments).where(eq(classEnrollments.classId, id));
+    // Delete class
+    await db.delete(classes).where(eq(classes.id, id));
+  }
+
+  // Student management methods
+  async getStudents(): Promise<User[]> {
+    return await db.select().from(users).where(eq(users.role, "student")).orderBy(asc(users.firstName), asc(users.lastName));
+  }
+
+  async createStudent(studentData: InsertUser): Promise<User> {
+    const [newStudent] = await db.insert(users).values({
+      ...studentData,
+      role: "student",
+    }).returning();
+    return newStudent;
+  }
+
+  // Class enrollment methods
+  async getClassEnrollments(classId: string): Promise<{ id: string; student: User; enrolledAt: Date }[]> {
+    const enrollments = await db.select({
+      id: classEnrollments.id,
+      student: users,
+      enrolledAt: classEnrollments.enrolledAt,
+    })
+    .from(classEnrollments)
+    .innerJoin(users, eq(classEnrollments.studentId, users.id))
+    .where(and(eq(classEnrollments.classId, classId), eq(classEnrollments.isActive, true)))
+    .orderBy(asc(users.firstName), asc(users.lastName));
+
+    return enrollments;
+  }
+
+  async enrollStudent(classId: string, studentId: string): Promise<ClassEnrollment> {
+    const [enrollment] = await db.insert(classEnrollments).values({
+      classId,
+      studentId,
+    }).returning();
+    return enrollment;
+  }
+
+  async unenrollStudent(classId: string, studentId: string): Promise<void> {
+    await db.update(classEnrollments)
+      .set({ isActive: false })
+      .where(and(eq(classEnrollments.classId, classId), eq(classEnrollments.studentId, studentId)));
+  }
+
+  async getStudentsByClass(classId: string): Promise<User[]> {
+    const students = await db.select({
+      student: users,
+    })
+    .from(classEnrollments)
+    .innerJoin(users, eq(classEnrollments.studentId, users.id))
+    .where(and(eq(classEnrollments.classId, classId), eq(classEnrollments.isActive, true)))
+    .orderBy(asc(users.firstName), asc(users.lastName));
+
+    return students.map(s => s.student);
   }
 }
 
