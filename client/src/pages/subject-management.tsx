@@ -252,15 +252,15 @@ export default function SubjectManagement() {
   };
 
   const downloadUnifiedTemplate = () => {
-    const csvContent = 'subjectName,chapterName,chapterDescription,learningObjective,bloomLevel\n' +
-      '"Mathematics","Algebra","Study of mathematical symbols and equations","Solve linear equations","apply"\n' +
-      '"Mathematics","Algebra","Study of mathematical symbols and equations","Identify algebraic expressions","recall"\n' +
-      '"Mathematics","Geometry","Study of shapes and spatial relationships","Calculate area of shapes","apply"\n' +
-      '"Mathematics","Geometry","Study of shapes and spatial relationships","Find perimeter of shapes","recall"\n' +
-      '"Science","Physics","Study of matter and energy","Understand Newton\'s first law","understanding"\n' +
-      '"Science","Physics","Study of matter and energy","Apply force equations","apply"\n' +
-      '"Science","Chemistry","Study of matter and its properties","Identify chemical elements","recall"\n' +
-      '"English","Grammar","Rules and structure of language","Apply proper punctuation","apply"\n';
+    const csvContent = 'subjectName,chapterName,learningObjective,bloomLevel\n' +
+      '"Mathematics","Algebra","Solve linear equations","apply"\n' +
+      '"Mathematics","Algebra","Identify algebraic expressions","recall"\n' +
+      '"Mathematics","Geometry","Calculate area of shapes","apply"\n' +
+      '"Mathematics","Geometry","Find perimeter of shapes","recall"\n' +
+      '"Science","Physics","Understand Newton\'s first law","understanding"\n' +
+      '"Science","Physics","Apply force equations","apply"\n' +
+      '"Science","Chemistry","Identify chemical elements","recall"\n' +
+      '"English","Grammar","Apply proper punctuation","apply"\n';
 
     const blob = new Blob([csvContent], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
@@ -388,16 +388,6 @@ export default function SubjectManagement() {
               data-testid="input-chapter-name"
             />
           </div>
-          <div>
-            <Label htmlFor="chapter-description">Description</Label>
-            <Textarea
-              id="chapter-description"
-              value={newItem.description || ""}
-              onChange={(e) => setNewItem({ ...newItem, description: e.target.value })}
-              placeholder="Brief description of the chapter"
-              data-testid="textarea-chapter-description"
-            />
-          </div>
           <div className="flex space-x-2">
             <Button 
               onClick={handleCreate}
@@ -442,7 +432,6 @@ export default function SubjectManagement() {
                             <h5 className="font-medium" data-testid={`text-chapter-${chapter.name.toLowerCase()}`}>
                               {chapter.name}
                             </h5>
-                            <p className="text-sm text-gray-600">{chapter.description}</p>
                           </div>
                           <div className="flex space-x-2">
                             <Button

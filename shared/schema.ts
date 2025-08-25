@@ -25,7 +25,6 @@ export const subjects = pgTable("subjects", {
 export const chapters = pgTable("chapters", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
-  description: text("description"),
   subjectId: uuid("subject_id").references(() => subjects.id).notNull(),
   orderIndex: integer("order_index").default(0),
   createdAt: timestamp("created_at").defaultNow(),

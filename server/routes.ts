@@ -380,13 +380,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
           values.push(current.trim());
 
-          // Need at least 5 values: subjectName,chapterName,chapterDescription,learningObjective,bloomLevel
-          if (values.length >= 5 && values[0] && values[1] && values[2] && values[3] && values[4]) {
+          // Need at least 4 values: subjectName,chapterName,learningObjective,bloomLevel
+          if (values.length >= 4 && values[0] && values[1] && values[2] && values[3]) {
             const subjectName = values[0];
             const chapterName = values[1]; 
-            const chapterDescription = values[2];
-            const objectiveName = values[3];
-            const bloomLevel = values[4].toLowerCase();
+            const objectiveName = values[2];
+            const bloomLevel = values[3].toLowerCase();
 
             // Create or get subject
             let subject = createdSubjects.get(subjectName.toLowerCase());
@@ -413,10 +412,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
               chapter = existingChapters.find(c => c.name.toLowerCase() === chapterName.toLowerCase());
               
               if (!chapter) {
-                // Create new chapter
+                // Create new chapter (without description)
                 const chapterData = insertChapterSchema.parse({
                   name: chapterName,
-                  description: chapterDescription,
                   subjectId: subject.id,
                   orderIndex: existingChapters.length + 1
                 });
