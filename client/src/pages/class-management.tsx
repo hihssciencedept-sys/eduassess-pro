@@ -189,10 +189,12 @@ export default function ClassManagement() {
   };
 
   const handleCreateStudent = () => {
-    createStudentMutation.mutate({
+    const studentData = {
       ...newStudent,
-      password: newStudent.email // Default password as email
-    });
+      password: newStudent.email, // Default password as email
+      classId: newStudent.classId === "none" ? undefined : newStudent.classId
+    };
+    createStudentMutation.mutate(studentData);
   };
 
   const handleStudentImport = (file: File) => {
@@ -572,7 +574,7 @@ export default function ClassManagement() {
                         <SelectValue placeholder="Select class" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">No class (enroll later)</SelectItem>
+                        <SelectItem value="none">No class (enroll later)</SelectItem>
                         {classes.map((classItem) => (
                           <SelectItem key={classItem.id} value={classItem.id}>
                             {classItem.name} - {classItem.subject?.name}
