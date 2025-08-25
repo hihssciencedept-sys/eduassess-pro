@@ -161,15 +161,47 @@ export default function ClassManagement() {
   });
 
   const updateStudentMutation = useMutation({
-    mutationFn: async (data: { id: string; name: string; email: string }) => {
+    mutationFn: async (data: { id: string; name: string; email: string; currentClassId?: string }) => {
+      // Handle class changes - first update student info, then handle enrollment
       const response = await apiRequest("PUT", `/api/students/${data.id}`, {
         name: data.name,
         email: data.email
       });
+      
+      // If class changed, handle enrollment changes
+      if (data.currentClassId !== undefined) {
+        // Get current student data to compare
+        const currentStudent = students.find(s => s.id === data.id);
+        const currentClassId = currentStudent?.enrollments?.[0]?.class.id;
+        
+        // If class changed
+        if (currentClassId !== data.currentClassId) {
+          // First unenroll from current class if any
+          if (currentClassId) {
+            await apiRequest("DELETE", "/api/classes/unenroll", { 
+              classId: currentClassId, 
+              studentId: data.id 
+            });
+          }
+          
+          // Then enroll in new class if selected
+          if (data.currentClassId) {
+            await apiRequest("POST", "/api/classes/enroll", { 
+              classId: data.currentClassId, 
+              studentId: data.id 
+            });
+          }
+        }
+      }
+      
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/students"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/classes"] });
+      if (selectedClass) {
+        queryClient.invalidateQueries({ queryKey: ["/api/classes", selectedClass, "students"] });
+      }
       setEditingStudent(null);
       toast({ title: "Student updated successfully" });
     },
@@ -664,7 +696,10 @@ export default function ClassManagement() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => setEditingStudent(student)}
+                          onClick={() => setEditingStudent({
+                            ...student,
+                            currentClassId: student.enrollments?.[0]?.class.id
+                          })}
                           data-testid={`button-edit-student-${student.id}`}
                         >
                           <Edit2 className="w-4 h-4" />
@@ -712,6 +747,25 @@ export default function ClassManagement() {
                   data-testid="input-edit-student-email"
                 />
               </div>
+              <div>
+                <Label htmlFor="edit-student-class">Class</Label>
+                <Select
+                  value={editingStudent.currentClassId || "none"}
+                  onValueChange={(value) => setEditingStudent({ ...editingStudent, currentClassId: value === "none" ? undefined : value })}
+                >
+                  <SelectTrigger data-testid="select-edit-student-class">
+                    <SelectValue placeholder="Select class" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No class</SelectItem>
+                    {classes.map((classItem) => (
+                      <SelectItem key={classItem.id} value={classItem.id}>
+                        {classItem.name} - {classItem.subject?.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <div className="flex gap-2 justify-end">
                 <Button
                   variant="outline"
@@ -724,7 +778,8 @@ export default function ClassManagement() {
                   onClick={() => updateStudentMutation.mutate({
                     id: editingStudent.id,
                     name: editingStudent.name,
-                    email: editingStudent.email
+                    email: editingStudent.email,
+                    currentClassId: editingStudent.currentClassId
                   })}
                   disabled={updateStudentMutation.isPending}
                   data-testid="button-save-student"
