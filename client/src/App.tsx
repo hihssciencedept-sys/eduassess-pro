@@ -10,6 +10,7 @@ import QuizGenerator from "@/pages/quiz-generator";
 import StudentReports from "@/pages/student-reports";
 import QuizTaking from "@/pages/quiz-taking";
 import QuizManagement from "@/pages/quiz-management";
+import QuizView from "@/pages/quiz-view";
 import QuizResults from "@/pages/quiz-results";
 import ParentDashboard from "@/pages/parent-dashboard";
 import SubjectManagement from "@/pages/subject-management";
@@ -26,6 +27,7 @@ function Router() {
           <Route path="/question-bank" component={QuestionBank} />
           <Route path="/quiz-generator" component={QuizGenerator} />
           <Route path="/quiz-management" component={QuizManagement} />
+          <Route path="/quiz-view/:id" component={QuizView} />
           <Route path="/quiz-results/:id" component={QuizResults} />
           <Route path="/reports" component={StudentReports} />
           <Route path="/quiz/:id" component={QuizTaking} />

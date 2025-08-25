@@ -228,6 +228,13 @@ export default function QuizManagement() {
                 </div>
 
                 <div className="flex flex-wrap gap-2">
+                  <Link href={`/quiz-view/${quiz.id}`}>
+                    <Button size="sm" variant="outline" data-testid={`button-view-${quiz.id}`}>
+                      <Settings className="w-3 h-3 mr-1" />
+                      View Quiz
+                    </Button>
+                  </Link>
+                  
                   <Button
                     size="sm"
                     variant="outline"
