@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Edit2, Trash2 } from "lucide-react";
+import { Plus, Edit2, Trash2, Upload, Download } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { Subject, Chapter, LearningObjective } from "@shared/schema";
 
@@ -19,6 +19,11 @@ export default function SubjectManagement() {
   const [editingItem, setEditingItem] = useState<any>(null);
   const [newItem, setNewItem] = useState<any>({});
   const [isEditing, setIsEditing] = useState(false);
+  
+  // File upload refs
+  const subjectFileRef = useRef<HTMLInputElement>(null);
+  const chapterFileRef = useRef<HTMLInputElement>(null);
+  const objectiveFileRef = useRef<HTMLInputElement>(null);
 
   // Fetch data
   const { data: subjects = [] } = useQuery<Subject[]>({
@@ -151,6 +156,88 @@ export default function SubjectManagement() {
     }
   });
 
+  // Import mutations
+  const importSubjectsMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      const response = await fetch("/api/subjects/import", {
+        method: "POST",
+        body: formData,
+      });
+      if (!response.ok) {
+        throw new Error("Failed to import subjects");
+      }
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/subjects"] });
+      toast({
+        title: "Import Successful",
+        description: `Successfully imported ${data.count || 0} subjects`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Import Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const importChaptersMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      const response = await fetch("/api/chapters/import", {
+        method: "POST",
+        body: formData,
+      });
+      if (!response.ok) {
+        throw new Error("Failed to import chapters");
+      }
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/chapters"] });
+      toast({
+        title: "Import Successful",
+        description: `Successfully imported ${data.count || 0} chapters`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Import Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const importObjectivesMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      const response = await fetch("/api/objectives/import", {
+        method: "POST",
+        body: formData,
+      });
+      if (!response.ok) {
+        throw new Error("Failed to import learning objectives");
+      }
+      return response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/objectives"] });
+      toast({
+        title: "Import Successful",
+        description: `Successfully imported ${data.count || 0} learning objectives`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Import Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+
   const handleCreate = () => {
     if (isEditing && editingItem) {
       // Update existing item
@@ -212,6 +299,47 @@ export default function SubjectManagement() {
     setIsEditing(false);
   };
 
+  const handleFileImport = (file: File, type: 'subjects' | 'chapters' | 'objectives') => {
+    const formData = new FormData();
+    formData.append("file", file);
+    
+    if (type === 'subjects') {
+      importSubjectsMutation.mutate(formData);
+    } else if (type === 'chapters') {
+      importChaptersMutation.mutate(formData);
+    } else if (type === 'objectives') {
+      importObjectivesMutation.mutate(formData);
+    }
+  };
+
+  const downloadTemplate = (type: 'subjects' | 'chapters' | 'objectives') => {
+    let csvContent = '';
+    
+    if (type === 'subjects') {
+      csvContent = 'name,description\n' +
+        'Mathematics,Study of numbers and shapes\n' +
+        'Science,Study of the natural world\n';
+    } else if (type === 'chapters') {
+      csvContent = 'subjectName,name,description\n' +
+        'Mathematics,Algebra,Study of mathematical symbols\n' +
+        'Mathematics,Geometry,Study of shapes and sizes\n';
+    } else if (type === 'objectives') {
+      csvContent = 'subjectName,chapterName,name,description,bloomLevel\n' +
+        'Mathematics,Algebra,Solve linear equations,Students will solve linear equations,apply\n' +
+        'Mathematics,Geometry,Identify shapes,Students will identify basic shapes,recall\n';
+    }
+
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${type}-template.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+  };
+
   const renderSubjectsTab = () => (
     <div className="space-y-6">
       <Card>
@@ -261,6 +389,55 @@ export default function SubjectManagement() {
         </CardContent>
       </Card>
 
+      {/* Import Section */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Import Subjects</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-gray-600">
+            Import multiple subjects at once using a CSV file. 
+            <Button 
+              variant="link" 
+              onClick={() => downloadTemplate('subjects')}
+              className="p-0 h-auto text-blue-600"
+              data-testid="button-download-subjects-template"
+            >
+              Download template
+            </Button>
+          </p>
+          <div className="flex space-x-2">
+            <Input
+              type="file"
+              ref={subjectFileRef}
+              accept=".csv"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleFileImport(file, 'subjects');
+              }}
+              className="hidden"
+            />
+            <Button
+              variant="outline"
+              onClick={() => subjectFileRef.current?.click()}
+              disabled={importSubjectsMutation.isPending}
+              data-testid="button-import-subjects"
+            >
+              <Upload className="w-4 h-4 mr-2" />
+              Import CSV
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => downloadTemplate('subjects')}
+              data-testid="button-template-subjects"
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Template
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader>
           <CardTitle>Existing Subjects</CardTitle>
@@ -306,7 +483,7 @@ export default function SubjectManagement() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Add New Chapter</CardTitle>
+          <CardTitle>{isEditing ? "Edit Chapter" : "Add New Chapter"}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
@@ -347,14 +524,74 @@ export default function SubjectManagement() {
               data-testid="textarea-chapter-description"
             />
           </div>
-          <Button 
-            onClick={handleCreate}
-            disabled={createChapterMutation.isPending}
-            data-testid="button-create-chapter"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Add Chapter
-          </Button>
+          <div className="flex space-x-2">
+            <Button 
+              onClick={handleCreate}
+              disabled={createChapterMutation.isPending || updateChapterMutation.isPending}
+              data-testid="button-create-chapter"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              {isEditing ? "Update Chapter" : "Add Chapter"}
+            </Button>
+            {isEditing && (
+              <Button 
+                variant="outline"
+                onClick={handleCancelEdit}
+                data-testid="button-cancel-edit-chapter"
+              >
+                Cancel
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Import Section */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Import Chapters</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-gray-600">
+            Import multiple chapters at once using a CSV file. 
+            <Button 
+              variant="link" 
+              onClick={() => downloadTemplate('chapters')}
+              className="p-0 h-auto text-blue-600"
+              data-testid="button-download-chapters-template"
+            >
+              Download template
+            </Button>
+          </p>
+          <div className="flex space-x-2">
+            <Input
+              type="file"
+              ref={chapterFileRef}
+              accept=".csv"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleFileImport(file, 'chapters');
+              }}
+              className="hidden"
+            />
+            <Button
+              variant="outline"
+              onClick={() => chapterFileRef.current?.click()}
+              disabled={importChaptersMutation.isPending}
+              data-testid="button-import-chapters"
+            >
+              <Upload className="w-4 h-4 mr-2" />
+              Import CSV
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => downloadTemplate('chapters')}
+              data-testid="button-template-chapters"
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Template
+            </Button>
+          </div>
         </CardContent>
       </Card>
 
@@ -381,6 +618,25 @@ export default function SubjectManagement() {
                             </h5>
                             <p className="text-sm text-gray-600">{chapter.description}</p>
                           </div>
+                          <div className="flex space-x-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleEdit(chapter)}
+                              data-testid={`button-edit-chapter-${chapter.id}`}
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-red-400 hover:text-red-600"
+                              onClick={() => handleDelete(chapter.id, 'chapter')}
+                              data-testid={`button-delete-chapter-${chapter.id}`}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -402,7 +658,7 @@ export default function SubjectManagement() {
       <div className="space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle>Add New Learning Objective</CardTitle>
+            <CardTitle>{isEditing ? "Edit Learning Objective" : "Add New Learning Objective"}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
@@ -462,14 +718,74 @@ export default function SubjectManagement() {
                 </SelectContent>
               </Select>
             </div>
-            <Button 
-              onClick={handleCreate}
-              disabled={createObjectiveMutation.isPending}
-              data-testid="button-create-objective"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              Add Learning Objective
-            </Button>
+            <div className="flex space-x-2">
+              <Button 
+                onClick={handleCreate}
+                disabled={createObjectiveMutation.isPending || updateObjectiveMutation.isPending}
+                data-testid="button-create-objective"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                {isEditing ? "Update Learning Objective" : "Add Learning Objective"}
+              </Button>
+              {isEditing && (
+                <Button 
+                  variant="outline"
+                  onClick={handleCancelEdit}
+                  data-testid="button-cancel-edit-objective"
+                >
+                  Cancel
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Import Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Import Learning Objectives</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-gray-600">
+              Import multiple learning objectives at once using a CSV file. 
+              <Button 
+                variant="link" 
+                onClick={() => downloadTemplate('objectives')}
+                className="p-0 h-auto text-blue-600"
+                data-testid="button-download-objectives-template"
+              >
+                Download template
+              </Button>
+            </p>
+            <div className="flex space-x-2">
+              <Input
+                type="file"
+                ref={objectiveFileRef}
+                accept=".csv"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleFileImport(file, 'objectives');
+                }}
+                className="hidden"
+              />
+              <Button
+                variant="outline"
+                onClick={() => objectiveFileRef.current?.click()}
+                disabled={importObjectivesMutation.isPending}
+                data-testid="button-import-objectives"
+              >
+                <Upload className="w-4 h-4 mr-2" />
+                Import CSV
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => downloadTemplate('objectives')}
+                data-testid="button-template-objectives"
+              >
+                <Download className="w-4 h-4 mr-2" />
+                Template
+              </Button>
+            </div>
           </CardContent>
         </Card>
 
@@ -503,6 +819,25 @@ export default function SubjectManagement() {
                                     <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
                                       {objective.bloomLevel}
                                     </span>
+                                  </div>
+                                  <div className="flex space-x-2">
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => handleEdit(objective)}
+                                      data-testid={`button-edit-objective-${objective.id}`}
+                                    >
+                                      <Edit2 className="w-4 h-4" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="text-red-400 hover:text-red-600"
+                                      onClick={() => handleDelete(objective.id, 'objective')}
+                                      data-testid={`button-delete-objective-${objective.id}`}
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                    </Button>
                                   </div>
                                 </div>
                               ))}

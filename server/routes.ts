@@ -135,6 +135,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/subjects/import", upload.single("file"), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      const csvContent = req.file.buffer.toString();
+      const lines = csvContent.split('\n').filter(line => line.trim());
+      
+      if (lines.length < 2) {
+        return res.status(400).json({ message: "CSV file must have at least a header and one data row" });
+      }
+
+      const header = lines[0].toLowerCase();
+      if (!header.includes('name') || !header.includes('description')) {
+        return res.status(400).json({ message: "CSV must have 'name' and 'description' columns" });
+      }
+
+      const subjects = [];
+      const createdBy = "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a"; // Default teacher ID
+
+      for (let i = 1; i < lines.length; i++) {
+        const values = lines[i].split(',').map(v => v.trim().replace(/"/g, ''));
+        if (values.length >= 2 && values[0] && values[1]) {
+          const subjectData = insertSubjectSchema.parse({
+            name: values[0],
+            description: values[1],
+            createdBy
+          });
+          const subject = await storage.createSubject(subjectData);
+          subjects.push(subject);
+        }
+      }
+
+      res.status(201).json({ count: subjects.length, subjects });
+    } catch (error) {
+      console.error("Subject import error:", error);
+      res.status(400).json({ message: "Failed to import subjects" });
+    }
+  });
+
   // Chapter routes
   app.get("/api/chapters", async (req, res) => {
     try {
@@ -186,6 +227,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/chapters/import", upload.single("file"), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      const csvContent = req.file.buffer.toString();
+      const lines = csvContent.split('\n').filter(line => line.trim());
+      
+      if (lines.length < 2) {
+        return res.status(400).json({ message: "CSV file must have at least a header and one data row" });
+      }
+
+      const header = lines[0].toLowerCase();
+      if (!header.includes('subjectname') || !header.includes('name') || !header.includes('description')) {
+        return res.status(400).json({ message: "CSV must have 'subjectName', 'name' and 'description' columns" });
+      }
+
+      const chapters = [];
+      const subjects = await storage.getSubjects();
+      const subjectMap = new Map(subjects.map(s => [s.name.toLowerCase(), s.id]));
+
+      for (let i = 1; i < lines.length; i++) {
+        const values = lines[i].split(',').map(v => v.trim().replace(/"/g, ''));
+        if (values.length >= 3 && values[0] && values[1] && values[2]) {
+          const subjectId = subjectMap.get(values[0].toLowerCase());
+          if (subjectId) {
+            const existingChapters = await storage.getChaptersBySubject(subjectId);
+            const chapterData = insertChapterSchema.parse({
+              name: values[1],
+              description: values[2],
+              subjectId,
+              orderIndex: existingChapters.length + 1
+            });
+            const chapter = await storage.createChapter(chapterData);
+            chapters.push(chapter);
+          }
+        }
+      }
+
+      res.status(201).json({ count: chapters.length, chapters });
+    } catch (error) {
+      console.error("Chapter import error:", error);
+      res.status(400).json({ message: "Failed to import chapters" });
+    }
+  });
+
   // Learning objective routes
   app.get("/api/objectives", async (req, res) => {
     try {
@@ -234,6 +322,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ message: "Failed to delete learning objective" });
+    }
+  });
+
+  app.post("/api/objectives/import", upload.single("file"), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No file uploaded" });
+      }
+
+      const csvContent = req.file.buffer.toString();
+      const lines = csvContent.split('\n').filter(line => line.trim());
+      
+      if (lines.length < 2) {
+        return res.status(400).json({ message: "CSV file must have at least a header and one data row" });
+      }
+
+      const header = lines[0].toLowerCase();
+      if (!header.includes('subjectname') || !header.includes('chaptername') || !header.includes('name') || !header.includes('description') || !header.includes('bloomlevel')) {
+        return res.status(400).json({ message: "CSV must have 'subjectName', 'chapterName', 'name', 'description' and 'bloomLevel' columns" });
+      }
+
+      const objectives = [];
+      const subjects = await storage.getSubjects();
+      const chapters = await storage.getAllChapters();
+      
+      // Create lookup maps
+      const subjectMap = new Map(subjects.map(s => [s.name.toLowerCase(), s.id]));
+      const chapterMap = new Map();
+      chapters.forEach(c => {
+        const subject = subjects.find(s => s.id === c.subjectId);
+        if (subject) {
+          const key = `${subject.name.toLowerCase()}-${c.name.toLowerCase()}`;
+          chapterMap.set(key, c.id);
+        }
+      });
+
+      for (let i = 1; i < lines.length; i++) {
+        const values = lines[i].split(',').map(v => v.trim().replace(/"/g, ''));
+        if (values.length >= 5 && values[0] && values[1] && values[2] && values[3] && values[4]) {
+          const chapterKey = `${values[0].toLowerCase()}-${values[1].toLowerCase()}`;
+          const chapterId = chapterMap.get(chapterKey);
+          
+          if (chapterId) {
+            const objectiveData = insertLearningObjectiveSchema.parse({
+              name: values[2],
+              description: values[3],
+              chapterId,
+              bloomLevel: values[4].toLowerCase()
+            });
+            const objective = await storage.createLearningObjective(objectiveData);
+            objectives.push(objective);
+          }
+        }
+      }
+
+      res.status(201).json({ count: objectives.length, objectives });
+    } catch (error) {
+      console.error("Learning objective import error:", error);
+      res.status(400).json({ message: "Failed to import learning objectives" });
     }
   });
 
