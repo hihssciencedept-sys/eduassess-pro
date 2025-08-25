@@ -159,7 +159,14 @@ export default function ClassManagement() {
 
   const handleCreateClass = () => {
     if (isEditing && editingClass) {
-      updateClassMutation.mutate({ id: editingClass.id, data: newClass });
+      // Only send the fields we want to update, excluding timestamps and IDs
+      const cleanData = {
+        name: newClass.name,
+        subjectId: newClass.subjectId,
+        academicYear: newClass.academicYear,
+        isActive: newClass.isActive !== undefined ? newClass.isActive : true
+      };
+      updateClassMutation.mutate({ id: editingClass.id, data: cleanData });
     } else {
       createClassMutation.mutate(newClass);
     }
@@ -273,16 +280,6 @@ export default function ClassManagement() {
                 />
               </div>
 
-              <div>
-                <Label htmlFor="class-description">Description</Label>
-                <Textarea
-                  id="class-description"
-                  value={newClass.description || ""}
-                  onChange={(e) => setNewClass({ ...newClass, description: e.target.value })}
-                  placeholder="Optional class description"
-                  data-testid="input-class-description"
-                />
-              </div>
 
               <div>
                 <Label htmlFor="class-subject">Subject</Label>
@@ -348,7 +345,7 @@ export default function ClassManagement() {
                 <div className="space-y-2">
                   {classes.map((classItem) => (
                     <div key={classItem.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 transition-colors" data-testid={`row-class-${classItem.id}`}>
-                      <div className="flex-1 grid grid-cols-1 md:grid-cols-4 gap-4">
+                      <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                           <h3 className="font-semibold text-gray-900 truncate" data-testid={`text-class-name-${classItem.id}`}>
                             {classItem.name}
@@ -364,9 +361,6 @@ export default function ClassManagement() {
                         <div className="flex items-center text-sm text-gray-600">
                           <Users className="w-4 h-4 mr-2" />
                           <span>{classItem.enrollmentCount || 0} students</span>
-                        </div>
-                        <div className="text-sm text-gray-500 truncate">
-                          {classItem.description || 'No description'}
                         </div>
                       </div>
                       <div className="flex items-center space-x-2 ml-4">
