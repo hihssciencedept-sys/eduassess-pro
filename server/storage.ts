@@ -581,7 +581,8 @@ export class DatabaseStorage implements IStorage {
 
   // Class management methods
   async getAllClasses(): Promise<any[]> {
-    return await db
+    // First get all classes with basic info
+    const classesWithBasicInfo = await db
       .select({
         id: classes.id,
         name: classes.name,
@@ -606,6 +607,26 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(users, eq(classes.teacherId, users.id))
       .innerJoin(subjects, eq(classes.subjectId, subjects.id))
       .orderBy(desc(classes.createdAt));
+
+    // Then get enrollment counts for each class
+    const classesWithEnrollmentCount = await Promise.all(
+      classesWithBasicInfo.map(async (classItem) => {
+        const enrollmentCount = await db
+          .select({ count: sql<number>`count(*)` })
+          .from(classEnrollments)
+          .where(and(
+            eq(classEnrollments.classId, classItem.id),
+            eq(classEnrollments.isActive, true)
+          ));
+        
+        return {
+          ...classItem,
+          enrollmentCount: enrollmentCount[0]?.count || 0
+        };
+      })
+    );
+
+    return classesWithEnrollmentCount;
   }
 
   async getClassesByTeacher(teacherId: string): Promise<Class[]> {
