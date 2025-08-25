@@ -9,6 +9,7 @@ const navigation = [
   { name: "Quiz Generator", href: "/quiz-generator", id: "quiz-generator" },
   { name: "Quiz Management", href: "/quiz-management", id: "quiz-management" },
   { name: "Subject Management", href: "/subject-management", id: "subject-management" },
+  { name: "Classes", href: "/classes", id: "classes" },
   { name: "Reports", href: "/reports", id: "reports" },
 ];
 
