@@ -202,10 +202,10 @@ export default function ClassManagement() {
   };
 
   const downloadStudentTemplate = () => {
-    const csvContent = 'name,email\n' +
-      'John Smith,john.smith@school.edu\n' +
-      'Jane Doe,jane.doe@school.edu\n' +
-      'Alice Johnson,alice.johnson@school.edu\n';
+    const csvContent = 'name,email,class_name\n' +
+      'John Smith,john.smith@school.edu,Class 10A\n' +
+      'Jane Doe,jane.doe@school.edu,Class 10B\n' +
+      'Alice Johnson,alice.johnson@school.edu,Class 10A\n';
 
     const blob = new Blob([csvContent], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
@@ -562,7 +562,25 @@ export default function ClassManagement() {
                       data-testid="input-student-email"
                     />
                   </div>
-                  {/* Username field removed */}
+                  <div>
+                    <Label htmlFor="student-class">Class (Optional)</Label>
+                    <Select
+                      value={newStudent.classId || ""}
+                      onValueChange={(value) => setNewStudent({ ...newStudent, classId: value })}
+                    >
+                      <SelectTrigger data-testid="select-student-class">
+                        <SelectValue placeholder="Select class" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">No class (enroll later)</SelectItem>
+                        {classes.map((classItem) => (
+                          <SelectItem key={classItem.id} value={classItem.id}>
+                            {classItem.name} - {classItem.subject?.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
                 <Button 
                   onClick={handleCreateStudent}

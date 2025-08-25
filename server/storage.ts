@@ -580,8 +580,32 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Class management methods
-  async getAllClasses(): Promise<Class[]> {
-    return await db.select().from(classes).orderBy(desc(classes.createdAt));
+  async getAllClasses(): Promise<any[]> {
+    return await db
+      .select({
+        id: classes.id,
+        name: classes.name,
+        description: classes.description,
+        teacherId: classes.teacherId,
+        subjectId: classes.subjectId,
+        academicYear: classes.academicYear,
+        isActive: classes.isActive,
+        createdAt: classes.createdAt,
+        teacher: {
+          id: users.id,
+          name: users.name,
+          email: users.email,
+          role: users.role
+        },
+        subject: {
+          id: subjects.id,
+          name: subjects.name
+        }
+      })
+      .from(classes)
+      .innerJoin(users, eq(classes.teacherId, users.id))
+      .innerJoin(subjects, eq(classes.subjectId, subjects.id))
+      .orderBy(desc(classes.createdAt));
   }
 
   async getClassesByTeacher(teacherId: string): Promise<Class[]> {
@@ -630,11 +654,18 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(users).where(eq(users.role, "student")).orderBy(asc(users.name));
   }
 
-  async createStudent(studentData: InsertUser): Promise<User> {
+  async createStudent(studentData: InsertUser & { classId?: string }): Promise<User> {
+    const { classId, ...userData } = studentData;
     const [newStudent] = await db.insert(users).values({
-      ...studentData,
+      ...userData,
       role: "student",
     }).returning();
+    
+    // If classId is provided, automatically enroll the student
+    if (classId) {
+      await this.enrollStudent(classId, newStudent.id);
+    }
+    
     return newStudent;
   }
 

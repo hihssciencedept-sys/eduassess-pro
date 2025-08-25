@@ -1045,22 +1045,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const cleanValues = values.map(v => v.replace(/^["']|["']$/g, ''));
 
           if (cleanValues.length < 2) {
-            errors.push(`Row ${i + 1}: Insufficient columns (expected: name,email)`);
+            errors.push(`Row ${i + 1}: Insufficient columns (expected: name,email,class_name)`);
             continue;
           }
 
-          const [name, email] = cleanValues;
+          const [name, email, className] = cleanValues;
 
           if (!name || !email) {
             errors.push(`Row ${i + 1}: Missing required fields`);
             continue;
           }
 
+          // Find class by name if provided
+          let classId = undefined;
+          if (className) {
+            const allClasses = await storage.getAllClasses();
+            const matchingClass = allClasses.find(c => c.name.toLowerCase() === className.toLowerCase());
+            if (matchingClass) {
+              classId = matchingClass.id;
+            } else {
+              errors.push(`Row ${i + 1}: Class '${className}' not found`);
+              continue;
+            }
+          }
+
           students.push({
             name,
             email,
             password: email, // Default password as email
-            role: "student"
+            role: "student",
+            classId
           });
 
         } catch (error) {
