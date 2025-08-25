@@ -615,9 +615,24 @@ export class DatabaseStorage implements IStorage {
     await db.delete(classes).where(eq(classes.id, id));
   }
 
+  async getStudentByEmailInClass(email: string, classId: string): Promise<User | undefined> {
+    const [student] = await db
+      .select()
+      .from(users)
+      .innerJoin(classEnrollments, eq(users.id, classEnrollments.studentId))
+      .where(
+        and(
+          eq(users.email, email),
+          eq(users.role, "student"),
+          eq(classEnrollments.classId, classId)
+        )
+      );
+    return student?.users;
+  }
+
   // Student management methods
   async getStudents(): Promise<User[]> {
-    return await db.select().from(users).where(eq(users.role, "student")).orderBy(asc(users.firstName), asc(users.lastName));
+    return await db.select().from(users).where(eq(users.role, "student")).orderBy(asc(users.name));
   }
 
   async createStudent(studentData: InsertUser): Promise<User> {
@@ -638,7 +653,7 @@ export class DatabaseStorage implements IStorage {
     .from(classEnrollments)
     .innerJoin(users, eq(classEnrollments.studentId, users.id))
     .where(and(eq(classEnrollments.classId, classId), eq(classEnrollments.isActive, true)))
-    .orderBy(asc(users.firstName), asc(users.lastName));
+    .orderBy(asc(users.name));
 
     return enrollments;
   }
@@ -664,7 +679,7 @@ export class DatabaseStorage implements IStorage {
     .from(classEnrollments)
     .innerJoin(users, eq(classEnrollments.studentId, users.id))
     .where(and(eq(classEnrollments.classId, classId), eq(classEnrollments.isActive, true)))
-    .orderBy(asc(users.firstName), asc(users.lastName));
+    .orderBy(asc(users.name));
 
     return students.map(s => s.student);
   }

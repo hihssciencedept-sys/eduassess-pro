@@ -23,14 +23,17 @@ export default function QuizTaking() {
   const queryClient = useQueryClient();
   
   const quizId = params.id;
-  // Student identification from URL parameters
-  // Students can access quizzes with URLs like: /quiz/:id/take?student=john.smith
-  const urlParams = new URLSearchParams(window.location.search);
-  const studentUsername = urlParams.get("student");
-  const studentId = studentUsername || "student-1"; // Fallback for testing
   
-  // Display student identification info
-  const studentInfo = studentUsername ? `Student: ${studentUsername}` : "Demo Mode";
+  // Email input state management
+  const [emailInput, setEmailInput] = useState("");
+  const [studentData, setStudentData] = useState<{
+    id: string;
+    name: string;
+    email: string;
+    username: string;
+  } | null>(null);
+  const [emailValidated, setEmailValidated] = useState(false);
+  const [isValidatingEmail, setIsValidatingEmail] = useState(false);
   
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -41,8 +44,51 @@ export default function QuizTaking() {
 
   const { data: quiz, isLoading: quizLoading } = useQuery({
     queryKey: ["/api/quizzes", quizId, "questions"],
-    enabled: !!quizId
+    enabled: !!quizId && emailValidated
   });
+
+  // Email validation function
+  const validateStudentEmail = async () => {
+    if (!emailInput.trim()) {
+      toast({
+        title: "Email Required",
+        description: "Please enter your email address",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsValidatingEmail(true);
+    try {
+      const response = await apiRequest("POST", `/api/quizzes/${quizId}/validate-student`, {
+        email: emailInput.trim()
+      });
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        setStudentData(data.student);
+        setEmailValidated(true);
+        toast({
+          title: "Welcome!",
+          description: `Hello ${data.student.name}, you can now start the quiz.`,
+        });
+      } else {
+        toast({
+          title: "Access Denied",
+          description: data.message || "Your email is not registered for this quiz",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to validate email. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsValidatingEmail(false);
+    }
+  };
 
   const createAttemptMutation = useMutation({
     mutationFn: async (attemptData: any) => {
@@ -104,10 +150,10 @@ export default function QuizTaking() {
   };
 
   const startQuiz = () => {
-    if (!quiz) return;
+    if (!quiz || !studentData) return;
 
     const attemptData = {
-      studentId,
+      studentId: studentData.id,
       quizId: quiz.id,
       status: "in_progress",
       totalPoints: quiz.totalPoints || 0
@@ -188,6 +234,56 @@ export default function QuizTaking() {
 
     completeQuizMutation.mutate({ attemptId, updateData });
   };
+
+  // Show email input screen first
+  if (!emailValidated) {
+    return (
+      <div className="max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <Card>
+          <CardHeader className="text-center">
+            <CardTitle className="text-2xl font-bold text-gray-900">
+              Access Quiz
+            </CardTitle>
+            <p className="text-gray-600 mt-2">
+              Please enter your email address to access the quiz
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <Label htmlFor="email-input">Email Address</Label>
+              <Input
+                id="email-input"
+                type="email"
+                value={emailInput}
+                onChange={(e) => setEmailInput(e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && validateStudentEmail()}
+                placeholder="student@school.edu"
+                className="mt-1"
+                data-testid="input-student-email"
+              />
+            </div>
+            <Button
+              onClick={validateStudentEmail}
+              disabled={isValidatingEmail || !emailInput.trim()}
+              className="w-full"
+              data-testid="button-validate-email"
+            >
+              {isValidatingEmail ? "Validating..." : "Access Quiz"}
+            </Button>
+            <div className="text-center">
+              <Button
+                variant="ghost"
+                onClick={() => setLocation("/dashboard")}
+                data-testid="button-back-dashboard"
+              >
+                Back to Dashboard
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   if (quizLoading) {
     return (
@@ -360,7 +456,7 @@ export default function QuizTaking() {
             </Badge>
             <div className="flex items-center space-x-2 text-sm text-muted-foreground">
               <User className="w-4 h-4" />
-              <span data-testid="text-student-info">{studentInfo}</span>
+              <span data-testid="text-student-info">{studentData?.name} ({studentData?.email})</span>
             </div>
           </div>
           {quiz.timeLimit && (

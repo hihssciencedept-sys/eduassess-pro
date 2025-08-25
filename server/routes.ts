@@ -1129,6 +1129,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Validate student email for quiz access
+  app.post("/api/quizzes/:quizId/validate-student", async (req, res) => {
+    try {
+      const { quizId } = req.params;
+      const { email } = req.body;
+
+      if (!email) {
+        return res.status(400).json({ message: "Email is required" });
+      }
+
+      // Get quiz and its assigned class
+      const quiz = await storage.getQuiz(quizId);
+      if (!quiz) {
+        return res.status(404).json({ message: "Quiz not found" });
+      }
+
+      if (!quiz.classId) {
+        return res.status(400).json({ message: "Quiz is not assigned to a class" });
+      }
+
+      // Find student by email in the assigned class
+      const student = await storage.getStudentByEmailInClass(email, quiz.classId);
+      if (!student) {
+        return res.status(403).json({ message: "Student not found in this class or email not registered" });
+      }
+
+      res.json({ 
+        success: true, 
+        student: { 
+          id: student.id, 
+          name: student.name, 
+          email: student.email,
+          username: student.username 
+        } 
+      });
+    } catch (error) {
+      console.error("Validate student error:", error);
+      res.status(500).json({ message: "Failed to validate student" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

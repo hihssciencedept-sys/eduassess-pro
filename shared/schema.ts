@@ -66,6 +66,7 @@ export const quizzes = pgTable("quizzes", {
   description: text("description"),
   subjectId: uuid("subject_id").references(() => subjects.id).notNull(),
   chapterId: uuid("chapter_id").references(() => chapters.id),
+  classId: uuid("class_id").references(() => classes.id), // Quiz assigned to class
   timeLimit: integer("time_limit"), // in minutes
   totalPoints: integer("total_points").default(0),
   passingScore: real("passing_score").default(60),
