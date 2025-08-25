@@ -131,7 +131,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.deleteSubject(req.params.id);
       res.status(204).send();
     } catch (error) {
-      res.status(500).json({ message: "Failed to delete subject" });
+      console.error("Delete subject error:", error);
+      res.status(500).json({ message: "Failed to delete subject", error: (error as Error).message });
     }
   });
 

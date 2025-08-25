@@ -148,6 +148,21 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteSubject(id: string): Promise<void> {
+    // Delete dependent data first (cascading delete)
+    const subjectChapters = await db.select().from(chapters).where(eq(chapters.subjectId, id));
+    
+    // Delete learning objectives for each chapter
+    for (const chapter of subjectChapters) {
+      await db.delete(learningObjectives).where(eq(learningObjectives.chapterId, chapter.id));
+    }
+    
+    // Delete chapters
+    await db.delete(chapters).where(eq(chapters.subjectId, id));
+    
+    // Delete questions
+    await db.delete(questions).where(eq(questions.subjectId, id));
+    
+    // Finally delete the subject
     await db.delete(subjects).where(eq(subjects.id, id));
   }
 

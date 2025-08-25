@@ -4,10 +4,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Edit2, Trash2, Upload, Download } from "lucide-react";
+import { Plus, Edit2, Trash2, Upload, Download, ChevronDown, ChevronRight } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { Subject, Chapter, LearningObjective } from "@shared/schema";
 
@@ -15,8 +14,10 @@ export default function SubjectManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const [activeTab, setActiveTab] = useState<'subjects' | 'chapters' | 'objectives'>('subjects');
+  const [expandedSubjects, setExpandedSubjects] = useState<Set<string>>(new Set());
+  const [expandedChapters, setExpandedChapters] = useState<Set<string>>(new Set());
   const [editingItem, setEditingItem] = useState<any>(null);
+  const [editingType, setEditingType] = useState<'subject' | 'chapter' | 'objective' | null>(null);
   const [newItem, setNewItem] = useState<any>({});
   const [isEditing, setIsEditing] = useState(false);
   
@@ -30,20 +31,39 @@ export default function SubjectManagement() {
 
   const { data: chapters = [] } = useQuery<Chapter[]>({
     queryKey: ["/api/chapters"],
-    enabled: activeTab !== 'subjects'
   });
 
   const { data: objectives = [] } = useQuery<LearningObjective[]>({
     queryKey: ["/api/objectives"],
-    enabled: activeTab === 'objectives'
   });
+
+  // Toggle expand/collapse
+  const toggleSubject = (subjectId: string) => {
+    const newExpanded = new Set(expandedSubjects);
+    if (newExpanded.has(subjectId)) {
+      newExpanded.delete(subjectId);
+    } else {
+      newExpanded.add(subjectId);
+    }
+    setExpandedSubjects(newExpanded);
+  };
+
+  const toggleChapter = (chapterId: string) => {
+    const newExpanded = new Set(expandedChapters);
+    if (newExpanded.has(chapterId)) {
+      newExpanded.delete(chapterId);
+    } else {
+      newExpanded.add(chapterId);
+    }
+    setExpandedChapters(newExpanded);
+  };
 
   // Subject mutations
   const createSubjectMutation = useMutation({
     mutationFn: async (data: any) => {
       const response = await apiRequest("POST", "/api/subjects", {
         ...data,
-        createdBy: "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a" // Default teacher ID
+        createdBy: "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a"
       });
       return response.json();
     },
@@ -51,10 +71,38 @@ export default function SubjectManagement() {
       queryClient.invalidateQueries({ queryKey: ["/api/subjects"] });
       toast({ title: "Success", description: "Subject created successfully" });
       setNewItem({});
+      setEditingType(null);
+      setIsEditing(false);
     }
   });
 
-  // Chapter mutations  
+  const updateSubjectMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string, data: any }) => {
+      const response = await apiRequest("PUT", `/api/subjects/${id}`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/subjects"] });
+      toast({ title: "Success", description: "Subject updated successfully" });
+      setEditingItem(null);
+      setNewItem({});
+      setIsEditing(false);
+    }
+  });
+
+  const deleteSubjectMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/subjects/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/subjects"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/chapters"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/objectives"] });
+      toast({ title: "Success", description: "Subject deleted successfully" });
+    }
+  });
+
+  // Chapter mutations
   const createChapterMutation = useMutation({
     mutationFn: async (data: any) => {
       const response = await apiRequest("POST", "/api/chapters", data);
@@ -64,6 +112,33 @@ export default function SubjectManagement() {
       queryClient.invalidateQueries({ queryKey: ["/api/chapters"] });
       toast({ title: "Success", description: "Chapter created successfully" });
       setNewItem({});
+      setEditingType(null);
+      setIsEditing(false);
+    }
+  });
+
+  const updateChapterMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string, data: any }) => {
+      const response = await apiRequest("PUT", `/api/chapters/${id}`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/chapters"] });
+      toast({ title: "Success", description: "Chapter updated successfully" });
+      setEditingItem(null);
+      setNewItem({});
+      setIsEditing(false);
+    }
+  });
+
+  const deleteChapterMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/chapters/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/chapters"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/objectives"] });
+      toast({ title: "Success", description: "Chapter deleted successfully" });
     }
   });
 
@@ -77,38 +152,13 @@ export default function SubjectManagement() {
       queryClient.invalidateQueries({ queryKey: ["/api/objectives"] });
       toast({ title: "Success", description: "Learning objective created successfully" });
       setNewItem({});
-    }
-  });
-
-  // Update mutations
-  const updateSubjectMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: any }) => {
-      const response = await apiRequest("PUT", `/api/subjects/${id}`, data);
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/subjects"] });
-      toast({ title: "Success", description: "Subject updated successfully" });
-      setEditingItem(null);
-      setIsEditing(false);
-    }
-  });
-
-  const updateChapterMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: any }) => {
-      const response = await apiRequest("PUT", `/api/chapters/${id}`, data);
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/chapters"] });
-      toast({ title: "Success", description: "Chapter updated successfully" });
-      setEditingItem(null);
+      setEditingType(null);
       setIsEditing(false);
     }
   });
 
   const updateObjectiveMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+    mutationFn: async ({ id, data }: { id: string, data: any }) => {
       const response = await apiRequest("PUT", `/api/objectives/${id}`, data);
       return response.json();
     },
@@ -116,37 +166,14 @@ export default function SubjectManagement() {
       queryClient.invalidateQueries({ queryKey: ["/api/objectives"] });
       toast({ title: "Success", description: "Learning objective updated successfully" });
       setEditingItem(null);
+      setNewItem({});
       setIsEditing(false);
-    }
-  });
-
-  // Delete mutations
-  const deleteSubjectMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const response = await apiRequest("DELETE", `/api/subjects/${id}`);
-      return response;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/subjects"] });
-      toast({ title: "Success", description: "Subject deleted successfully" });
-    }
-  });
-
-  const deleteChapterMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const response = await apiRequest("DELETE", `/api/chapters/${id}`);
-      return response;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/chapters"] });
-      toast({ title: "Success", description: "Chapter deleted successfully" });
     }
   });
 
   const deleteObjectiveMutation = useMutation({
     mutationFn: async (id: string) => {
-      const response = await apiRequest("DELETE", `/api/objectives/${id}`);
-      return response;
+      await apiRequest("DELETE", `/api/objectives/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/objectives"] });
@@ -154,7 +181,7 @@ export default function SubjectManagement() {
     }
   });
 
-
+  // Unified import mutation
   const unifiedImportMutation = useMutation({
     mutationFn: async (formData: FormData) => {
       const response = await fetch("/api/curriculum/import", {
@@ -187,49 +214,34 @@ export default function SubjectManagement() {
   const handleCreate = () => {
     if (isEditing && editingItem) {
       // Update existing item
-      if (activeTab === 'subjects') {
-        updateSubjectMutation.mutate({ id: editingItem.id, data: newItem });
-      } else if (activeTab === 'chapters') {
-        updateChapterMutation.mutate({ id: editingItem.id, data: newItem });
-      } else if (activeTab === 'objectives') {
-        updateObjectiveMutation.mutate({ id: editingItem.id, data: newItem });
+      const updateData = { ...newItem };
+      if (editingType === 'subject') {
+        updateSubjectMutation.mutate({ id: editingItem.id, data: updateData });
+      } else if (editingType === 'chapter') {
+        updateChapterMutation.mutate({ id: editingItem.id, data: updateData });
+      } else if (editingType === 'objective') {
+        updateObjectiveMutation.mutate({ id: editingItem.id, data: updateData });
       }
     } else {
       // Create new item
-      if (activeTab === 'subjects') {
-        if (!newItem.name || !newItem.description) {
-          toast({ title: "Error", description: "Please fill in all fields", variant: "destructive" });
-          return;
-        }
+      if (editingType === 'subject') {
         createSubjectMutation.mutate(newItem);
-      } else if (activeTab === 'chapters') {
-        if (!newItem.name || !newItem.subjectId || !newItem.description) {
-          toast({ title: "Error", description: "Please fill in all fields", variant: "destructive" });
-          return;
-        }
-        createChapterMutation.mutate({
-          ...newItem,
-          orderIndex: chapters.filter(c => c.subjectId === newItem.subjectId).length + 1
-        });
-      } else if (activeTab === 'objectives') {
-        if (!newItem.name || !newItem.chapterId || !newItem.bloomLevel || !newItem.description) {
-          toast({ title: "Error", description: "Please fill in all fields", variant: "destructive" });
-          return;
-        }
+      } else if (editingType === 'chapter') {
+        createChapterMutation.mutate(newItem);
+      } else if (editingType === 'objective') {
         createObjectiveMutation.mutate(newItem);
       }
     }
   };
 
-  const handleEdit = (item: any) => {
+  const handleEdit = (item: any, type: 'subject' | 'chapter' | 'objective') => {
     setEditingItem(item);
+    setEditingType(type);
     setNewItem(item);
     setIsEditing(true);
   };
 
   const handleDelete = (id: string, type: 'subject' | 'chapter' | 'objective') => {
-    if (!confirm(`Are you sure you want to delete this ${type}?`)) return;
-    
     if (type === 'subject') {
       deleteSubjectMutation.mutate(id);
     } else if (type === 'chapter') {
@@ -241,6 +253,13 @@ export default function SubjectManagement() {
 
   const handleCancelEdit = () => {
     setEditingItem(null);
+    setEditingType(null);
+    setNewItem({});
+    setIsEditing(false);
+  };
+
+  const handleStartCreate = (type: 'subject' | 'chapter' | 'objective') => {
+    setEditingType(type);
     setNewItem({});
     setIsEditing(false);
   };
@@ -273,343 +292,13 @@ export default function SubjectManagement() {
     window.URL.revokeObjectURL(url);
   };
 
-  const renderSubjectsTab = () => (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>{isEditing ? "Edit Subject" : "Add New Subject"}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <Label htmlFor="subject-name">Subject Name</Label>
-            <Input
-              id="subject-name"
-              value={newItem.name || ""}
-              onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
-              placeholder="e.g., Mathematics"
-              data-testid="input-subject-name"
-            />
-          </div>
-          <div className="flex space-x-2">
-            <Button 
-              onClick={handleCreate}
-              disabled={createSubjectMutation.isPending || updateSubjectMutation.isPending}
-              data-testid="button-create-subject"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              {isEditing ? "Update Subject" : "Add Subject"}
-            </Button>
-            {isEditing && (
-              <Button 
-                variant="outline"
-                onClick={handleCancelEdit}
-                data-testid="button-cancel-edit"
-              >
-                Cancel
-              </Button>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+  // Helper functions to organize data
+  const getChaptersBySubject = (subjectId: string) => {
+    return chapters.filter(c => c.subjectId === subjectId);
+  };
 
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Existing Subjects</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
-            {subjects.map((subject) => (
-              <div key={subject.id} className="flex items-center justify-between p-3 border rounded-lg">
-                <div className="flex-1">
-                  <h4 className="font-medium" data-testid={`text-subject-${subject.name.toLowerCase()}`}>
-                    {subject.name}
-                  </h4>
-                </div>
-                <div className="flex space-x-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleEdit(subject)}
-                    data-testid={`button-edit-subject-${subject.id}`}
-                  >
-                    <Edit2 className="w-4 h-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-red-400 hover:text-red-600"
-                    onClick={() => handleDelete(subject.id, 'subject')}
-                    data-testid={`button-delete-subject-${subject.id}`}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-
-  const renderChaptersTab = () => (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>{isEditing ? "Edit Chapter" : "Add New Chapter"}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <Label htmlFor="chapter-subject">Subject</Label>
-            <Select 
-              value={newItem.subjectId || ""} 
-              onValueChange={(value) => setNewItem({ ...newItem, subjectId: value })}
-            >
-              <SelectTrigger data-testid="select-chapter-subject">
-                <SelectValue placeholder="Select subject" />
-              </SelectTrigger>
-              <SelectContent>
-                {subjects.map((subject) => (
-                  <SelectItem key={subject.id} value={subject.id}>
-                    {subject.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="chapter-name">Chapter Name</Label>
-            <Input
-              id="chapter-name"
-              value={newItem.name || ""}
-              onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
-              placeholder="e.g., Algebra"
-              data-testid="input-chapter-name"
-            />
-          </div>
-          <div className="flex space-x-2">
-            <Button 
-              onClick={handleCreate}
-              disabled={createChapterMutation.isPending || updateChapterMutation.isPending}
-              data-testid="button-create-chapter"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              {isEditing ? "Update Chapter" : "Add Chapter"}
-            </Button>
-            {isEditing && (
-              <Button 
-                variant="outline"
-                onClick={handleCancelEdit}
-                data-testid="button-cancel-edit-chapter"
-              >
-                Cancel
-              </Button>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Existing Chapters</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
-            {subjects.map((subject) => {
-              const subjectChapters = chapters.filter(c => c.subjectId === subject.id);
-              return (
-                <div key={subject.id} className="mb-4">
-                  <h4 className="font-medium text-lg mb-2">{subject.name}</h4>
-                  {subjectChapters.length === 0 ? (
-                    <p className="text-gray-500 text-sm">No chapters yet</p>
-                  ) : (
-                    <div className="space-y-1 ml-4">
-                      {subjectChapters.map((chapter) => (
-                        <div key={chapter.id} className="flex items-center justify-between p-2 border rounded">
-                          <div>
-                            <h5 className="font-medium" data-testid={`text-chapter-${chapter.name.toLowerCase()}`}>
-                              {chapter.name}
-                            </h5>
-                          </div>
-                          <div className="flex space-x-2">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleEdit(chapter)}
-                              data-testid={`button-edit-chapter-${chapter.id}`}
-                            >
-                              <Edit2 className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="text-red-400 hover:text-red-600"
-                              onClick={() => handleDelete(chapter.id, 'chapter')}
-                              data-testid={`button-delete-chapter-${chapter.id}`}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-
-  const renderObjectivesTab = () => {
-    const chapterMap = new Map(chapters.map(c => [c.id, c]));
-    const subjectMap = new Map(subjects.map(s => [s.id, s]));
-    
-    return (
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>{isEditing ? "Edit Learning Objective" : "Add New Learning Objective"}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div>
-              <Label htmlFor="objective-chapter">Chapter</Label>
-              <Select 
-                value={newItem.chapterId || ""} 
-                onValueChange={(value) => setNewItem({ ...newItem, chapterId: value })}
-              >
-                <SelectTrigger data-testid="select-objective-chapter">
-                  <SelectValue placeholder="Select chapter" />
-                </SelectTrigger>
-                <SelectContent>
-                  {chapters.map((chapter) => {
-                    const subject = subjectMap.get(chapter.subjectId);
-                    return (
-                      <SelectItem key={chapter.id} value={chapter.id}>
-                        {subject?.name} - {chapter.name}
-                      </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label htmlFor="objective-name">Learning Objective</Label>
-              <Input
-                id="objective-name"
-                value={newItem.name || ""}
-                onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
-                placeholder="e.g., Solve linear equations"
-                data-testid="input-objective-name"
-              />
-            </div>
-            <div>
-              <Label htmlFor="objective-bloom">Bloom's Taxonomy Level</Label>
-              <Select 
-                value={newItem.bloomLevel || ""} 
-                onValueChange={(value) => setNewItem({ ...newItem, bloomLevel: value })}
-              >
-                <SelectTrigger data-testid="select-objective-bloom">
-                  <SelectValue placeholder="Select Bloom's level" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="recall">Recall</SelectItem>
-                  <SelectItem value="understanding">Understanding</SelectItem>
-                  <SelectItem value="apply">Apply</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex space-x-2">
-              <Button 
-                onClick={handleCreate}
-                disabled={createObjectiveMutation.isPending || updateObjectiveMutation.isPending}
-                data-testid="button-create-objective"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                {isEditing ? "Update Learning Objective" : "Add Learning Objective"}
-              </Button>
-              {isEditing && (
-                <Button 
-                  variant="outline"
-                  onClick={handleCancelEdit}
-                  data-testid="button-cancel-edit-objective"
-                >
-                  Cancel
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Existing Learning Objectives</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {subjects.map((subject) => {
-                const subjectChapters = chapters.filter(c => c.subjectId === subject.id);
-                return (
-                  <div key={subject.id} className="mb-6">
-                    <h4 className="font-medium text-lg mb-2">{subject.name}</h4>
-                    {subjectChapters.map((chapter) => {
-                      const chapterObjectives = objectives.filter(o => o.chapterId === chapter.id);
-                      return (
-                        <div key={chapter.id} className="mb-4 ml-4">
-                          <h5 className="font-medium text-md mb-1">{chapter.name}</h5>
-                          {chapterObjectives.length === 0 ? (
-                            <p className="text-gray-500 text-sm ml-4">No learning objectives yet</p>
-                          ) : (
-                            <div className="space-y-1 ml-4">
-                              {chapterObjectives.map((objective) => (
-                                <div key={objective.id} className="flex items-center justify-between p-2 border rounded">
-                                  <div>
-                                    <h6 className="font-medium" data-testid={`text-objective-${objective.name.toLowerCase().replace(/\s+/g, '-')}`}>
-                                      {objective.name}
-                                    </h6>
-                                    <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
-                                      {objective.bloomLevel}
-                                    </span>
-                                  </div>
-                                  <div className="flex space-x-2">
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => handleEdit(objective)}
-                                      data-testid={`button-edit-objective-${objective.id}`}
-                                    >
-                                      <Edit2 className="w-4 h-4" />
-                                    </Button>
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      className="text-red-400 hover:text-red-600"
-                                      onClick={() => handleDelete(objective.id, 'objective')}
-                                      data-testid={`button-delete-objective-${objective.id}`}
-                                    >
-                                      <Trash2 className="w-4 h-4" />
-                                    </Button>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
+  const getObjectivesByChapter = (chapterId: string) => {
+    return objectives.filter(o => o.chapterId === chapterId);
   };
 
   return (
@@ -617,7 +306,7 @@ export default function SubjectManagement() {
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-gray-900">Subject Management</h1>
         <p className="text-gray-600 mt-2">
-          Manage subjects, chapters, and learning objectives for your question bank
+          Manage subjects, chapters, and learning objectives in an organized hierarchy
         </p>
       </div>
 
@@ -670,49 +359,337 @@ export default function SubjectManagement() {
         </CardContent>
       </Card>
 
-      <div className="mb-6">
-        <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">
-          <button
-            onClick={() => setActiveTab('subjects')}
-            className={`px-4 py-2 rounded-md transition-colors ${
-              activeTab === 'subjects' 
-                ? 'bg-white text-primary shadow-sm' 
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-            data-testid="tab-subjects"
-          >
-            Subjects
-          </button>
-          <button
-            onClick={() => setActiveTab('chapters')}
-            className={`px-4 py-2 rounded-md transition-colors ${
-              activeTab === 'chapters' 
-                ? 'bg-white text-primary shadow-sm' 
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-            data-testid="tab-chapters"
-          >
-            Chapters
-          </button>
-          <button
-            onClick={() => setActiveTab('objectives')}
-            className={`px-4 py-2 rounded-md transition-colors ${
-              activeTab === 'objectives' 
-                ? 'bg-white text-primary shadow-sm' 
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-            data-testid="tab-objectives"
-          >
-            Learning Objectives
-          </button>
-        </div>
-      </div>
+      {/* Create/Edit Form */}
+      {editingType && (
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>
+              {isEditing ? `Edit ${editingType}` : `Add New ${editingType}`}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {editingType === 'subject' && (
+              <div>
+                <Label htmlFor="subject-name">Subject Name</Label>
+                <Input
+                  id="subject-name"
+                  value={newItem.name || ""}
+                  onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
+                  placeholder="e.g., Mathematics"
+                  data-testid="input-subject-name"
+                />
+              </div>
+            )}
 
-      <div>
-        {activeTab === 'subjects' && renderSubjectsTab()}
-        {activeTab === 'chapters' && renderChaptersTab()}
-        {activeTab === 'objectives' && renderObjectivesTab()}
-      </div>
+            {editingType === 'chapter' && (
+              <>
+                <div>
+                  <Label htmlFor="chapter-subject">Subject</Label>
+                  <Select
+                    value={newItem.subjectId || ""}
+                    onValueChange={(value) => setNewItem({ ...newItem, subjectId: value })}
+                  >
+                    <SelectTrigger data-testid="select-chapter-subject">
+                      <SelectValue placeholder="Select subject" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {subjects.map((subject) => (
+                        <SelectItem key={subject.id} value={subject.id}>
+                          {subject.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="chapter-name">Chapter Name</Label>
+                  <Input
+                    id="chapter-name"
+                    value={newItem.name || ""}
+                    onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
+                    placeholder="e.g., Algebra"
+                    data-testid="input-chapter-name"
+                  />
+                </div>
+              </>
+            )}
+
+            {editingType === 'objective' && (
+              <>
+                <div>
+                  <Label htmlFor="objective-chapter">Chapter</Label>
+                  <Select
+                    value={newItem.chapterId || ""}
+                    onValueChange={(value) => setNewItem({ ...newItem, chapterId: value })}
+                  >
+                    <SelectTrigger data-testid="select-objective-chapter">
+                      <SelectValue placeholder="Select chapter" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {chapters.map((chapter) => {
+                        const subject = subjects.find(s => s.id === chapter.subjectId);
+                        return (
+                          <SelectItem key={chapter.id} value={chapter.id}>
+                            {subject?.name} - {chapter.name}
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="objective-name">Learning Objective</Label>
+                  <Input
+                    id="objective-name"
+                    value={newItem.name || ""}
+                    onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
+                    placeholder="e.g., Solve linear equations"
+                    data-testid="input-objective-name"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="objective-bloom">Bloom's Level</Label>
+                  <Select
+                    value={newItem.bloomLevel || ""}
+                    onValueChange={(value) => setNewItem({ ...newItem, bloomLevel: value })}
+                  >
+                    <SelectTrigger data-testid="select-objective-bloom">
+                      <SelectValue placeholder="Select Bloom's level" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="recall">Recall</SelectItem>
+                      <SelectItem value="understanding">Understanding</SelectItem>
+                      <SelectItem value="apply">Apply</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </>
+            )}
+
+            <div className="flex space-x-2">
+              <Button 
+                onClick={handleCreate}
+                disabled={createSubjectMutation.isPending || createChapterMutation.isPending || createObjectiveMutation.isPending}
+                data-testid="button-create-item"
+              >
+                {isEditing ? "Update" : "Create"} {editingType}
+              </Button>
+              <Button 
+                variant="outline"
+                onClick={handleCancelEdit}
+                data-testid="button-cancel-edit"
+              >
+                Cancel
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Add New Items Section */}
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle>Add New Items</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex space-x-2">
+            <Button
+              variant="outline"
+              onClick={() => handleStartCreate('subject')}
+              data-testid="button-add-subject"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Add Subject
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => handleStartCreate('chapter')}
+              data-testid="button-add-chapter"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Add Chapter
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => handleStartCreate('objective')}
+              data-testid="button-add-objective"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Add Learning Objective
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Hierarchical Subject View */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Curriculum Hierarchy</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-2">
+            {subjects.map((subject) => {
+              const subjectChapters = getChaptersBySubject(subject.id);
+              const isSubjectExpanded = expandedSubjects.has(subject.id);
+              
+              return (
+                <div key={subject.id} className="border rounded-lg">
+                  {/* Subject Header */}
+                  <div className="flex items-center justify-between p-4 bg-gray-50 rounded-t-lg">
+                    <div className="flex items-center flex-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => toggleSubject(subject.id)}
+                        className="p-1 mr-2"
+                      >
+                        {isSubjectExpanded ? (
+                          <ChevronDown className="w-4 h-4" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4" />
+                        )}
+                      </Button>
+                      <h3 className="text-lg font-medium" data-testid={`text-subject-${subject.name.toLowerCase()}`}>
+                        {subject.name}
+                      </h3>
+                      <span className="ml-2 text-sm text-gray-500">
+                        ({subjectChapters.length} chapters)
+                      </span>
+                    </div>
+                    <div className="flex space-x-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleEdit(subject, 'subject')}
+                        data-testid={`button-edit-subject-${subject.id}`}
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-red-400 hover:text-red-600"
+                        onClick={() => handleDelete(subject.id, 'subject')}
+                        data-testid={`button-delete-subject-${subject.id}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Subject Chapters (when expanded) */}
+                  {isSubjectExpanded && (
+                    <div className="p-4 space-y-2">
+                      {subjectChapters.length === 0 ? (
+                        <p className="text-gray-500 ml-6">No chapters yet</p>
+                      ) : (
+                        subjectChapters.map((chapter) => {
+                          const chapterObjectives = getObjectivesByChapter(chapter.id);
+                          const isChapterExpanded = expandedChapters.has(chapter.id);
+                          
+                          return (
+                            <div key={chapter.id} className="border rounded ml-6">
+                              {/* Chapter Header */}
+                              <div className="flex items-center justify-between p-3 bg-blue-50 rounded-t">
+                                <div className="flex items-center flex-1">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => toggleChapter(chapter.id)}
+                                    className="p-1 mr-2"
+                                  >
+                                    {isChapterExpanded ? (
+                                      <ChevronDown className="w-4 h-4" />
+                                    ) : (
+                                      <ChevronRight className="w-4 h-4" />
+                                    )}
+                                  </Button>
+                                  <h4 className="font-medium" data-testid={`text-chapter-${chapter.name.toLowerCase()}`}>
+                                    {chapter.name}
+                                  </h4>
+                                  <span className="ml-2 text-sm text-gray-500">
+                                    ({chapterObjectives.length} objectives)
+                                  </span>
+                                </div>
+                                <div className="flex space-x-2">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => handleEdit(chapter, 'chapter')}
+                                    data-testid={`button-edit-chapter-${chapter.id}`}
+                                  >
+                                    <Edit2 className="w-4 h-4" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-red-400 hover:text-red-600"
+                                    onClick={() => handleDelete(chapter.id, 'chapter')}
+                                    data-testid={`button-delete-chapter-${chapter.id}`}
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </Button>
+                                </div>
+                              </div>
+
+                              {/* Chapter Learning Objectives (when expanded) */}
+                              {isChapterExpanded && (
+                                <div className="p-3 space-y-2">
+                                  {chapterObjectives.length === 0 ? (
+                                    <p className="text-gray-500 ml-6">No learning objectives yet</p>
+                                  ) : (
+                                    chapterObjectives.map((objective) => (
+                                      <div key={objective.id} className="flex items-center justify-between p-2 border rounded ml-6 bg-green-50">
+                                        <div className="flex items-center">
+                                          <span className="font-medium" data-testid={`text-objective-${objective.name.toLowerCase().replace(/\s+/g, '-')}`}>
+                                            {objective.name}
+                                          </span>
+                                          <span className="ml-2 text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
+                                            {objective.bloomLevel}
+                                          </span>
+                                        </div>
+                                        <div className="flex space-x-2">
+                                          <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => handleEdit(objective, 'objective')}
+                                            data-testid={`button-edit-objective-${objective.id}`}
+                                          >
+                                            <Edit2 className="w-4 h-4" />
+                                          </Button>
+                                          <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            className="text-red-400 hover:text-red-600"
+                                            onClick={() => handleDelete(objective.id, 'objective')}
+                                            data-testid={`button-delete-objective-${objective.id}`}
+                                          >
+                                            <Trash2 className="w-4 h-4" />
+                                          </Button>
+                                        </div>
+                                      </div>
+                                    ))
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            
+            {subjects.length === 0 && (
+              <div className="text-center py-8 text-gray-500">
+                <p>No subjects yet. Create your first subject or import from CSV.</p>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
