@@ -654,6 +654,11 @@ export default function ClassManagement() {
                         <p className="text-sm text-gray-500">
                           {student.email}
                         </p>
+                        {student.enrollments && student.enrollments.length > 0 && (
+                          <p className="text-xs text-blue-600 mt-1">
+                            Classes: {student.enrollments.map((e: any) => `${e.class.name} (${e.class.subject.name})`).join(', ')}
+                          </p>
+                        )}
                       </div>
                       <div className="flex gap-2">
                         <Button

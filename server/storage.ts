@@ -650,8 +650,37 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Student management methods
-  async getStudents(): Promise<User[]> {
-    return await db.select().from(users).where(eq(users.role, "student")).orderBy(asc(users.name));
+  async getStudents(): Promise<Array<User & { enrollments: Array<{ class: Class & { subject: Subject } }> }>> {
+    const students = await db.select()
+      .from(users)
+      .where(eq(users.role, "student"))
+      .orderBy(asc(users.name));
+
+    // Get enrollments for each student
+    const studentsWithEnrollments = await Promise.all(
+      students.map(async (student) => {
+        const enrollments = await db.select({
+          class: classes,
+          subject: subjects,
+        })
+        .from(classEnrollments)
+        .innerJoin(classes, eq(classEnrollments.classId, classes.id))
+        .innerJoin(subjects, eq(classes.subjectId, subjects.id))
+        .where(and(
+          eq(classEnrollments.studentId, student.id),
+          eq(classEnrollments.isActive, true)
+        ));
+
+        return {
+          ...student,
+          enrollments: enrollments.map(e => ({
+            class: { ...e.class, subject: e.subject }
+          }))
+        };
+      })
+    );
+
+    return studentsWithEnrollments;
   }
 
   async createStudent(studentData: InsertUser & { classId?: string }): Promise<User> {

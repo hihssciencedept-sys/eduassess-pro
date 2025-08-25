@@ -1012,8 +1012,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/students", async (req, res) => {
     try {
-      const studentData = insertUserSchema.parse(req.body);
-      const student = await storage.createStudent(studentData);
+      const { classId, ...userData } = req.body;
+      const studentData = insertUserSchema.parse(userData);
+      const student = await storage.createStudent({ ...studentData, classId });
       res.status(201).json(student);
     } catch (error) {
       console.error("Create student error:", error);
