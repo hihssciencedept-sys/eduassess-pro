@@ -202,10 +202,10 @@ export default function ClassManagement() {
   };
 
   const downloadStudentTemplate = () => {
-    const csvContent = 'name,email,username\n' +
-      'John Smith,john.smith@school.edu,john.smith\n' +
-      'Jane Doe,jane.doe@school.edu,jane.doe\n' +
-      'Alice Johnson,alice.johnson@school.edu,alice.johnson\n';
+    const csvContent = 'name,email\n' +
+      'John Smith,john.smith@school.edu\n' +
+      'Jane Doe,jane.doe@school.edu\n' +
+      'Alice Johnson,alice.johnson@school.edu\n';
 
     const blob = new Blob([csvContent], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
@@ -562,16 +562,7 @@ export default function ClassManagement() {
                       data-testid="input-student-email"
                     />
                   </div>
-                  <div>
-                    <Label htmlFor="student-username">Username</Label>
-                    <Input
-                      id="student-username"
-                      value={newStudent.username || ""}
-                      onChange={(e) => setNewStudent({ ...newStudent, username: e.target.value })}
-                      placeholder="john.smith"
-                      data-testid="input-student-username"
-                    />
-                  </div>
+                  {/* Username field removed */}
                 </div>
                 <Button 
                   onClick={handleCreateStudent}
@@ -600,11 +591,11 @@ export default function ClassManagement() {
                   {students.map((student) => (
                     <div key={student.id} className="flex items-center justify-between p-3 border rounded hover:bg-gray-50">
                       <div>
-                        <p className="font-medium" data-testid={`text-student-${student.username}`}>
+                        <p className="font-medium" data-testid={`text-student-${student.id}`}>
                           {student.name}
                         </p>
                         <p className="text-sm text-gray-500">
-                          {student.email} • {student.username}
+                          {student.email}
                         </p>
                       </div>
                     </div>

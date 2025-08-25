@@ -7,12 +7,11 @@ export async function seedDatabase() {
     console.log("Starting database seeding...");
 
     // Check if teacher already exists, otherwise create one
-    let teacher = (await db.select().from(users).where(eq(users.username, "teacher1")).limit(1))[0];
+    let teacher = (await db.select().from(users).where(eq(users.email, "teacher@school.edu")).limit(1))[0];
     
     if (!teacher) {
       [teacher] = await db.insert(users).values({
-        username: "teacher1",
-        email: "teacher@example.com", 
+        email: "teacher@school.edu", 
         password: "hashedpassword", // In real app, this would be properly hashed
         role: "teacher",
         name: "Sarah Chen"

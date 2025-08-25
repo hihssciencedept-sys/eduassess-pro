@@ -50,7 +50,7 @@ export default function Header() {
               <Bell className="h-5 w-5" />
             </Button>
             <div className="flex items-center space-x-2">
-              <span className="hidden sm:block text-sm text-gray-700" data-testid="text-username">
+              <span className="hidden sm:block text-sm text-gray-700" data-testid="text-user-name">
                 Ms. Sarah Chen
               </span>
               <Badge variant="secondary" data-testid="badge-role">Teacher</Badge>

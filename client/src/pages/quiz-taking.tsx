@@ -3,6 +3,7 @@ import { useParams, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -30,7 +31,6 @@ export default function QuizTaking() {
     id: string;
     name: string;
     email: string;
-    username: string;
   } | null>(null);
   const [emailValidated, setEmailValidated] = useState(false);
   const [isValidatingEmail, setIsValidatingEmail] = useState(false);

@@ -1044,23 +1044,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Clean up quotes
           const cleanValues = values.map(v => v.replace(/^["']|["']$/g, ''));
 
-          if (cleanValues.length < 4) {
-            errors.push(`Row ${i + 1}: Insufficient columns (expected: firstName,lastName,email,username)`);
+          if (cleanValues.length < 2) {
+            errors.push(`Row ${i + 1}: Insufficient columns (expected: name,email)`);
             continue;
           }
 
-          const [firstName, lastName, email, username] = cleanValues;
+          const [name, email] = cleanValues;
 
-          if (!firstName || !lastName || !email || !username) {
+          if (!name || !email) {
             errors.push(`Row ${i + 1}: Missing required fields`);
             continue;
           }
 
           students.push({
-            firstName,
-            lastName,
+            name,
             email,
-            username,
             password: email, // Default password as email
             role: "student"
           });
@@ -1161,7 +1159,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           id: student.id, 
           name: student.name, 
           email: student.email,
-          username: student.username 
+          // Removed username field 
         } 
       });
     } catch (error) {
