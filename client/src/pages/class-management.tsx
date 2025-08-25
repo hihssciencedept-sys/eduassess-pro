@@ -118,6 +118,8 @@ export default function ClassManagement() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/classes", selectedClass, "students"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/classes"] }); // This will refresh the enrollment count
+      queryClient.invalidateQueries({ queryKey: ["/api/students"] }); // This will refresh student enrollments
       toast({ title: "Success", description: "Student enrolled successfully" });
     }
   });
@@ -128,6 +130,8 @@ export default function ClassManagement() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/classes", selectedClass, "students"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/classes"] }); // This will refresh the enrollment count
+      queryClient.invalidateQueries({ queryKey: ["/api/students"] }); // This will refresh student enrollments
       toast({ title: "Success", description: "Student unenrolled successfully" });
     }
   });
