@@ -324,9 +324,9 @@ export default function SubjectManagement() {
         'Mathematics,Algebra,Study of mathematical symbols\n' +
         'Mathematics,Geometry,Study of shapes and sizes\n';
     } else if (type === 'objectives') {
-      csvContent = 'subjectName,chapterName,name,description,bloomLevel\n' +
-        'Mathematics,Algebra,Solve linear equations,Students will solve linear equations,apply\n' +
-        'Mathematics,Geometry,Identify shapes,Students will identify basic shapes,recall\n';
+      csvContent = 'subjectName,chapterName,name,bloomLevel\n' +
+        'Mathematics,Algebra,Solve linear equations,apply\n' +
+        'Mathematics,Geometry,Identify shapes,recall\n';
     }
 
     const blob = new Blob([csvContent], { type: 'text/csv' });
@@ -693,16 +693,6 @@ export default function SubjectManagement() {
               />
             </div>
             <div>
-              <Label htmlFor="objective-description">Description</Label>
-              <Textarea
-                id="objective-description"
-                value={newItem.description || ""}
-                onChange={(e) => setNewItem({ ...newItem, description: e.target.value })}
-                placeholder="Detailed description of what students should achieve"
-                data-testid="textarea-objective-description"
-              />
-            </div>
-            <div>
               <Label htmlFor="objective-bloom">Bloom's Taxonomy Level</Label>
               <Select 
                 value={newItem.bloomLevel || ""} 
@@ -815,7 +805,6 @@ export default function SubjectManagement() {
                                     <h6 className="font-medium" data-testid={`text-objective-${objective.name.toLowerCase().replace(/\s+/g, '-')}`}>
                                       {objective.name}
                                     </h6>
-                                    <p className="text-sm text-gray-600">{objective.description}</p>
                                     <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
                                       {objective.bloomLevel}
                                     </span>

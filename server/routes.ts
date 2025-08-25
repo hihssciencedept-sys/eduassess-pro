@@ -339,8 +339,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const header = lines[0].toLowerCase();
-      if (!header.includes('subjectname') || !header.includes('chaptername') || !header.includes('name') || !header.includes('description') || !header.includes('bloomlevel')) {
-        return res.status(400).json({ message: "CSV must have 'subjectName', 'chapterName', 'name', 'description' and 'bloomLevel' columns" });
+      if (!header.includes('subjectname') || !header.includes('chaptername') || !header.includes('name') || !header.includes('bloomlevel')) {
+        return res.status(400).json({ message: "CSV must have 'subjectName', 'chapterName', 'name' and 'bloomLevel' columns" });
       }
 
       const objectives = [];
@@ -360,16 +360,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       for (let i = 1; i < lines.length; i++) {
         const values = lines[i].split(',').map(v => v.trim().replace(/"/g, ''));
-        if (values.length >= 5 && values[0] && values[1] && values[2] && values[3] && values[4]) {
+        if (values.length >= 4 && values[0] && values[1] && values[2] && values[3]) {
           const chapterKey = `${values[0].toLowerCase()}-${values[1].toLowerCase()}`;
           const chapterId = chapterMap.get(chapterKey);
           
           if (chapterId) {
             const objectiveData = insertLearningObjectiveSchema.parse({
               name: values[2],
-              description: values[3],
               chapterId,
-              bloomLevel: values[4].toLowerCase()
+              bloomLevel: values[3].toLowerCase()
             });
             const objective = await storage.createLearningObjective(objectiveData);
             objectives.push(objective);

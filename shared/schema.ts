@@ -35,7 +35,6 @@ export const chapters = pgTable("chapters", {
 export const learningObjectives = pgTable("learning_objectives", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
-  description: text("description"),
   chapterId: uuid("chapter_id").references(() => chapters.id).notNull(),
   bloomLevel: text("bloom_level").notNull(), // recall, understanding, apply
   createdAt: timestamp("created_at").defaultNow(),
