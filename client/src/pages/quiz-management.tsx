@@ -187,89 +187,92 @@ export default function QuizManagement() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredQuizzes.map((quiz) => (
-            <Card key={quiz.id} className="hover:shadow-lg transition-shadow" data-testid={`card-quiz-${quiz.id}`}>
-              <CardHeader className="pb-3">
-                <div className="flex items-start justify-between">
+        <Card>
+          <CardContent className="p-0">
+            <div className="space-y-1">
+              {filteredQuizzes.map((quiz) => (
+                <div 
+                  key={quiz.id} 
+                  className="flex items-center justify-between p-4 border-b last:border-b-0 hover:bg-gray-50 transition-colors" 
+                  data-testid={`row-quiz-${quiz.id}`}
+                >
+                  {/* Left section - Quiz info */}
                   <div className="flex-1 min-w-0">
-                    <CardTitle className="text-lg font-semibold text-gray-900 mb-1 truncate">
-                      {quiz.title}
-                    </CardTitle>
-                    <p className="text-sm text-gray-600 line-clamp-2">
-                      {quiz.description}
-                    </p>
+                    <div className="flex items-center gap-3 mb-1">
+                      <h3 className="font-semibold text-gray-900 truncate" data-testid={`text-quiz-title-${quiz.id}`}>
+                        {quiz.title}
+                      </h3>
+                      <Badge 
+                        variant={quiz.isActive ? "default" : "secondary"}
+                        className="flex-shrink-0"
+                      >
+                        {quiz.isActive ? "Active" : "Inactive"}
+                      </Badge>
+                    </div>
+                    
+                    <div className="flex items-center gap-6 text-sm text-gray-600">
+                      <div className="flex items-center">
+                        <Clock className="w-4 h-4 mr-1" />
+                        {quiz.timeLimit}min
+                      </div>
+                      <div className="flex items-center">
+                        <Target className="w-4 h-4 mr-1" />
+                        {quiz.totalPoints}pts
+                      </div>
+                      <div className="flex items-center">
+                        <Calendar className="w-4 h-4 mr-1" />
+                        {new Date(quiz.createdAt).toLocaleDateString()}
+                      </div>
+                      {quiz.description && (
+                        <span className="truncate max-w-md">{quiz.description}</span>
+                      )}
+                    </div>
                   </div>
-                  <Badge 
-                    variant={quiz.isActive ? "default" : "secondary"}
-                    className="ml-2 flex-shrink-0"
-                  >
-                    {quiz.isActive ? "Active" : "Inactive"}
-                  </Badge>
-                </div>
-              </CardHeader>
 
-              <CardContent className="pt-0">
-                <div className="space-y-3 mb-4">
-                  <div className="flex items-center text-sm text-gray-600">
-                    <Clock className="w-4 h-4 mr-2" />
-                    {quiz.timeLimit} minutes
-                  </div>
-                  
-                  <div className="flex items-center text-sm text-gray-600">
-                    <Target className="w-4 h-4 mr-2" />
-                    {quiz.totalPoints} points
-                  </div>
-                  
-                  <div className="flex items-center text-sm text-gray-600">
-                    <Calendar className="w-4 h-4 mr-2" />
-                    {new Date(quiz.createdAt).toLocaleDateString()}
+                  {/* Right section - Actions */}
+                  <div className="flex items-center gap-2 ml-4">
+                    <Link href={`/quiz-view/${quiz.id}`}>
+                      <Button size="sm" variant="outline" data-testid={`button-view-${quiz.id}`}>
+                        <Settings className="w-3 h-3 mr-1" />
+                        View
+                      </Button>
+                    </Link>
+                    
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => copyQuizLink(quiz.id)}
+                      data-testid={`button-share-${quiz.id}`}
+                    >
+                      <Share2 className="w-3 h-3 mr-1" />
+                      Share
+                    </Button>
+                    
+                    <Link href={`/quiz-results/${quiz.id}`}>
+                      <Button size="sm" variant="outline" data-testid={`button-results-${quiz.id}`}>
+                        <BarChart3 className="w-3 h-3 mr-1" />
+                        Results
+                      </Button>
+                    </Link>
+                    
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => toggleQuizStatus.mutate({ 
+                        quizId: quiz.id, 
+                        isActive: !quiz.isActive 
+                      })}
+                      disabled={toggleQuizStatus.isPending}
+                      data-testid={`button-toggle-${quiz.id}`}
+                    >
+                      {quiz.isActive ? "Deactivate" : "Activate"}
+                    </Button>
                   </div>
                 </div>
-
-                <div className="flex flex-wrap gap-2">
-                  <Link href={`/quiz-view/${quiz.id}`}>
-                    <Button size="sm" variant="outline" data-testid={`button-view-${quiz.id}`}>
-                      <Settings className="w-3 h-3 mr-1" />
-                      View Quiz
-                    </Button>
-                  </Link>
-                  
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => copyQuizLink(quiz.id)}
-                    data-testid={`button-share-${quiz.id}`}
-                  >
-                    <Share2 className="w-3 h-3 mr-1" />
-                    Share
-                  </Button>
-                  
-                  <Link href={`/quiz-results/${quiz.id}`}>
-                    <Button size="sm" variant="outline" data-testid={`button-results-${quiz.id}`}>
-                      <BarChart3 className="w-3 h-3 mr-1" />
-                      Results
-                    </Button>
-                  </Link>
-                  
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => toggleQuizStatus.mutate({ 
-                      quizId: quiz.id, 
-                      isActive: !quiz.isActive 
-                    })}
-                    disabled={toggleQuizStatus.isPending}
-                    data-testid={`button-toggle-${quiz.id}`}
-                  >
-                    <Settings className="w-3 h-3 mr-1" />
-                    {quiz.isActive ? "Deactivate" : "Activate"}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       )}
     </div>
   );
