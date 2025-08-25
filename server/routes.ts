@@ -148,31 +148,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "CSV file must have at least a header and one data row" });
       }
 
-      const header = lines[0].toLowerCase();
-      if (!header.includes('name') || !header.includes('description')) {
-        return res.status(400).json({ message: "CSV must have 'name' and 'description' columns" });
-      }
-
       const subjects = [];
       const createdBy = "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a"; // Default teacher ID
+      const errors = [];
 
+      // Parse CSV properly handling quoted fields
       for (let i = 1; i < lines.length; i++) {
-        const values = lines[i].split(',').map(v => v.trim().replace(/"/g, ''));
-        if (values.length >= 2 && values[0] && values[1]) {
-          const subjectData = insertSubjectSchema.parse({
-            name: values[0],
-            description: values[1],
-            createdBy
-          });
-          const subject = await storage.createSubject(subjectData);
-          subjects.push(subject);
+        try {
+          const line = lines[i].trim();
+          if (!line) continue;
+
+          // Simple CSV parsing that handles quotes
+          const values = [];
+          let current = '';
+          let inQuotes = false;
+          
+          for (let j = 0; j < line.length; j++) {
+            const char = line[j];
+            if (char === '"') {
+              inQuotes = !inQuotes;
+            } else if (char === ',' && !inQuotes) {
+              values.push(current.trim());
+              current = '';
+            } else {
+              current += char;
+            }
+          }
+          values.push(current.trim());
+
+          if (values.length >= 2 && values[0] && values[1]) {
+            const subjectData = insertSubjectSchema.parse({
+              name: values[0],
+              description: values[1],
+              createdBy
+            });
+            const subject = await storage.createSubject(subjectData);
+            subjects.push(subject);
+          }
+        } catch (error) {
+          console.error(`Error processing line ${i + 1}:`, error);
+          errors.push(`Line ${i + 1}: ${error.message}`);
         }
       }
 
-      res.status(201).json({ count: subjects.length, subjects });
+      console.log(`Successfully imported ${subjects.length} subjects`);
+      if (errors.length > 0) {
+        console.log(`Errors during import:`, errors);
+      }
+
+      res.status(201).json({ count: subjects.length, subjects, errors });
     } catch (error) {
       console.error("Subject import error:", error);
-      res.status(400).json({ message: "Failed to import subjects" });
+      res.status(500).json({ message: "Failed to import subjects", error: error.message });
     }
   });
 
@@ -240,37 +267,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "CSV file must have at least a header and one data row" });
       }
 
-      const header = lines[0].toLowerCase();
-      if (!header.includes('subjectname') || !header.includes('name') || !header.includes('description')) {
-        return res.status(400).json({ message: "CSV must have 'subjectName', 'name' and 'description' columns" });
-      }
-
       const chapters = [];
       const subjects = await storage.getSubjects();
       const subjectMap = new Map(subjects.map(s => [s.name.toLowerCase(), s.id]));
+      const errors = [];
 
+      console.log(`Available subjects: ${subjects.map(s => s.name).join(', ')}`);
+
+      // Parse CSV properly handling quoted fields
       for (let i = 1; i < lines.length; i++) {
-        const values = lines[i].split(',').map(v => v.trim().replace(/"/g, ''));
-        if (values.length >= 3 && values[0] && values[1] && values[2]) {
-          const subjectId = subjectMap.get(values[0].toLowerCase());
-          if (subjectId) {
-            const existingChapters = await storage.getChaptersBySubject(subjectId);
-            const chapterData = insertChapterSchema.parse({
-              name: values[1],
-              description: values[2],
-              subjectId,
-              orderIndex: existingChapters.length + 1
-            });
-            const chapter = await storage.createChapter(chapterData);
-            chapters.push(chapter);
+        try {
+          const line = lines[i].trim();
+          if (!line) continue;
+
+          // Simple CSV parsing that handles quotes
+          const values = [];
+          let current = '';
+          let inQuotes = false;
+          
+          for (let j = 0; j < line.length; j++) {
+            const char = line[j];
+            if (char === '"') {
+              inQuotes = !inQuotes;
+            } else if (char === ',' && !inQuotes) {
+              values.push(current.trim());
+              current = '';
+            } else {
+              current += char;
+            }
           }
+          values.push(current.trim());
+
+          if (values.length >= 3 && values[0] && values[1] && values[2]) {
+            const subjectId = subjectMap.get(values[0].toLowerCase());
+            console.log(`Looking for subject "${values[0]}" -> ${subjectId ? 'found' : 'not found'}`);
+            
+            if (subjectId) {
+              const existingChapters = await storage.getChaptersBySubject(subjectId);
+              const chapterData = insertChapterSchema.parse({
+                name: values[1],
+                description: values[2],
+                subjectId,
+                orderIndex: existingChapters.length + 1
+              });
+              const chapter = await storage.createChapter(chapterData);
+              chapters.push(chapter);
+            } else {
+              errors.push(`Line ${i + 1}: Subject "${values[0]}" not found`);
+            }
+          }
+        } catch (error) {
+          console.error(`Error processing line ${i + 1}:`, error);
+          errors.push(`Line ${i + 1}: ${error.message}`);
         }
       }
 
-      res.status(201).json({ count: chapters.length, chapters });
+      console.log(`Successfully imported ${chapters.length} chapters`);
+      if (errors.length > 0) {
+        console.log(`Errors during import:`, errors);
+      }
+
+      res.status(201).json({ count: chapters.length, chapters, errors });
     } catch (error) {
       console.error("Chapter import error:", error);
-      res.status(400).json({ message: "Failed to import chapters" });
+      res.status(500).json({ message: "Failed to import chapters", error: error.message });
     }
   });
 
@@ -338,17 +398,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "CSV file must have at least a header and one data row" });
       }
 
-      const header = lines[0].toLowerCase();
-      if (!header.includes('subjectname') || !header.includes('chaptername') || !header.includes('name') || !header.includes('bloomlevel')) {
-        return res.status(400).json({ message: "CSV must have 'subjectName', 'chapterName', 'name' and 'bloomLevel' columns" });
-      }
-
       const objectives = [];
       const subjects = await storage.getSubjects();
       const chapters = await storage.getAllChapters();
+      const errors = [];
       
       // Create lookup maps
-      const subjectMap = new Map(subjects.map(s => [s.name.toLowerCase(), s.id]));
       const chapterMap = new Map();
       chapters.forEach(c => {
         const subject = subjects.find(s => s.id === c.subjectId);
@@ -358,28 +413,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       });
 
+      console.log(`Available chapters: ${Array.from(chapterMap.keys()).join(', ')}`);
+
+      // Parse CSV properly handling quoted fields
       for (let i = 1; i < lines.length; i++) {
-        const values = lines[i].split(',').map(v => v.trim().replace(/"/g, ''));
-        if (values.length >= 4 && values[0] && values[1] && values[2] && values[3]) {
-          const chapterKey = `${values[0].toLowerCase()}-${values[1].toLowerCase()}`;
-          const chapterId = chapterMap.get(chapterKey);
+        try {
+          const line = lines[i].trim();
+          if (!line) continue;
+
+          // Simple CSV parsing that handles quotes
+          const values = [];
+          let current = '';
+          let inQuotes = false;
           
-          if (chapterId) {
-            const objectiveData = insertLearningObjectiveSchema.parse({
-              name: values[2],
-              chapterId,
-              bloomLevel: values[3].toLowerCase()
-            });
-            const objective = await storage.createLearningObjective(objectiveData);
-            objectives.push(objective);
+          for (let j = 0; j < line.length; j++) {
+            const char = line[j];
+            if (char === '"') {
+              inQuotes = !inQuotes;
+            } else if (char === ',' && !inQuotes) {
+              values.push(current.trim());
+              current = '';
+            } else {
+              current += char;
+            }
           }
+          values.push(current.trim());
+
+          if (values.length >= 4 && values[0] && values[1] && values[2] && values[3]) {
+            const chapterKey = `${values[0].toLowerCase()}-${values[1].toLowerCase()}`;
+            const chapterId = chapterMap.get(chapterKey);
+            
+            console.log(`Looking for chapter "${values[0]}-${values[1]}" -> ${chapterId ? 'found' : 'not found'}`);
+            
+            if (chapterId) {
+              const objectiveData = insertLearningObjectiveSchema.parse({
+                name: values[2],
+                chapterId,
+                bloomLevel: values[3].toLowerCase()
+              });
+              const objective = await storage.createLearningObjective(objectiveData);
+              objectives.push(objective);
+            } else {
+              errors.push(`Line ${i + 1}: Chapter "${values[0]}-${values[1]}" not found`);
+            }
+          }
+        } catch (error) {
+          console.error(`Error processing line ${i + 1}:`, error);
+          errors.push(`Line ${i + 1}: ${error.message}`);
         }
       }
 
-      res.status(201).json({ count: objectives.length, objectives });
+      console.log(`Successfully imported ${objectives.length} learning objectives`);
+      if (errors.length > 0) {
+        console.log(`Errors during import:`, errors);
+      }
+
+      res.status(201).json({ count: objectives.length, objectives, errors });
     } catch (error) {
       console.error("Learning objective import error:", error);
-      res.status(400).json({ message: "Failed to import learning objectives" });
+      res.status(500).json({ message: "Failed to import learning objectives", error: error.message });
     }
   });
 

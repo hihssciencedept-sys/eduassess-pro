@@ -317,16 +317,20 @@ export default function SubjectManagement() {
     
     if (type === 'subjects') {
       csvContent = 'name,description\n' +
-        'Mathematics,Study of numbers and shapes\n' +
-        'Science,Study of the natural world\n';
+        '"Mathematics","Study of numbers and mathematical concepts"\n' +
+        '"Science","Study of the natural world and phenomena"\n' +
+        '"English","Language arts and literature"\n';
     } else if (type === 'chapters') {
       csvContent = 'subjectName,name,description\n' +
-        'Mathematics,Algebra,Study of mathematical symbols\n' +
-        'Mathematics,Geometry,Study of shapes and sizes\n';
+        '"Mathematics","Algebra","Study of mathematical symbols and equations"\n' +
+        '"Mathematics","Geometry","Study of shapes and spatial relationships"\n' +
+        '"Science","Physics","Study of matter and energy"\n';
     } else if (type === 'objectives') {
       csvContent = 'subjectName,chapterName,name,bloomLevel\n' +
-        'Mathematics,Algebra,Solve linear equations,apply\n' +
-        'Mathematics,Geometry,Identify shapes,recall\n';
+        '"Mathematics","Algebra","Solve linear equations","apply"\n' +
+        '"Mathematics","Algebra","Identify algebraic expressions","recall"\n' +
+        '"Mathematics","Geometry","Calculate area of shapes","apply"\n' +
+        '"Science","Physics","Understand Newton\'s laws","understanding"\n';
     }
 
     const blob = new Blob([csvContent], { type: 'text/csv' });
