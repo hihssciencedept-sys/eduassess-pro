@@ -202,10 +202,10 @@ export default function ClassManagement() {
   };
 
   const downloadStudentTemplate = () => {
-    const csvContent = 'firstName,lastName,email,username\n' +
-      'John,Smith,john.smith@school.edu,john.smith\n' +
-      'Jane,Doe,jane.doe@school.edu,jane.doe\n' +
-      'Alice,Johnson,alice.johnson@school.edu,alice.johnson\n';
+    const csvContent = 'name,email,username\n' +
+      'John Smith,john.smith@school.edu,john.smith\n' +
+      'Jane Doe,jane.doe@school.edu,jane.doe\n' +
+      'Alice Johnson,alice.johnson@school.edu,alice.johnson\n';
 
     const blob = new Blob([csvContent], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
@@ -431,7 +431,7 @@ export default function ClassManagement() {
                           .filter(s => !classStudents.some(cs => cs.id === s.id))
                           .map((student) => (
                             <SelectItem key={student.id} value={student.id}>
-                              {student.firstName} {student.lastName} ({student.email})
+                              {student.name} ({student.email})
                             </SelectItem>
                           ))}
                       </SelectContent>
@@ -447,7 +447,7 @@ export default function ClassManagement() {
                         {classStudents.map((student) => (
                           <div key={student.id} className="flex items-center justify-between p-2 border rounded">
                             <span className="text-sm">
-                              {student.firstName} {student.lastName} ({student.email})
+                              {student.name} ({student.email})
                             </span>
                             <Button
                               size="sm"
@@ -542,23 +542,13 @@ export default function ClassManagement() {
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="student-firstname">First Name</Label>
+                    <Label htmlFor="student-name">Full Name</Label>
                     <Input
-                      id="student-firstname"
-                      value={newStudent.firstName || ""}
-                      onChange={(e) => setNewStudent({ ...newStudent, firstName: e.target.value })}
-                      placeholder="John"
-                      data-testid="input-student-firstname"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="student-lastname">Last Name</Label>
-                    <Input
-                      id="student-lastname"
-                      value={newStudent.lastName || ""}
-                      onChange={(e) => setNewStudent({ ...newStudent, lastName: e.target.value })}
-                      placeholder="Smith"
-                      data-testid="input-student-lastname"
+                      id="student-name"
+                      value={newStudent.name || ""}
+                      onChange={(e) => setNewStudent({ ...newStudent, name: e.target.value })}
+                      placeholder="John Smith"
+                      data-testid="input-student-name"
                     />
                   </div>
                   <div>
@@ -611,7 +601,7 @@ export default function ClassManagement() {
                     <div key={student.id} className="flex items-center justify-between p-3 border rounded hover:bg-gray-50">
                       <div>
                         <p className="font-medium" data-testid={`text-student-${student.username}`}>
-                          {student.firstName} {student.lastName}
+                          {student.name}
                         </p>
                         <p className="text-sm text-gray-500">
                           {student.email} • {student.username}

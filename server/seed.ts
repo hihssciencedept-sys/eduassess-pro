@@ -1,19 +1,23 @@
 import { db } from "./db";
 import { subjects, chapters, learningObjectives, users } from "@shared/schema";
+import { eq } from "drizzle-orm";
 
 export async function seedDatabase() {
   try {
     console.log("Starting database seeding...");
 
-    // Create a default teacher user
-    const [teacher] = await db.insert(users).values({
-      username: "teacher1",
-      email: "teacher@example.com", 
-      password: "hashedpassword", // In real app, this would be properly hashed
-      role: "teacher",
-      firstName: "Sarah",
-      lastName: "Chen"
-    }).returning();
+    // Check if teacher already exists, otherwise create one
+    let teacher = (await db.select().from(users).where(eq(users.username, "teacher1")).limit(1))[0];
+    
+    if (!teacher) {
+      [teacher] = await db.insert(users).values({
+        username: "teacher1",
+        email: "teacher@example.com", 
+        password: "hashedpassword", // In real app, this would be properly hashed
+        role: "teacher",
+        name: "Sarah Chen"
+      }).returning();
+    }
 
     // Create subjects
     const [mathSubject] = await db.insert(subjects).values({
