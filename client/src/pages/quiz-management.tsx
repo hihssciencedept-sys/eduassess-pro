@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Play, Users, BarChart3, Search, Share2, Settings,
-  Calendar, Clock, Target, TrendingUp, GraduationCap, CheckCircle, UserPlus
+  Calendar, Clock, Target, TrendingUp, GraduationCap, CheckCircle, UserPlus, Trash2
 } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -33,6 +33,8 @@ export default function QuizManagement() {
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [selectedQuizForAssignment, setSelectedQuizForAssignment] = useState<QuizWithStats | null>(null);
   const [selectedClassId, setSelectedClassId] = useState<string>("");
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [selectedQuizForDeletion, setSelectedQuizForDeletion] = useState<QuizWithStats | null>(null);
 
   const { data: quizzes = [], isLoading } = useQuery<QuizWithStats[]>({
     queryKey: ["/api/quizzes"],
@@ -80,6 +82,29 @@ export default function QuizManagement() {
     },
   });
 
+  const deleteQuiz = useMutation({
+    mutationFn: async (quizId: string) => {
+      const response = await apiRequest("DELETE", `/api/quizzes/${quizId}`);
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/quizzes"] });
+      setDeleteDialogOpen(false);
+      setSelectedQuizForDeletion(null);
+      toast({
+        title: "Quiz Deleted",
+        description: "Quiz has been successfully deleted.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Delete Failed",
+        description: "Failed to delete quiz. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const copyQuizLink = (quizId: string) => {
     const quizUrl = `${window.location.origin}/quiz/${quizId}`;
     navigator.clipboard.writeText(quizUrl);
@@ -101,6 +126,17 @@ export default function QuizManagement() {
         quizId: selectedQuizForAssignment.id,
         classId: selectedClassId,
       });
+    }
+  };
+
+  const handleDeleteClick = (quiz: QuizWithStats) => {
+    setSelectedQuizForDeletion(quiz);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = () => {
+    if (selectedQuizForDeletion) {
+      deleteQuiz.mutate(selectedQuizForDeletion.id);
     }
   };
 
@@ -359,6 +395,17 @@ export default function QuizManagement() {
                     >
                       {quiz.isActive ? "Deactivate" : "Activate"}
                     </Button>
+                    
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleDeleteClick(quiz)}
+                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      data-testid={`button-delete-${quiz.id}`}
+                    >
+                      <Trash2 className="w-3 h-3 mr-1" />
+                      Delete
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -407,6 +454,38 @@ export default function QuizManagement() {
               data-testid="button-confirm-assignment"
             >
               {assignQuizToClass.isPending ? "Assigning..." : "Assign Quiz"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Delete Quiz</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete "{selectedQuizForDeletion?.title}"? 
+              This action cannot be undone and will permanently remove:
+              <ul className="list-disc list-inside mt-2 space-y-1 text-sm">
+                <li>The quiz and all its questions</li>
+                <li>All student attempts and submissions</li>
+                <li>All quiz analytics and reports</li>
+              </ul>
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDeleteConfirm}
+              disabled={deleteQuiz.isPending}
+              data-testid="button-confirm-delete"
+            >
+              {deleteQuiz.isPending ? "Deleting..." : "Delete Quiz"}
             </Button>
           </DialogFooter>
         </DialogContent>
