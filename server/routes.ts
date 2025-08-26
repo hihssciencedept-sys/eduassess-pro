@@ -506,10 +506,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/objectives/:id", async (req, res) => {
     try {
-      const objective = await storage.updateLearningObjective(req.params.id, req.body);
+      // Validate the request body using the same schema as POST but with partial data
+      const objectiveData = insertLearningObjectiveSchema.partial().parse(req.body);
+      const objective = await storage.updateLearningObjective(req.params.id, objectiveData);
       res.json(objective);
     } catch (error) {
-      res.status(400).json({ message: "Failed to update learning objective" });
+      console.error("Learning objective update error:", error);
+      res.status(400).json({ 
+        message: "Failed to update learning objective",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
     }
   });
 

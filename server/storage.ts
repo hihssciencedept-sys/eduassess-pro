@@ -214,6 +214,9 @@ export class DatabaseStorage implements IStorage {
 
   async updateLearningObjective(id: string, objective: Partial<LearningObjective>): Promise<LearningObjective> {
     const [updated] = await db.update(learningObjectives).set(objective).where(eq(learningObjectives.id, id)).returning();
+    if (!updated) {
+      throw new Error(`Learning objective with id ${id} not found`);
+    }
     return updated;
   }
 
