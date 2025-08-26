@@ -266,9 +266,10 @@ export default function SubjectManagement() {
   };
 
   const handleEdit = (item: any, type: 'subject' | 'chapter' | 'objective') => {
+    console.log('Editing:', type, item);
     setEditingItem(item);
     setEditingType(type);
-    setNewItem(item);
+    setNewItem({ ...item }); // Spread to avoid mutation
     setIsEditing(true);
   };
 
@@ -379,10 +380,7 @@ export default function SubjectManagement() {
             />
             <Button
               variant="outline"
-              onClick={() => {
-                console.log("Button clicked, triggering file input");
-                unifiedFileRef.current?.click();
-              }}
+              onClick={() => unifiedFileRef.current?.click()}
               disabled={unifiedImportMutation.isPending}
               data-testid="button-import-unified"
             >
@@ -396,20 +394,6 @@ export default function SubjectManagement() {
             >
               <Download className="w-4 h-4 mr-2" />
               Template
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                console.log("Test button clicked");
-                // Test upload with sample data
-                const csvContent = "subjectName,chapterName,learningObjective,bloomLevel\nMathematics,Algebra,Solve equations,apply\nScience,Physics,Understand motion,understanding";
-                const blob = new Blob([csvContent], { type: 'text/csv' });
-                const file = new File([blob], 'test.csv', { type: 'text/csv' });
-                handleUnifiedImport(file);
-              }}
-              disabled={unifiedImportMutation.isPending}
-            >
-              Test Import
             </Button>
           </div>
         </CardContent>
