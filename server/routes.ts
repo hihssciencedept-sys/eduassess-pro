@@ -768,13 +768,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      const quiz = await storage.createQuiz(quizData);
+      // Use the new method that creates quiz with questions
+      const quiz = await storage.createQuizWithQuestions(quizData);
       res.status(201).json(quiz);
     } catch (error) {
       console.error("Quiz creation error:", error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      
+      if (errorMessage.includes('No questions available')) {
+        return res.status(400).json({ 
+          message: "No questions available for the specified criteria. Please add questions or change your selection.",
+          error: errorMessage
+        });
+      }
+      
       res.status(400).json({ 
         message: "Invalid quiz data",
-        error: error instanceof Error ? error.message : 'Unknown error' 
+        error: errorMessage
       });
     }
   });

@@ -385,6 +385,71 @@ export class DatabaseStorage implements IStorage {
     return newQuiz;
   }
 
+  async createQuizWithQuestions(quiz: InsertQuiz): Promise<Quiz> {
+    // Create the quiz first
+    const newQuiz = await this.createQuiz(quiz);
+    
+    // Get the requested question count from the description (fallback to 10)
+    const questionCount = parseInt(quiz.description?.match(/(\d+) questions/)?.[1] || '10');
+    
+    // Get difficulty percentages with null checks
+    const easyPercentage = quiz.easyPercentage || 30;
+    const mediumPercentage = quiz.mediumPercentage || 50;
+    const hardPercentage = quiz.hardPercentage || 20;
+    
+    // Calculate target counts for each difficulty
+    const easyCount = Math.round((questionCount * easyPercentage) / 100);
+    const mediumCount = Math.round((questionCount * mediumPercentage) / 100);
+    const hardCount = Math.round((questionCount * hardPercentage) / 100);
+    
+    // Fetch available questions with filters
+    const filters = {
+      subjectId: quiz.subjectId,
+      chapterId: quiz.chapterId || undefined,
+    };
+    
+    const availableQuestions = await this.getQuestions(filters);
+    
+    if (availableQuestions.length === 0) {
+      throw new Error('No questions available for the specified criteria');
+    }
+    
+    // Separate questions by difficulty
+    const easyQuestions = availableQuestions.filter(q => q.difficulty === 'easy');
+    const mediumQuestions = availableQuestions.filter(q => q.difficulty === 'medium');
+    const hardQuestions = availableQuestions.filter(q => q.difficulty === 'hard');
+    
+    // Select questions for each difficulty level
+    const selectedQuestionIds: string[] = [];
+    
+    // Select easy questions
+    const selectedEasy = easyQuestions.slice(0, Math.min(easyCount, easyQuestions.length));
+    selectedQuestionIds.push(...selectedEasy.map(q => q.id));
+    
+    // Select medium questions
+    const selectedMedium = mediumQuestions.slice(0, Math.min(mediumCount, mediumQuestions.length));
+    selectedQuestionIds.push(...selectedMedium.map(q => q.id));
+    
+    // Select hard questions
+    const selectedHard = hardQuestions.slice(0, Math.min(hardCount, hardQuestions.length));
+    selectedQuestionIds.push(...selectedHard.map(q => q.id));
+    
+    // If we don't have enough questions of specific difficulties, fill with any available
+    const remaining = questionCount - selectedQuestionIds.length;
+    if (remaining > 0) {
+      const unusedQuestions = availableQuestions.filter(q => !selectedQuestionIds.includes(q.id));
+      const additionalQuestions = unusedQuestions.slice(0, remaining);
+      selectedQuestionIds.push(...additionalQuestions.map(q => q.id));
+    }
+    
+    // Add selected questions to the quiz
+    if (selectedQuestionIds.length > 0) {
+      await this.addQuestionsToQuiz(newQuiz.id, selectedQuestionIds);
+    }
+    
+    return newQuiz;
+  }
+
   async updateQuiz(id: string, quiz: Partial<Quiz>): Promise<Quiz> {
     const [updated] = await db.update(quizzes).set({
       ...quiz,
