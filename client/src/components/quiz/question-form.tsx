@@ -410,7 +410,19 @@ export default function QuestionForm({ question, onSave, onCancel }: QuestionFor
             Correct Answer
           </Label>
           {formData.type === "multiple_choice" ? (
-            <Select value={formData.correctAnswer} onValueChange={(value) => updateField('correctAnswer', value)}>
+            <Select 
+              value={(() => {
+                // Find the index of the correct answer to set the select value
+                const correctIndex = (formData.options || []).findIndex(opt => opt === formData.correctAnswer);
+                return correctIndex >= 0 ? correctIndex.toString() : "";
+              })()} 
+              onValueChange={(value) => {
+                // Find the option text by index and set that as the correct answer
+                const optionIndex = parseInt(value);
+                const optionText = (formData.options || [])[optionIndex];
+                updateField('correctAnswer', optionText);
+              }}
+            >
               <SelectTrigger data-testid="select-correct-answer">
                 <SelectValue placeholder="Select correct answer">
                   {formData.correctAnswer && <RichText content={formData.correctAnswer} />}
@@ -418,7 +430,7 @@ export default function QuestionForm({ question, onSave, onCancel }: QuestionFor
               </SelectTrigger>
               <SelectContent>
                 {(formData.options || []).filter(opt => opt.trim()).map((option, index) => (
-                  <SelectItem key={index} value={option}>
+                  <SelectItem key={index} value={index.toString()}>
                     <span dangerouslySetInnerHTML={{ __html: option }} />
                   </SelectItem>
                 ))}

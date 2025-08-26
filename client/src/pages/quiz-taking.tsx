@@ -561,18 +561,31 @@ export default function QuizTaking() {
         <CardContent>
           {currentQuestion.question.type === 'multiple_choice' && currentQuestion.question.options ? (
             <RadioGroup
-              value={answers[currentQuestion.question.id] || ""}
-              onValueChange={(value) => handleAnswerChange(currentQuestion.question.id, value)}
+              value={(() => {
+                // Find the index of the selected answer to set the radio value
+                const selectedAnswer = answers[currentQuestion.question.id];
+                const selectedIndex = (currentQuestion.question.options as string[]).findIndex(opt => opt === selectedAnswer);
+                return selectedIndex >= 0 ? selectedIndex.toString() : "";
+              })()}
+              onValueChange={(value) => {
+                // Find the option text by index and set that as the answer
+                const optionIndex = parseInt(value);
+                const optionText = (currentQuestion.question.options as string[])[optionIndex];
+                handleAnswerChange(currentQuestion.question.id, optionText);
+              }}
               data-testid="radio-group-options"
             >
-              {(currentQuestion.question.options as string[]).map((option, index) => (
-                <div key={index} className="flex items-center space-x-2">
-                  <RadioGroupItem value={option} id={`option-${index}`} />
-                  <Label htmlFor={`option-${index}`} className="flex-1 cursor-pointer">
-                    <span dangerouslySetInnerHTML={{ __html: option }} />
-                  </Label>
-                </div>
-              ))}
+              {(currentQuestion.question.options as string[]).map((option, index) => {
+                const isSelected = answers[currentQuestion.question.id] === option;
+                return (
+                  <div key={index} className="flex items-center space-x-2">
+                    <RadioGroupItem value={index.toString()} id={`option-${index}`} />
+                    <Label htmlFor={`option-${index}`} className="flex-1 cursor-pointer">
+                      <span dangerouslySetInnerHTML={{ __html: option }} />
+                    </Label>
+                  </div>
+                );
+              })}
             </RadioGroup>
           ) : (
             <Textarea
