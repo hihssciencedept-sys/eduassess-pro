@@ -17,11 +17,11 @@ interface QuizConfig {
   subjectId: string;
   chapterId: string;
   selectedObjectives: string[];
-  questionCount: number;
-  timeLimit: number;
-  easyPercentage: number;
-  mediumPercentage: number;
-  hardPercentage: number;
+  questionCount: number | string;
+  timeLimit: number | string;
+  easyPercentage: number | string;
+  mediumPercentage: number | string;
+  hardPercentage: number | string;
 }
 
 export default function QuizGenerator() {
@@ -357,7 +357,22 @@ export default function QuizGenerator() {
                     min="1"
                     max="50"
                     value={config.questionCount}
-                    onChange={(e) => updateConfig('questionCount', parseInt(e.target.value) || 1)}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (value === '') {
+                        updateConfig('questionCount', '');
+                      } else {
+                        const num = parseInt(value);
+                        if (!isNaN(num) && num >= 1) {
+                          updateConfig('questionCount', num);
+                        }
+                      }
+                    }}
+                    onBlur={(e) => {
+                      if (e.target.value === '' || parseInt(e.target.value) < 1) {
+                        updateConfig('questionCount', 1);
+                      }
+                    }}
                     data-testid="input-question-count"
                   />
                 </div>
@@ -371,7 +386,22 @@ export default function QuizGenerator() {
                     min="5"
                     max="180"
                     value={config.timeLimit}
-                    onChange={(e) => updateConfig('timeLimit', parseInt(e.target.value) || 5)}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (value === '') {
+                        updateConfig('timeLimit', '');
+                      } else {
+                        const num = parseInt(value);
+                        if (!isNaN(num) && num >= 5) {
+                          updateConfig('timeLimit', num);
+                        }
+                      }
+                    }}
+                    onBlur={(e) => {
+                      if (e.target.value === '' || parseInt(e.target.value) < 5) {
+                        updateConfig('timeLimit', 5);
+                      }
+                    }}
                     data-testid="input-time-limit"
                   />
                 </div>
@@ -390,7 +420,22 @@ export default function QuizGenerator() {
                         min="0"
                         max="100"
                         value={config.easyPercentage}
-                        onChange={(e) => handlePercentageChange('easyPercentage', parseInt(e.target.value) || 0)}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          if (value === '') {
+                            updateConfig('easyPercentage', '');
+                          } else {
+                            const num = parseInt(value);
+                            if (!isNaN(num) && num >= 0 && num <= 100) {
+                              updateConfig('easyPercentage', num);
+                            }
+                          }
+                        }}
+                        onBlur={(e) => {
+                          if (e.target.value === '' || parseInt(e.target.value) < 0) {
+                            updateConfig('easyPercentage', 0);
+                          }
+                        }}
                         className="w-16 text-center"
                         data-testid="input-easy-percentage"
                       />
@@ -405,7 +450,22 @@ export default function QuizGenerator() {
                         min="0"
                         max="100"
                         value={config.mediumPercentage}
-                        onChange={(e) => handlePercentageChange('mediumPercentage', parseInt(e.target.value) || 0)}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          if (value === '') {
+                            updateConfig('mediumPercentage', '');
+                          } else {
+                            const num = parseInt(value);
+                            if (!isNaN(num) && num >= 0 && num <= 100) {
+                              updateConfig('mediumPercentage', num);
+                            }
+                          }
+                        }}
+                        onBlur={(e) => {
+                          if (e.target.value === '' || parseInt(e.target.value) < 0) {
+                            updateConfig('mediumPercentage', 0);
+                          }
+                        }}
                         className="w-16 text-center"
                         data-testid="input-medium-percentage"
                       />
@@ -420,7 +480,22 @@ export default function QuizGenerator() {
                         min="0"
                         max="100"
                         value={config.hardPercentage}
-                        onChange={(e) => handlePercentageChange('hardPercentage', parseInt(e.target.value) || 0)}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          if (value === '') {
+                            updateConfig('hardPercentage', '');
+                          } else {
+                            const num = parseInt(value);
+                            if (!isNaN(num) && num >= 0 && num <= 100) {
+                              updateConfig('hardPercentage', num);
+                            }
+                          }
+                        }}
+                        onBlur={(e) => {
+                          if (e.target.value === '' || parseInt(e.target.value) < 0) {
+                            updateConfig('hardPercentage', 0);
+                          }
+                        }}
                         className="w-16 text-center"
                         data-testid="input-hard-percentage"
                       />
