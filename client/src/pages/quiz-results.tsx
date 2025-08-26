@@ -210,20 +210,20 @@ export default function QuizResults() {
 
       {/* Results Tabs */}
       <Tabs defaultValue="attempts" className="space-y-6">
-        <div className="flex space-x-1 bg-gray-100 p-1 rounded-lg mb-6">
+        <TabsList className="grid w-full grid-cols-2 h-10 p-1 bg-gray-100 rounded-lg">
           <TabsTrigger 
             value="attempts" 
-            className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-md shadow-sm hover:bg-gray-50 data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-600"
+            className="text-sm font-medium rounded-md px-3 py-1.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm text-gray-600 hover:text-gray-900"
           >
             Student Attempts
           </TabsTrigger>
           <TabsTrigger 
             value="analytics"
-            className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-md shadow-sm hover:bg-gray-50 data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-600"
+            className="text-sm font-medium rounded-md px-3 py-1.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm text-gray-600 hover:text-gray-900"
           >
             Analytics
           </TabsTrigger>
-        </div>
+        </TabsList>
 
         <TabsContent value="attempts" className="space-y-6">
           {/* Search */}
