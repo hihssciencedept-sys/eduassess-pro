@@ -42,7 +42,7 @@ export default function QuizTaking() {
   const [quizStarted, setQuizStarted] = useState(false);
   const [quizCompleted, setQuizCompleted] = useState(false);
 
-  const { data: quiz, isLoading: quizLoading } = useQuery({
+  const { data: quiz, isLoading: quizLoading } = useQuery<Quiz & { questions: Array<{ question: Question; points: number }> }>({
     queryKey: ["/api/quizzes", quizId, "questions"],
     enabled: !!quizId && emailValidated
   });
@@ -121,6 +121,14 @@ export default function QuizTaking() {
       toast({
         title: "Quiz Completed",
         description: "Your answers have been submitted successfully.",
+      });
+    },
+    onError: (error: any) => {
+      console.error("Quiz submission error:", error);
+      toast({
+        title: "Submission Failed",
+        description: "Failed to submit quiz. Please try again.",
+        variant: "destructive",
       });
     }
   });
@@ -209,7 +217,17 @@ export default function QuizTaking() {
   };
 
   const handleSubmitQuiz = () => {
-    if (!attemptId || !quiz) return;
+    console.log("handleSubmitQuiz called", { attemptId, quiz: !!quiz, answers });
+    
+    if (!attemptId || !quiz) {
+      console.log("Missing attemptId or quiz", { attemptId, quiz: !!quiz });
+      toast({
+        title: "Submission Error",
+        description: "Missing quiz or attempt data. Please refresh and try again.",
+        variant: "destructive",
+      });
+      return;
+    }
 
     // Save current answer before submitting
     saveCurrentAnswer();
@@ -232,6 +250,7 @@ export default function QuizTaking() {
       timeSpent: quiz.timeLimit ? (quiz.timeLimit * 60) - timeRemaining : 0
     };
 
+    console.log("Submitting quiz with data:", { attemptId, updateData });
     completeQuizMutation.mutate({ attemptId, updateData });
   };
 
