@@ -760,12 +760,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
             questionFiles.forEach((file, index) => {
               try {
                 const content = file.getData().toString('utf-8');
-                // Debug: Show the actual XML content for the first few files
-                if (index < 3) {
-                  console.log(`\n=== Content of ${file.entryName} ===`);
-                  console.log(content);
-                  console.log(`=== End of ${file.entryName} ===\n`);
-                }
                 const fileQuestions = parseQTIXML(content);
                 parsedQuestions = parsedQuestions.concat(fileQuestions);
                 console.log(`Parsed ${fileQuestions.length} questions from ${file.entryName}`);
@@ -1010,39 +1004,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const questions = [];
     
     try {
-      // Extract question items from QTI XML
-      const itemMatches = xmlContent.match(/<item[^>]*>[\s\S]*?<\/item>/gi);
+      // Extract question items from QTI XML - handle both <item> and <assessmentItem> formats
+      let itemMatches = xmlContent.match(/<item[^>]*>[\s\S]*?<\/item>/gi);
+      
+      // If no <item> found, try <assessmentItem> (QTI 2.1 format)
+      if (!itemMatches) {
+        itemMatches = xmlContent.match(/<assessmentItem[^>]*>[\s\S]*?<\/assessmentItem>/gi);
+      }
       
       if (!itemMatches) return questions;
       
       itemMatches.forEach((itemXml, index) => {
         try {
-          // Extract question title/identifier
-          const titleMatch = itemXml.match(/<item[^>]*title\s*=\s*["']([^"']*)/i);
-          const identMatch = itemXml.match(/<item[^>]*ident\s*=\s*["']([^"']*)/i);
+          // Extract question title/identifier - handle both <item> and <assessmentItem>
+          let titleMatch = itemXml.match(/<(?:item|assessmentItem)[^>]*title\s*=\s*["']([^"']*)/i);
+          let identMatch = itemXml.match(/<(?:item|assessmentItem)[^>]*(?:ident|identifier)\s*=\s*["']([^"']*)/i);
           
-          // Extract question text from CDATA sections in mattext
-          const mattextMatches = itemXml.match(/<mattext[^>]*>[\s\S]*?<\/mattext>/gi);
           let questionText = '';
           let imageUrl = null;
+          let options = [];
+          let optionIds = [];
+          let correctAnswer = '';
           
-          if (mattextMatches && mattextMatches.length > 0) {
-            // Process the first mattext which typically contains the question
-            let mattextContent = mattextMatches[0];
+          // Check if this is QTI 2.1 format (assessmentItem)
+          if (itemXml.includes('<assessmentItem')) {
+            // QTI 2.1 format parsing
             
-            // Extract CDATA content
-            const cdataMatch = mattextContent.match(/<!\[CDATA\[([\s\S]*?)\]\]>/);
-            if (cdataMatch) {
-              let htmlContent = cdataMatch[1];
+            // Extract question text from prompt
+            const promptMatch = itemXml.match(/<prompt>([\s\S]*?)<\/prompt>/i);
+            if (promptMatch) {
+              let promptContent = promptMatch[1];
               
               // Extract image src before removing HTML tags
-              const imgMatch = htmlContent.match(/<img[^>]+src\s*=\s*["']?([^"'\s>]+)/i);
+              const imgMatch = promptContent.match(/<img[^>]+src\s*=\s*["']([^"'\s>]+)/i);
               if (imgMatch) {
-                imageUrl = imgMatch[1];
+                imageUrl = imgMatch[1].replace('../', ''); // Remove ../ prefix
               }
               
               // Clean up HTML and extract text content
-              questionText = htmlContent
+              questionText = promptContent
                 .replace(/<img[^>]*>/gi, '') // Remove img tags
                 .replace(/<\/?(div|p|span|blockquote)[^>]*>/gi, ' ') // Replace block elements with spaces
                 .replace(/<br\s*\/?>/gi, ' ') // Replace br with spaces
@@ -1054,41 +1054,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 .replace(/&#10;/g, ' ')
                 .replace(/\s+/g, ' ') // Normalize whitespace
                 .trim();
-            } else {
-              // Fallback: extract text without CDATA
-              questionText = mattextContent
-                .replace(/<mattext[^>]*>/gi, '')
-                .replace(/<\/mattext>/gi, '')
-                .replace(/<[^>]*>/g, '')
-                .replace(/&lt;/g, '<')
-                .replace(/&gt;/g, '>')
-                .replace(/&amp;/g, '&')
-                .replace(/&quot;/g, '"')
-                .replace(/\s+/g, ' ')
-                .trim();
             }
-          }
-          
-          // Extract multiple choice options
-          const responseMatches = itemXml.match(/<response_label[^>]*>[\s\S]*?<\/response_label>/gi);
-          const options = [];
-          const optionIds = [];
-          
-          if (responseMatches) {
-            responseMatches.forEach(responseXml => {
-              const optionIdentMatch = responseXml.match(/ident\s*=\s*["']([^"']*)/i);
-              const optionMattextMatch = responseXml.match(/<mattext[^>]*>([\s\S]*?)<\/mattext>/i);
-              
-              if (optionMattextMatch) {
-                let optionContent = optionMattextMatch[1];
+            
+            // Extract options from simpleChoice elements
+            const choiceMatches = itemXml.match(/<simpleChoice[^>]*>[\s\S]*?<\/simpleChoice>/gi);
+            if (choiceMatches) {
+              choiceMatches.forEach(choiceXml => {
+                const choiceIdentMatch = choiceXml.match(/identifier\s*=\s*["']([^"']*)/i);
                 
-                // Handle CDATA in options
-                const optionCdataMatch = optionContent.match(/<!\[CDATA\[([\s\S]*?)\]\]>/);
-                if (optionCdataMatch) {
-                  optionContent = optionCdataMatch[1];
-                }
-                
-                const optionText = optionContent
+                // Extract option text
+                let optionText = choiceXml
+                  .replace(/<simpleChoice[^>]*>/gi, '')
+                  .replace(/<\/simpleChoice>/gi, '')
+                  .replace(/<\/?(div|p|span)[^>]*>/gi, ' ')
                   .replace(/<[^>]*>/g, '')
                   .replace(/&lt;/g, '<')
                   .replace(/&gt;/g, '>')
@@ -1097,26 +1075,118 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   .replace(/\s+/g, ' ')
                   .trim();
                 
-                if (optionText) {
+                if (optionText && choiceIdentMatch) {
                   options.push(optionText);
-                  if (optionIdentMatch) {
-                    optionIds.push(optionIdentMatch[1]);
-                  }
+                  optionIds.push(choiceIdentMatch[1]);
                 }
-              }
-            });
-          }
-          
-          // Find correct answer
-          let correctAnswer = '';
-          const responseProcMatch = itemXml.match(/<resprocessing>[\s\S]*?<\/resprocessing>/i);
-          if (responseProcMatch) {
-            const correctResponseMatch = responseProcMatch[0].match(/<varequal[^>]*>(.*?)<\/varequal>/i);
+              });
+            }
+            
+            // Find correct answer from correctResponse
+            const correctResponseMatch = itemXml.match(/<correctResponse>\s*<value>([^<]*)<\/value>\s*<\/correctResponse>/i);
             if (correctResponseMatch) {
               const correctId = correctResponseMatch[1].trim();
               const correctIndex = optionIds.indexOf(correctId);
               if (correctIndex >= 0 && correctIndex < options.length) {
                 correctAnswer = options[correctIndex];
+              }
+            }
+            
+          } else {
+            // Original QTI 1.x format parsing (mattext, response_label, etc.)
+            
+            // Extract question text from CDATA sections in mattext
+            const mattextMatches = itemXml.match(/<mattext[^>]*>[\s\S]*?<\/mattext>/gi);
+            
+            if (mattextMatches && mattextMatches.length > 0) {
+              // Process the first mattext which typically contains the question
+              let mattextContent = mattextMatches[0];
+              
+              // Extract CDATA content
+              const cdataMatch = mattextContent.match(/<!\[CDATA\[([\s\S]*?)\]\]>/);
+              if (cdataMatch) {
+                let htmlContent = cdataMatch[1];
+                
+                // Extract image src before removing HTML tags
+                const imgMatch = htmlContent.match(/<img[^>]+src\s*=\s*["']?([^"'\s>]+)/i);
+                if (imgMatch) {
+                  imageUrl = imgMatch[1];
+                }
+                
+                // Clean up HTML and extract text content
+                questionText = htmlContent
+                  .replace(/<img[^>]*>/gi, '') // Remove img tags
+                  .replace(/<\/?(div|p|span|blockquote)[^>]*>/gi, ' ') // Replace block elements with spaces
+                  .replace(/<br\s*\/?>/gi, ' ') // Replace br with spaces
+                  .replace(/<[^>]*>/g, '') // Remove all remaining HTML tags
+                  .replace(/&lt;/g, '<')
+                  .replace(/&gt;/g, '>')
+                  .replace(/&amp;/g, '&')
+                  .replace(/&quot;/g, '"')
+                  .replace(/&#10;/g, ' ')
+                  .replace(/\s+/g, ' ') // Normalize whitespace
+                  .trim();
+              } else {
+                // Fallback: extract text without CDATA
+                questionText = mattextContent
+                  .replace(/<mattext[^>]*>/gi, '')
+                  .replace(/<\/mattext>/gi, '')
+                  .replace(/<[^>]*>/g, '')
+                  .replace(/&lt;/g, '<')
+                  .replace(/&gt;/g, '>')
+                  .replace(/&amp;/g, '&')
+                  .replace(/&quot;/g, '"')
+                  .replace(/\s+/g, ' ')
+                  .trim();
+              }
+            }
+            
+            // Extract multiple choice options
+            const responseMatches = itemXml.match(/<response_label[^>]*>[\s\S]*?<\/response_label>/gi);
+            
+            if (responseMatches) {
+              responseMatches.forEach(responseXml => {
+                const optionIdentMatch = responseXml.match(/ident\s*=\s*["']([^"']*)/i);
+                const optionMattextMatch = responseXml.match(/<mattext[^>]*>([\s\S]*?)<\/mattext>/i);
+                
+                if (optionMattextMatch) {
+                  let optionContent = optionMattextMatch[1];
+                  
+                  // Handle CDATA in options
+                  const optionCdataMatch = optionContent.match(/<!\[CDATA\[([\s\S]*?)\]\]>/);
+                  if (optionCdataMatch) {
+                    optionContent = optionCdataMatch[1];
+                  }
+                  
+                  const optionText = optionContent
+                    .replace(/<[^>]*>/g, '')
+                    .replace(/&lt;/g, '<')
+                    .replace(/&gt;/g, '>')
+                    .replace(/&amp;/g, '&')
+                    .replace(/&quot;/g, '"')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                  
+                  if (optionText) {
+                    options.push(optionText);
+                    if (optionIdentMatch) {
+                      optionIds.push(optionIdentMatch[1]);
+                    }
+                  }
+                }
+              });
+            }
+            
+            // Find correct answer
+            const responseProcMatch = itemXml.match(/<resprocessing>[\s\S]*?<\/resprocessing>/i);
+            if (responseProcMatch) {
+              const correctResponseMatch = responseProcMatch[0].match(/<varequal[^>]*>(.*?)<\/varequal>/i);
+              if (correctResponseMatch) {
+                const correctId = correctResponseMatch[1].trim();
+                const correctIndex = optionIds.indexOf(correctId);
+                if (correctIndex >= 0 && correctIndex < options.length) {
+                  correctAnswer = options[correctIndex];
+                }
               }
             }
           }
