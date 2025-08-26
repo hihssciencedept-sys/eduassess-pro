@@ -74,7 +74,7 @@ export default function QuestionBank() {
     mutationFn: async (question: Question) => {
       const questionData = {
         ...question,
-        title: `${question.title} (Copy)`,
+        // title: `${question.questionStem.substring(0, 50)} (Copy)`,
         createdBy: "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a", // Default teacher ID
       };
       delete (questionData as any).id;
@@ -313,14 +313,14 @@ export default function QuestionBank() {
                           {/* Preserve basic formatting in preview */}
                           <span 
                             dangerouslySetInnerHTML={{ 
-                              __html: ((question as any).questionStem || question.content || '')
+                              __html: (question.questionStem || '')
                                 .replace(/<\/?(div|p|span|blockquote)[^>]*>/gi, ' ') // Remove block elements but keep content
                                 .replace(/<br\s*\/?>/gi, ' ') // Replace br with spaces
                                 .replace(/<(?!\/?(?:sup|sub|strong|b|i|em)\b)[^>]*>/gi, '') // Keep only formatting tags
                                 .substring(0, 100)
                             }}
                           />
-                          {((question as any).questionStem || question.content || '').length > 100 && '...'}
+                          {(question.questionStem || '').length > 100 && '...'}
                         </div>
                         <div className="text-xs text-muted mt-1">
                           {question.type.replace('_', ' ')} • {question.points} point{question.points !== 1 ? 's' : ''}
