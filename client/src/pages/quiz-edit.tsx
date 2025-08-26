@@ -77,9 +77,9 @@ export default function QuizEdit() {
   });
 
   const [questionEdits, setQuestionEdits] = useState<Record<string, {
-    questionText: string;
+    questionStem: string;
     options: string[];
-    correctAnswer: number;
+    correctAnswer: string;
     explanation: string;
   }>>({});
 
@@ -97,9 +97,9 @@ export default function QuizEdit() {
       const edits: Record<string, any> = {};
       quiz.questions.forEach(q => {
         edits[q.questionId] = {
-          questionText: q.question.questionText,
+          questionStem: q.question.questionStem,
           options: q.question.options,
-          correctAnswer: q.question.correctAnswer,
+          correctAnswer: q.question.correctAnswer?.toString() || "0",
           explanation: q.question.explanation || ""
         };
       });
@@ -181,13 +181,26 @@ export default function QuizEdit() {
     const edits = questionEdits[questionId];
     if (!edits) return;
 
+    // Get original question data to preserve required fields
+    const originalQuestion = quiz?.questions.find(q => q.questionId === questionId)?.question;
+    if (!originalQuestion) return;
+
     updateQuestionMutation.mutate({
       questionId,
       data: {
-        questionText: edits.questionText,
+        title: originalQuestion.title,
+        questionStem: edits.questionStem,
+        type: originalQuestion.type,
         options: edits.options,
         correctAnswer: edits.correctAnswer,
-        explanation: edits.explanation
+        explanation: edits.explanation,
+        difficulty: originalQuestion.difficulty,
+        bloomLevel: originalQuestion.bloomLevel,
+        subjectId: originalQuestion.subjectId,
+        chapterId: originalQuestion.chapterId,
+        learningObjectiveId: originalQuestion.learningObjectiveId,
+        concepts: originalQuestion.concepts,
+        createdBy: originalQuestion.createdBy
       }
     });
   };
@@ -468,13 +481,13 @@ export default function QuizEdit() {
                   <Label>Question Text</Label>
                   {isEditing && !hasAttempts ? (
                     <Textarea
-                      value={questionData.questionText || ""}
-                      onChange={(e) => updateQuestionEdit(q.questionId, 'questionText', e.target.value)}
+                      value={questionData.questionStem || ""}
+                      onChange={(e) => updateQuestionEdit(q.questionId, 'questionStem', e.target.value)}
                       data-testid={`textarea-question-text-${index}`}
                     />
                   ) : (
                     <div className="p-3 bg-gray-50 rounded border min-h-[60px]">
-                      {questionData.questionText || q.question.questionText}
+                      {questionData.questionStem || q.question.questionStem}
                       {hasAttempts && isEditing && (
                         <p className="text-xs text-gray-500 mt-2">
                           <Lock className="w-3 h-3 inline mr-1" />
@@ -491,11 +504,11 @@ export default function QuizEdit() {
                   <div className="space-y-2">
                     {(questionData.options || q.question.options).map((option: string, optionIndex: number) => (
                       <div key={optionIndex} className="flex items-center space-x-3">
-                        <RadioGroup value={questionData.correctAnswer?.toString() || q.question.correctAnswer.toString()}>
+                        <RadioGroup value={questionData.correctAnswer || q.question.correctAnswer?.toString() || "0"}>
                           <div className="flex items-center space-x-2">
                             <RadioGroupItem 
                               value={optionIndex.toString()}
-                              onClick={() => isEditing && updateQuestionEdit(q.questionId, 'correctAnswer', optionIndex)}
+                              onClick={() => isEditing && updateQuestionEdit(q.questionId, 'correctAnswer', optionIndex.toString())}
                               disabled={!isEditing}
                             />
                             <span className="text-sm font-medium">
@@ -515,7 +528,7 @@ export default function QuizEdit() {
                           <span className="flex-1 p-2 bg-gray-50 rounded">{option}</span>
                         )}
                         
-                        {optionIndex === (questionData.correctAnswer ?? q.question.correctAnswer) && (
+                        {optionIndex.toString() === (questionData.correctAnswer || q.question.correctAnswer?.toString() || "0") && (
                           <CheckCircle className="w-4 h-4 text-green-600" />
                         )}
                       </div>
