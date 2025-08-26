@@ -255,7 +255,7 @@ export default function QuizTaking() {
     const totalScore = correctAnswers;
 
     const updateData = {
-      completedAt: new Date().toISOString(),
+      completedAt: new Date(),
       totalScore,
       percentage,
       status: "completed",
