@@ -299,6 +299,19 @@ export class DatabaseStorage implements IStorage {
     await db.delete(questions).where(eq(questions.id, id));
   }
 
+  async deleteQuestionsAfterDate(afterDate: string): Promise<Question[]> {
+    // First, get the questions that will be deleted
+    const questionsToDelete = await db
+      .select()
+      .from(questions)
+      .where(sql`${questions.createdAt} >= ${afterDate}`);
+    
+    // Then delete them
+    await db.delete(questions).where(sql`${questions.createdAt} >= ${afterDate}`);
+    
+    return questionsToDelete;
+  }
+
   async updateQuestionStats(id: string, usageIncrement: number, newScore?: number): Promise<void> {
     const updates: any = {
       usageCount: sql`${questions.usageCount} + ${usageIncrement}`,

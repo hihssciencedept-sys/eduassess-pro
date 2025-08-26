@@ -121,6 +121,38 @@ export default function Dashboard() {
     queryClient.refetchQueries();
   };
 
+  // Proper bulk delete using API (not direct SQL)
+  const bulkDeleteMutation = useMutation({
+    mutationFn: async (afterDate: string) => {
+      const response = await apiRequest("DELETE", "/api/questions", { afterDate });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Questions Deleted",
+        description: `Successfully deleted ${data.deletedCount} questions.`,
+      });
+      // Proper cache invalidation after API operation
+      queryClient.invalidateQueries({ 
+        predicate: (query) => query.queryKey[0]?.toString().startsWith('/api/questions')
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Delete Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Clean up imported questions using proper API
+  const handleCleanupImported = () => {
+    const today = new Date().toISOString().split('T')[0];
+    bulkDeleteMutation.mutate(`${today} 14:00:00`); // Delete questions imported today after 2 PM
+  };
+
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragOver(false);

@@ -672,6 +672,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Bulk delete questions - for cleanup operations
+  app.delete("/api/questions", async (req, res) => {
+    try {
+      const { ids, afterDate } = req.body;
+      
+      if (ids && Array.isArray(ids)) {
+        // Delete specific IDs
+        for (const id of ids) {
+          await storage.deleteQuestion(id);
+        }
+        res.json({ message: `Deleted ${ids.length} questions`, deletedCount: ids.length });
+      } else if (afterDate) {
+        // Delete all questions created after a specific date
+        const deletedQuestions = await storage.deleteQuestionsAfterDate(afterDate);
+        res.json({ message: `Deleted ${deletedQuestions.length} questions`, deletedCount: deletedQuestions.length });
+      } else {
+        res.status(400).json({ message: "Must provide either 'ids' array or 'afterDate'" });
+      }
+    } catch (error) {
+      console.error("Bulk delete error:", error);
+      res.status(500).json({ message: "Failed to delete questions" });
+    }
+  });
+
   // Quiz import route
   app.post("/api/questions/import", upload.single("file"), async (req, res) => {
     try {
