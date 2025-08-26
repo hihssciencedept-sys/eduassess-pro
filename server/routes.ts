@@ -843,6 +843,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Cleanup duplicate attempts for a quiz
+  app.post("/api/quizzes/:quizId/cleanup", async (req, res) => {
+    try {
+      await storage.cleanupDuplicateAttempts(req.params.quizId);
+      res.json({ message: "Duplicate attempts cleaned up successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to cleanup attempts" });
+    }
+  });
+
   // Get all attempts for a specific quiz
   app.get("/api/quizzes/:quizId/attempts", async (req, res) => {
     try {

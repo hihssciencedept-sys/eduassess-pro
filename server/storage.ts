@@ -71,6 +71,7 @@ export interface IStorage {
   getQuizQuestions(quizId: string): Promise<(QuizQuestion & { question: Question })[]>;
 
   // Student quiz attempt operations
+  cleanupDuplicateAttempts(quizId: string): Promise<void>;
   getQuizAttempts(quizId: string): Promise<(StudentQuizAttempt & { student: { name: string; email: string } })[]>;
   getStudentAttempts(studentId: string, quizId?: string): Promise<StudentQuizAttempt[]>;
   getAttempt(id: string): Promise<StudentQuizAttempt | undefined>;
@@ -506,6 +507,42 @@ export class DatabaseStorage implements IStorage {
     }));
   }
 
+  async cleanupDuplicateAttempts(quizId: string): Promise<void> {
+    // Get all attempts for this quiz grouped by student
+    const allAttempts = await db
+      .select()
+      .from(studentQuizAttempts)
+      .where(eq(studentQuizAttempts.quizId, quizId))
+      .orderBy(desc(studentQuizAttempts.startedAt));
+
+    // Group by student ID and find duplicates
+    const studentGroups = new Map<string, typeof allAttempts>();
+    allAttempts.forEach(attempt => {
+      const studentId = attempt.studentId;
+      if (!studentGroups.has(studentId)) {
+        studentGroups.set(studentId, []);
+      }
+      studentGroups.get(studentId)!.push(attempt);
+    });
+
+    // For each student with multiple attempts, keep only the latest one
+    for (const [studentId, attempts] of studentGroups) {
+      if (attempts.length > 1) {
+        // Sort by startedAt date (latest first)
+        attempts.sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime());
+        
+        // Keep the first (latest) attempt, delete the rest
+        const attemptsToDelete = attempts.slice(1);
+        for (const attemptToDelete of attemptsToDelete) {
+          // First delete related answers
+          await db.delete(studentAnswers).where(eq(studentAnswers.attemptId, attemptToDelete.id));
+          // Then delete the attempt
+          await db.delete(studentQuizAttempts).where(eq(studentQuizAttempts.id, attemptToDelete.id));
+        }
+      }
+    }
+  }
+
   async getQuizAttempts(quizId: string): Promise<(StudentQuizAttempt & { student: { name: string; email: string } })[]> {
     const result = await db
       .select({
@@ -520,23 +557,10 @@ export class DatabaseStorage implements IStorage {
       .where(eq(studentQuizAttempts.quizId, quizId))
       .orderBy(desc(studentQuizAttempts.startedAt));
 
-    // Group by student and only return the latest attempt per student
-    const latestAttempts = new Map();
-    result.forEach(row => {
-      const studentId = row.attempt.studentId;
-      const existing = latestAttempts.get(studentId);
-      
-      if (!existing || new Date(row.attempt.startedAt) > new Date(existing.startedAt)) {
-        latestAttempts.set(studentId, {
-          ...row.attempt,
-          student: row.student
-        });
-      }
-    });
-
-    return Array.from(latestAttempts.values()).sort((a, b) => 
-      new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
-    );
+    return result.map(row => ({
+      ...row.attempt,
+      student: row.student
+    }));
   }
 
   async getStudentAttempts(studentId: string, quizId?: string): Promise<StudentQuizAttempt[]> {
