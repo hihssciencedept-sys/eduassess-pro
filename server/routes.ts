@@ -698,29 +698,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
           let questionsFile = null;
           const imageFiles = new Map<string, string>(); // filename -> base64 data
           
+          // Log all files in ZIP for debugging
+          console.log(`Processing ZIP file with ${zipEntries.length} entries:`);
+          zipEntries.forEach(entry => {
+            console.log(`- ${entry.entryName} (${entry.header.size} bytes)`);
+          });
+          
           zipEntries.forEach(entry => {
             const entryName = entry.entryName.toLowerCase();
-            if (entryName.endsWith('.csv') || entryName.endsWith('.json')) {
+            const fileName = entry.entryName.split('/').pop() || entry.entryName; // Handle nested folders
+            const fileNameLower = fileName.toLowerCase();
+            
+            // Look for questions files (be more flexible with naming)
+            if (fileNameLower.endsWith('.csv') || fileNameLower.endsWith('.json') || 
+                fileNameLower.includes('question') || fileNameLower.includes('quiz') ||
+                entryName.endsWith('.csv') || entryName.endsWith('.json')) {
               questionsFile = entry;
-            } else if (entryName.match(/\.(jpg|jpeg|png|gif|bmp|svg)$/)) {
+              console.log(`Found potential questions file: ${entry.entryName}`);
+            } else if (fileNameLower.match(/\.(jpg|jpeg|png|gif|bmp|svg)$/)) {
               // Store image as base64 for potential future use
               const imageData = entry.getData().toString('base64');
-              imageFiles.set(entry.entryName, `data:image/${entryName.split('.').pop()};base64,${imageData}`);
+              imageFiles.set(entry.entryName, `data:image/${fileNameLower.split('.').pop()};base64,${imageData}`);
+              console.log(`Found image file: ${entry.entryName}`);
             }
           });
           
           if (!questionsFile) {
-            return res.status(400).json({ message: "No questions file (CSV or JSON) found in ZIP archive" });
+            const fileList = zipEntries.map(e => e.entryName).join(', ');
+            return res.status(400).json({ 
+              message: `No questions file found in ZIP. Files found: ${fileList}. Please ensure your GetMark export contains a CSV or JSON file with questions.` 
+            });
           }
           
           // Parse the questions file
+          console.log(`Parsing questions file: ${questionsFile.entryName}`);
           const questionsContent = questionsFile.getData().toString('utf-8');
+          console.log(`Questions file content preview: ${questionsContent.substring(0, 200)}...`);
+          
           if (questionsFile.entryName.toLowerCase().endsWith('.json')) {
             const jsonData = JSON.parse(questionsContent);
             parsedQuestions = parseGetMarkJSON(jsonData);
           } else {
             parsedQuestions = parseGetMarkCSV(questionsContent);
           }
+          
+          console.log(`Parsed ${parsedQuestions.length} questions from ZIP file`);
           
           // Update image URLs to reference local files if they exist in the ZIP
           parsedQuestions.forEach(question => {
