@@ -665,11 +665,13 @@ export default function SubjectManagement() {
                 </div>
                 <div>
                   <Label htmlFor="objective-name">Learning Objective</Label>
-                  <RichTextEditor
-                    content={newItem.name || ""}
-                    onChange={(content) => setNewItem({ ...newItem, name: content })}
-                    placeholder="e.g., Solve linear equations with x² + 2x = 0 or calculate H₂O molecular weight"
-                  />
+                  <div className="min-h-[140px]">
+                    <RichTextEditor
+                      content={newItem.name || ""}
+                      onChange={(content) => setNewItem({ ...newItem, name: content })}
+                      placeholder="e.g., Solve linear equations with x² + 2x = 0 or calculate H₂O molecular weight"
+                    />
+                  </div>
                   <p className="text-xs text-gray-500 mt-1">
                     Use the toolbar for formatting like superscript (x²) and subscript (H₂O)
                   </p>
