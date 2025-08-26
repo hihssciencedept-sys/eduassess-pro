@@ -710,9 +710,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const fileNameLower = fileName.toLowerCase();
             
             // Look for questions files (be more flexible with naming)
-            if (fileNameLower.endsWith('.csv') || fileNameLower.endsWith('.json') || 
+            if (fileNameLower.endsWith('.csv') || fileNameLower.endsWith('.json') || fileNameLower.endsWith('.xml') ||
                 fileNameLower.includes('question') || fileNameLower.includes('quiz') ||
-                entryName.endsWith('.csv') || entryName.endsWith('.json')) {
+                entryName.endsWith('.csv') || entryName.endsWith('.json') || entryName.endsWith('.xml')) {
               questionsFile = entry;
               console.log(`Found potential questions file: ${entry.entryName}`);
             } else if (fileNameLower.match(/\.(jpg|jpeg|png|gif|bmp|svg)$/)) {
@@ -738,6 +738,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (questionsFile.entryName.toLowerCase().endsWith('.json')) {
             const jsonData = JSON.parse(questionsContent);
             parsedQuestions = parseGetMarkJSON(jsonData);
+          } else if (questionsFile.entryName.toLowerCase().endsWith('.xml')) {
+            parsedQuestions = parseQTIXML(questionsContent);
           } else {
             parsedQuestions = parseGetMarkCSV(questionsContent);
           }
@@ -766,8 +768,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } else if (fileName.endsWith('.csv')) {
         // Handle CSV format (GetMark CSV export or custom format)
         parsedQuestions = parseGetMarkCSV(fileContent);
+      } else if (fileName.endsWith('.xml')) {
+        // Handle XML/QTI format (GetMark XML export)
+        parsedQuestions = parseQTIXML(fileContent);
       } else {
-        return res.status(400).json({ message: "Unsupported file format. Please upload ZIP, CSV or JSON files." });
+        return res.status(400).json({ message: "Unsupported file format. Please upload ZIP, CSV, JSON or XML files." });
       }
 
       // Process each parsed question
@@ -967,6 +972,110 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (item.solution) return item.solution;
     
     return '';
+  }
+
+  // Helper function to parse QTI XML format
+  function parseQTIXML(xmlContent: string): any[] {
+    const questions = [];
+    
+    try {
+      // Basic XML parsing - extract question items
+      const itemMatches = xmlContent.match(/<item[^>]*>[\s\S]*?<\/item>/gi);
+      
+      if (!itemMatches) return questions;
+      
+      itemMatches.forEach((itemXml, index) => {
+        try {
+          // Extract question title/identifier
+          const titleMatch = itemXml.match(/<title[^>]*>(.*?)<\/title>/i);
+          const identMatch = itemXml.match(/ident\s*=\s*["']([^"']*)/i);
+          
+          // Extract question text (look for material/mattext content)
+          const questionMatches = itemXml.match(/<mattext[^>]*>([\s\S]*?)<\/mattext>/gi);
+          let questionText = '';
+          
+          if (questionMatches && questionMatches.length > 0) {
+            // First mattext is usually the question
+            questionText = questionMatches[0]
+              .replace(/<mattext[^>]*>/gi, '')
+              .replace(/<\/mattext>/gi, '')
+              .replace(/<[^>]*>/g, '') // Remove HTML tags
+              .replace(/&lt;/g, '<')
+              .replace(/&gt;/g, '>')
+              .replace(/&amp;/g, '&')
+              .replace(/&quot;/g, '"')
+              .trim();
+          }
+          
+          // Extract options for multiple choice
+          const responseMatches = itemXml.match(/<response_label[^>]*>[\s\S]*?<\/response_label>/gi);
+          const options = [];
+          let correctAnswer = '';
+          
+          if (responseMatches) {
+            responseMatches.forEach(responseXml => {
+              const optionMatch = responseXml.match(/<mattext[^>]*>([\s\S]*?)<\/mattext>/i);
+              const identMatch = responseXml.match(/ident\s*=\s*["']([^"']*)/i);
+              
+              if (optionMatch) {
+                const optionText = optionMatch[1]
+                  .replace(/<[^>]*>/g, '')
+                  .replace(/&lt;/g, '<')
+                  .replace(/&gt;/g, '>')
+                  .replace(/&amp;/g, '&')
+                  .replace(/&quot;/g, '"')
+                  .trim();
+                options.push(optionText);
+                
+                // Check if this is the correct answer
+                const isCorrect = itemXml.includes(`correct="${identMatch?.[1]}"`);
+                if (isCorrect && !correctAnswer) {
+                  correctAnswer = optionText;
+                }
+              }
+            });
+          }
+          
+          // Extract image references
+          let imageUrl = null;
+          const imageMatch = itemXml.match(/<matimage[^>]*uri\s*=\s*["']([^"']*)/i);
+          if (imageMatch) {
+            imageUrl = imageMatch[1];
+          }
+          
+          // Determine question type
+          let questionType = 'multiple_choice';
+          if (options.length === 0) {
+            questionType = 'short_answer';
+          } else if (options.length === 2 && 
+                     (options.some(opt => opt.toLowerCase().includes('true')) || 
+                      options.some(opt => opt.toLowerCase().includes('false')))) {
+            questionType = 'true_false';
+          }
+          
+          if (questionText) {
+            const question = {
+              title: titleMatch?.[1] || identMatch?.[1] || `Question ${index + 1}`,
+              content: questionText,
+              type: questionType,
+              options: options.length > 0 ? options : null,
+              correctAnswer: correctAnswer,
+              imageUrl: imageUrl,
+              explanation: null
+            };
+            
+            questions.push(question);
+          }
+        } catch (error) {
+          console.error(`Error parsing question ${index + 1}:`, error);
+        }
+      });
+      
+    } catch (error) {
+      console.error('Error parsing QTI XML:', error);
+    }
+    
+    return questions;
   }
 
   // Quiz routes
