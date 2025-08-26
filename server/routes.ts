@@ -344,11 +344,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "No file uploaded" });
       }
 
+      console.log(`Received file: ${req.file.originalname}, size: ${req.file.size} bytes`);
+      
       const csvContent = req.file.buffer.toString();
       const lines = csvContent.split('\n').filter(line => line.trim());
       
+      console.log(`CSV content preview: "${csvContent.substring(0, 200)}..."`);
+      console.log(`Found ${lines.length} lines in CSV`);
+      
       if (lines.length < 2) {
-        return res.status(400).json({ message: "CSV file must have at least a header and one data row" });
+        return res.status(400).json({ 
+          message: "CSV file must have at least a header and one data row", 
+          details: `Found ${lines.length} lines. Expected format: subjectName,chapterName,learningObjective,bloomLevel`,
+          preview: lines.slice(0, 3)
+        });
       }
 
       const errors = [];
