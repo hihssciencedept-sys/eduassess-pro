@@ -113,10 +113,22 @@ export default function QuizTaking() {
 
   const completeQuizMutation = useMutation({
     mutationFn: async ({ attemptId, updateData }: { attemptId: string, updateData: any }) => {
+      console.log("Making PUT request to:", `/api/attempts/${attemptId}`);
+      console.log("With data:", updateData);
+      
       const response = await apiRequest("PUT", `/api/attempts/${attemptId}`, updateData);
+      console.log("Response status:", response.status);
+      
+      if (!response.ok) {
+        const errorData = await response.text();
+        console.error("Response error:", errorData);
+        throw new Error(`HTTP ${response.status}: ${errorData}`);
+      }
+      
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log("Quiz submission successful:", data);
       setQuizCompleted(true);
       toast({
         title: "Quiz Completed",
@@ -127,7 +139,7 @@ export default function QuizTaking() {
       console.error("Quiz submission error:", error);
       toast({
         title: "Submission Failed",
-        description: "Failed to submit quiz. Please try again.",
+        description: `Failed to submit quiz: ${error.message || error}`,
         variant: "destructive",
       });
     }
@@ -494,9 +506,11 @@ export default function QuizTaking() {
               <CardTitle className="text-lg text-gray-900 mb-2" data-testid="text-question-title">
                 Question {currentQuestionIndex + 1}
               </CardTitle>
-              <p className="text-gray-700" data-testid="text-question-content">
-                {currentQuestion.question.questionStem}
-              </p>
+              <div 
+                className="text-gray-700" 
+                data-testid="text-question-content"
+                dangerouslySetInnerHTML={{ __html: currentQuestion.question.questionStem }}
+              />
             </div>
             <div className="ml-4">
               <Badge variant="secondary" data-testid="text-question-points">

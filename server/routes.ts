@@ -866,10 +866,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/attempts/:id", async (req, res) => {
     try {
+      console.log("PUT /api/attempts/:id called with:", {
+        id: req.params.id,
+        body: req.body
+      });
+      
       const attempt = await storage.updateAttempt(req.params.id, req.body);
+      console.log("Attempt updated successfully:", attempt);
       res.json(attempt);
     } catch (error) {
-      res.status(400).json({ message: "Failed to update attempt" });
+      console.error("Error updating attempt:", error);
+      res.status(400).json({ 
+        message: "Failed to update attempt", 
+        error: error instanceof Error ? error.message : String(error) 
+      });
     }
   });
 

@@ -528,7 +528,21 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateAttempt(id: string, attempt: Partial<StudentQuizAttempt>): Promise<StudentQuizAttempt> {
+    console.log("Updating attempt:", id, "with data:", attempt);
+    
+    // First check if the attempt exists
+    const existing = await this.getAttempt(id);
+    if (!existing) {
+      throw new Error(`Attempt with id ${id} not found`);
+    }
+    
     const [updated] = await db.update(studentQuizAttempts).set(attempt).where(eq(studentQuizAttempts.id, id)).returning();
+    
+    if (!updated) {
+      throw new Error(`Failed to update attempt ${id}`);
+    }
+    
+    console.log("Attempt updated successfully:", updated);
     return updated;
   }
 
