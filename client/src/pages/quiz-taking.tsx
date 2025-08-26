@@ -131,12 +131,22 @@ export default function QuizTaking() {
       console.log("Quiz submission successful:", data);
       setQuizCompleted(true);
       
-      // Invalidate quiz-related queries to update submission counts
-      queryClient.invalidateQueries({ queryKey: ["/api/quizzes"] });
-      if (quiz?.id) {
-        queryClient.invalidateQueries({ queryKey: ["/api/quizzes", quiz.id, "students"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/quizzes", quiz.id] });
-      }
+      // Add a small delay to ensure database transaction is committed
+      setTimeout(() => {
+        // Invalidate all quiz-related queries to update submission counts
+        queryClient.invalidateQueries({ queryKey: ["/api/quizzes"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/attempts"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/students"] });
+        
+        if (quiz?.id) {
+          queryClient.invalidateQueries({ queryKey: ["/api/quizzes", quiz.id, "students"] });
+          queryClient.invalidateQueries({ queryKey: ["/api/quizzes", quiz.id] });
+          queryClient.invalidateQueries({ queryKey: ["/api/quizzes", quiz.id, "attempts"] });
+        }
+        
+        // Force a manual refetch of quiz data
+        queryClient.refetchQueries({ queryKey: ["/api/quizzes"] });
+      }, 1000); // 1 second delay
       
       toast({
         title: "Quiz Completed",

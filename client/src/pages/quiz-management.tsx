@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Play, Users, BarChart3, Search, Share2, Settings,
-  Calendar, Clock, Target, TrendingUp, GraduationCap, CheckCircle, UserPlus, Trash2
+  Calendar, Clock, Target, TrendingUp, GraduationCap, CheckCircle, UserPlus, Trash2, RefreshCw
 } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -36,8 +36,9 @@ export default function QuizManagement() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedQuizForDeletion, setSelectedQuizForDeletion] = useState<QuizWithStats | null>(null);
 
-  const { data: quizzes = [], isLoading } = useQuery<QuizWithStats[]>({
+  const { data: quizzes = [], isLoading, refetch } = useQuery<QuizWithStats[]>({
     queryKey: ["/api/quizzes"],
+    refetchInterval: 30000, // Auto-refresh every 30 seconds
   });
 
   const { data: classes = [] } = useQuery<Class[]>({
@@ -171,6 +172,15 @@ export default function QuizManagement() {
         </div>
         
         <div className="mt-4 sm:mt-0 flex space-x-3">
+          <Button
+            variant="outline"
+            onClick={() => refetch()}
+            disabled={isLoading}
+            data-testid="button-refresh-quizzes"
+          >
+            <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
           <Link href="/quiz-generator">
             <Button className="bg-primary text-white hover:bg-primary/90" data-testid="button-create-quiz">
               Create New Quiz
