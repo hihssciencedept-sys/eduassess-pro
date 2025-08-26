@@ -59,6 +59,7 @@ export default function QuestionBank() {
         description: "The question has been successfully removed.",
       });
       queryClient.invalidateQueries({ queryKey: [`/api/questions?${queryString.toString()}`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
     },
     onError: () => {
       toast({
@@ -92,6 +93,7 @@ export default function QuestionBank() {
         description: "A copy of the question has been created.",
       });
       queryClient.invalidateQueries({ queryKey: [`/api/questions?${queryString.toString()}`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
     },
     onError: () => {
       toast({
