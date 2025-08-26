@@ -61,16 +61,22 @@ export default function Dashboard() {
         body: formData,
       });
       if (!response.ok) {
-        throw new Error("Failed to import questions");
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to import questions");
       }
       return response.json();
     },
     onSuccess: (data) => {
       toast({
-        title: "Import Successful",
-        description: `Successfully imported ${data.questions?.length || 0} questions`,
+        title: "Import Successful", 
+        description: `Successfully imported ${data.questions?.length || 0} questions${data.errors?.length ? ` with ${data.errors.length} warnings` : ''}. You can now edit them in Question Bank to add subject, chapter, and learning objectives.`,
       });
       queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
+      
+      // Show detailed errors if any
+      if (data.errors?.length > 0) {
+        console.log("Import warnings:", data.errors);
+      }
     },
     onError: (error: Error) => {
       toast({
@@ -82,9 +88,20 @@ export default function Dashboard() {
   });
 
   const handleFileUpload = (file: File) => {
+    // Validate file type
+    const fileName = file.name.toLowerCase();
+    if (!fileName.endsWith('.csv') && !fileName.endsWith('.json')) {
+      toast({
+        title: "Unsupported File Format",
+        description: "Please upload a CSV or JSON file exported from GetMark tool.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     const formData = new FormData();
     formData.append("file", file);
-    formData.append("subjectId", "dd7871cc-0926-4fef-8d33-430b81c797f5"); // Default to Mathematics
+    formData.append("subjectId", "a381679a-299b-423d-b3d5-c282798dc9c7"); // Mathematics ID from seeded data
     formData.append("createdBy", "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a"); // Default teacher ID
     importQuestionsMutation.mutate(formData);
   };
@@ -246,7 +263,7 @@ export default function Dashboard() {
           {/* Quiz Import Section */}
           <Card>
             <CardContent className="p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Quick Import</h3>
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">GetMark Quiz Import</h3>
               <div 
                 className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors cursor-pointer ${
                   isDragOver 
@@ -262,16 +279,16 @@ export default function Dashboard() {
                 <Upload className={`mx-auto h-12 w-12 mb-3 ${isDragOver ? "text-primary" : "text-gray-400"}`} />
                 <p className="text-gray-600 mb-2">
                   {importQuestionsMutation.isPending 
-                    ? "Importing questions..." 
-                    : "Drop your quiz file here or click to browse"
+                    ? "Importing questions from GetMark..." 
+                    : "Drop your GetMark export file here or click to browse"
                   }
                 </p>
-                <p className="text-sm text-muted">Supports .csv files with question data</p>
+                <p className="text-sm text-muted">Supports .csv and .json files from GetMark tool. Questions will include images and can be edited later to add metadata.</p>
               </div>
               <Input
                 ref={fileInputRef}
                 type="file"
-                accept=".csv,.txt"
+                accept=".csv,.json,.txt"
                 onChange={handleFileInputChange}
                 className="hidden"
               />

@@ -678,47 +678,228 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "No file uploaded" });
       }
 
-      const { subjectId, chapterId, createdBy } = req.body;
+      const { subjectId, createdBy } = req.body;
       const fileContent = req.file.buffer.toString('utf-8');
-      
-      // Simple CSV parsing for demonstration
-      // In a real implementation, you'd handle different file formats
-      const lines = fileContent.split('\n').filter(line => line.trim());
       const questions = [];
+      const errors = [];
 
-      for (let i = 1; i < lines.length; i++) { // Skip header
-        const [title, content, type, options, correctAnswer, difficulty, bloomLevel] = lines[i].split(',');
-        
-        if (title && content) {
+      // Detect file format based on content and file extension
+      const fileName = req.file.originalname.toLowerCase();
+      let parsedQuestions = [];
+
+      if (fileName.endsWith('.json')) {
+        // Handle JSON format (GetMark JSON export)
+        try {
+          const jsonData = JSON.parse(fileContent);
+          parsedQuestions = parseGetMarkJSON(jsonData);
+        } catch (error) {
+          return res.status(400).json({ message: "Invalid JSON format" });
+        }
+      } else if (fileName.endsWith('.csv')) {
+        // Handle CSV format (GetMark CSV export or custom format)
+        parsedQuestions = parseGetMarkCSV(fileContent);
+      } else {
+        return res.status(400).json({ message: "Unsupported file format. Please upload CSV or JSON files." });
+      }
+
+      // Process each parsed question
+      for (let i = 0; i < parsedQuestions.length; i++) {
+        try {
+          const parsedQ = parsedQuestions[i];
+          
+          if (!parsedQ.content || !parsedQ.title) {
+            errors.push(`Question ${i + 1}: Missing title or content`);
+            continue;
+          }
+
           const questionData = {
-            title: title.trim(),
-            content: content.trim(),
-            type: type?.trim() || 'multiple_choice',
-            options: options ? JSON.parse(options.trim()) : null,
-            correctAnswer: correctAnswer?.trim(),
-            difficulty: difficulty?.trim() || 'medium',
-            bloomLevel: bloomLevel?.trim() || 'understand',
-            subjectId,
-            chapterId: chapterId || null,
-            learningObjectiveId: null,
+            questionStem: parsedQ.content, // Map content to questionStem (required field)
+            type: parsedQ.type || 'multiple_choice',
+            options: parsedQ.options || null,
+            correctAnswer: parsedQ.correctAnswer || '',
+            difficulty: 'medium', // Default - can be edited later
+            bloomLevel: 'understand', // Default - can be edited later
+            subjectId: subjectId,
+            chapterId: null, // Will be added manually later
+            learningObjectiveId: null, // Will be added manually later
             concepts: [],
-            createdBy
+            createdBy: createdBy,
+            imageUrl: parsedQ.imageUrl || null, // Support for question images
+            explanation: parsedQ.explanation || null
           };
 
           const question = await storage.createQuestion(questionData);
           questions.push(question);
+        } catch (error) {
+          errors.push(`Question ${i + 1}: ${error.message}`);
         }
       }
 
       res.status(201).json({ 
-        message: `Successfully imported ${questions.length} questions`,
-        questions 
+        message: `Successfully imported ${questions.length} questions${errors.length > 0 ? ` with ${errors.length} errors` : ''}`,
+        questions,
+        errors: errors.length > 0 ? errors : undefined
       });
     } catch (error) {
       console.error('Import error:', error);
-      res.status(500).json({ message: "Failed to import questions" });
+      res.status(500).json({ message: "Failed to import questions", error: error.message });
     }
   });
+
+  // Helper function to parse GetMark JSON format
+  function parseGetMarkJSON(jsonData: any): any[] {
+    const questions = [];
+    
+    // Handle array of questions or nested structure
+    const questionArray = Array.isArray(jsonData) ? jsonData : (jsonData.questions || [jsonData]);
+    
+    questionArray.forEach(item => {
+      if (!item) return;
+      
+      const question = {
+        title: item.title || item.question || item.text || `Question ${questions.length + 1}`,
+        content: item.content || item.question || item.text || '',
+        type: mapQuestionType(item.type),
+        options: parseQuestionOptions(item),
+        correctAnswer: parseCorrectAnswer(item),
+        imageUrl: item.image || item.imageUrl || item.diagram,
+        explanation: item.explanation || item.feedback
+      };
+      
+      questions.push(question);
+    });
+    
+    return questions;
+  }
+
+  // Helper function to parse GetMark CSV format
+  function parseGetMarkCSV(csvContent: string): any[] {
+    const questions = [];
+    const lines = csvContent.split('\n').filter(line => line.trim());
+    
+    if (lines.length < 2) return questions;
+    
+    // Parse header to understand column structure
+    const header = lines[0].toLowerCase();
+    const isGetMarkFormat = header.includes('question') || header.includes('title') || header.includes('content');
+    
+    for (let i = 1; i < lines.length; i++) {
+      try {
+        const values = parseCSVLine(lines[i]);
+        if (values.length === 0) continue;
+        
+        let question;
+        
+        if (isGetMarkFormat && values.length >= 3) {
+          // GetMark CSV format: Question, Type, Option A, Option B, Option C, Option D, Correct, Image, Explanation
+          question = {
+            title: values[0] ? values[0].substring(0, 100) : `Question ${i}`,
+            content: values[0] || '',
+            type: mapQuestionType(values[1]),
+            options: values.length >= 6 ? [
+              values[2], values[3], values[4], values[5]
+            ].filter(opt => opt && opt.trim()) : null,
+            correctAnswer: values[6] || '',
+            imageUrl: values[7] || null,
+            explanation: values[8] || null
+          };
+        } else {
+          // Fallback to simple format
+          question = {
+            title: values[0] ? values[0].substring(0, 100) : `Question ${i}`,
+            content: values[0] || '',
+            type: 'multiple_choice',
+            options: values.length > 1 ? values.slice(1, 5).filter(opt => opt && opt.trim()) : null,
+            correctAnswer: values[values.length - 1] || ''
+          };
+        }
+        
+        questions.push(question);
+      } catch (error) {
+        console.error(`Error parsing line ${i}:`, error);
+        continue;
+      }
+    }
+    
+    return questions;
+  }
+
+  // Helper function to parse CSV line handling quotes
+  function parseCSVLine(line: string): string[] {
+    const values = [];
+    let current = '';
+    let inQuotes = false;
+    
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i];
+      const nextChar = line[i + 1];
+      
+      if (char === '"') {
+        if (inQuotes && nextChar === '"') {
+          // Escaped quote
+          current += '"';
+          i++; // Skip next quote
+        } else {
+          // Toggle quote state
+          inQuotes = !inQuotes;
+        }
+      } else if (char === ',' && !inQuotes) {
+        values.push(current.trim());
+        current = '';
+      } else {
+        current += char;
+      }
+    }
+    
+    values.push(current.trim());
+    return values.map(v => v.replace(/^["']|["']$/g, ''));
+  }
+
+  // Helper function to map question types
+  function mapQuestionType(type: any): string {
+    if (!type) return 'multiple_choice';
+    
+    const typeStr = type.toLowerCase();
+    if (typeStr.includes('multiple') || typeStr.includes('choice')) return 'multiple_choice';
+    if (typeStr.includes('true') || typeStr.includes('false')) return 'true_false';
+    if (typeStr.includes('short') || typeStr.includes('fill')) return 'short_answer';
+    if (typeStr.includes('essay') || typeStr.includes('long')) return 'essay';
+    
+    return 'multiple_choice'; // Default
+  }
+
+  // Helper function to parse question options
+  function parseQuestionOptions(item: any): string[] | null {
+    // Handle different option formats
+    if (item.options && Array.isArray(item.options)) {
+      return item.options.filter(opt => opt && opt.trim());
+    }
+    
+    if (item.choices && Array.isArray(item.choices)) {
+      return item.choices.filter(opt => opt && opt.trim());
+    }
+    
+    // Handle option properties (A, B, C, D)
+    const options = [];
+    ['a', 'b', 'c', 'd', 'e'].forEach(letter => {
+      const option = item[letter] || item[letter.toUpperCase()] || item[`option${letter.toUpperCase()}`];
+      if (option && option.trim()) {
+        options.push(option.trim());
+      }
+    });
+    
+    return options.length > 0 ? options : null;
+  }
+
+  // Helper function to parse correct answer
+  function parseCorrectAnswer(item: any): string {
+    if (item.correct) return item.correct;
+    if (item.correctAnswer) return item.correctAnswer;
+    if (item.answer) return item.answer;
+    if (item.solution) return item.solution;
+    
+    return '';
+  }
 
   // Quiz routes
   app.get("/api/quizzes", async (req, res) => {
