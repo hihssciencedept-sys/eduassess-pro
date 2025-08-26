@@ -9,7 +9,7 @@ import {
   type ClassEnrollment, type InsertClassEnrollment
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, desc, asc, like, inArray, sql } from "drizzle-orm";
+import { eq, and, desc, asc, like, inArray, sql, getTableColumns } from "drizzle-orm";
 
 export interface IStorage {
   // User operations
@@ -322,7 +322,7 @@ export class DatabaseStorage implements IStorage {
       quizzesWithBasicInfo.map(async (quiz) => {
         // Get submission count (completed attempts)
         const submissionCountResult = await db
-          .select({ count: sql<number>`count(distinct ${studentQuizAttempts.studentId})` })
+          .select({ count: sql<number>`count(distinct student_quiz_attempts.student_id)` })
           .from(studentQuizAttempts)
           .where(and(
             eq(studentQuizAttempts.quizId, quiz.id),
