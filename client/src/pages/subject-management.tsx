@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { RichText } from "@/components/ui/rich-text";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Edit2, Trash2, Upload, Download, ChevronDown, ChevronRight } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
@@ -533,9 +535,11 @@ export default function SubjectManagement() {
                                     chapterObjectives.map((objective) => (
                                       <div key={objective.id} className="flex items-center justify-between p-2 border rounded ml-6 bg-green-50">
                                         <div className="flex items-center">
-                                          <span className="font-medium" data-testid={`text-objective-${objective.name.toLowerCase().replace(/\s+/g, '-')}`}>
-                                            {objective.name}
-                                          </span>
+                                          <RichText 
+                                            content={objective.name}
+                                            className="font-medium"
+                                            data-testid={`text-objective-${objective.name.toLowerCase().replace(/\s+/g, '-')}`}
+                                          />
                                           <span className="ml-2 text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
                                             {objective.bloomLevel}
                                           </span>
@@ -661,13 +665,14 @@ export default function SubjectManagement() {
                 </div>
                 <div>
                   <Label htmlFor="objective-name">Learning Objective</Label>
-                  <Input
-                    id="objective-name"
-                    value={newItem.name || ""}
-                    onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
-                    placeholder="e.g., Solve linear equations"
-                    data-testid="input-objective-name"
+                  <RichTextEditor
+                    content={newItem.name || ""}
+                    onChange={(content) => setNewItem({ ...newItem, name: content })}
+                    placeholder="e.g., Solve linear equations with x² + 2x = 0 or calculate H₂O molecular weight"
                   />
+                  <p className="text-xs text-gray-500 mt-1">
+                    Use the toolbar for formatting like superscript (x²) and subscript (H₂O)
+                  </p>
                 </div>
                 <div>
                   <Label htmlFor="objective-bloom">Bloom's Level</Label>
@@ -870,9 +875,11 @@ export default function SubjectManagement() {
                                     chapterObjectives.map((objective) => (
                                       <div key={objective.id} className="flex items-center justify-between p-2 border rounded ml-6 bg-green-50">
                                         <div className="flex items-center">
-                                          <span className="font-medium" data-testid={`text-objective-${objective.name.toLowerCase().replace(/\s+/g, '-')}`}>
-                                            {objective.name}
-                                          </span>
+                                          <RichText 
+                                            content={objective.name}
+                                            className="font-medium"
+                                            data-testid={`text-objective-${objective.name.toLowerCase().replace(/\s+/g, '-')}`}
+                                          />
                                           <span className="ml-2 text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
                                             {objective.bloomLevel}
                                           </span>
