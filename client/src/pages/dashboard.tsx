@@ -109,6 +109,12 @@ export default function Dashboard() {
     importQuestionsMutation.mutate(formData);
   };
 
+  // Force clear all caches - temporary fix for cache issues
+  const clearAllCaches = () => {
+    queryClient.clear();
+    window.location.reload();
+  };
+
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragOver(false);
