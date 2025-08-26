@@ -90,10 +90,10 @@ export default function Dashboard() {
   const handleFileUpload = (file: File) => {
     // Validate file type
     const fileName = file.name.toLowerCase();
-    if (!fileName.endsWith('.csv') && !fileName.endsWith('.json')) {
+    if (!fileName.endsWith('.csv') && !fileName.endsWith('.json') && !fileName.endsWith('.zip')) {
       toast({
         title: "Unsupported File Format",
-        description: "Please upload a CSV or JSON file exported from GetMark tool.",
+        description: "Please upload a ZIP, CSV or JSON file exported from GetMark tool.",
         variant: "destructive",
       });
       return;
@@ -283,12 +283,12 @@ export default function Dashboard() {
                     : "Drop your GetMark export file here or click to browse"
                   }
                 </p>
-                <p className="text-sm text-muted">Supports .csv and .json files from GetMark tool. Questions will include images and can be edited later to add metadata.</p>
+                <p className="text-sm text-muted">Supports .zip, .csv and .json files from GetMark tool. ZIP files can include question images. Questions can be edited later to add metadata.</p>
               </div>
               <Input
                 ref={fileInputRef}
                 type="file"
-                accept=".csv,.json,.txt"
+                accept=".zip,.csv,.json,.txt"
                 onChange={handleFileInputChange}
                 className="hidden"
               />

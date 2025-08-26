@@ -7,6 +7,7 @@ import {
   insertClassSchema
 } from "@shared/schema";
 import multer from "multer";
+import AdmZip from "adm-zip";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 
 // Configure multer for file uploads
@@ -687,7 +688,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const fileName = req.file.originalname.toLowerCase();
       let parsedQuestions = [];
 
-      if (fileName.endsWith('.json')) {
+      if (fileName.endsWith('.zip')) {
+        // Handle ZIP format (GetMark ZIP export with questions and images)
+        try {
+          const zip = new AdmZip(req.file.buffer);
+          const zipEntries = zip.getEntries();
+          
+          // Find the questions file (CSV or JSON) in the ZIP
+          let questionsFile = null;
+          const imageFiles = new Map<string, string>(); // filename -> base64 data
+          
+          zipEntries.forEach(entry => {
+            const entryName = entry.entryName.toLowerCase();
+            if (entryName.endsWith('.csv') || entryName.endsWith('.json')) {
+              questionsFile = entry;
+            } else if (entryName.match(/\.(jpg|jpeg|png|gif|bmp|svg)$/)) {
+              // Store image as base64 for potential future use
+              const imageData = entry.getData().toString('base64');
+              imageFiles.set(entry.entryName, `data:image/${entryName.split('.').pop()};base64,${imageData}`);
+            }
+          });
+          
+          if (!questionsFile) {
+            return res.status(400).json({ message: "No questions file (CSV or JSON) found in ZIP archive" });
+          }
+          
+          // Parse the questions file
+          const questionsContent = questionsFile.getData().toString('utf-8');
+          if (questionsFile.entryName.toLowerCase().endsWith('.json')) {
+            const jsonData = JSON.parse(questionsContent);
+            parsedQuestions = parseGetMarkJSON(jsonData);
+          } else {
+            parsedQuestions = parseGetMarkCSV(questionsContent);
+          }
+          
+          // Update image URLs to reference local files if they exist in the ZIP
+          parsedQuestions.forEach(question => {
+            if (question.imageUrl && imageFiles.has(question.imageUrl)) {
+              // For now, keep the original reference - could be enhanced to upload to object storage
+              console.log(`Found image in ZIP: ${question.imageUrl}`);
+            }
+          });
+          
+        } catch (error) {
+          return res.status(400).json({ message: "Invalid ZIP file or corrupted archive" });
+        }
+      } else if (fileName.endsWith('.json')) {
         // Handle JSON format (GetMark JSON export)
         try {
           const jsonData = JSON.parse(fileContent);
@@ -699,7 +745,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Handle CSV format (GetMark CSV export or custom format)
         parsedQuestions = parseGetMarkCSV(fileContent);
       } else {
-        return res.status(400).json({ message: "Unsupported file format. Please upload CSV or JSON files." });
+        return res.status(400).json({ message: "Unsupported file format. Please upload ZIP, CSV or JSON files." });
       }
 
       // Process each parsed question
