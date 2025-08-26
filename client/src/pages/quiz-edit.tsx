@@ -507,34 +507,41 @@ export default function QuizEdit() {
                   <Label>Answer Options</Label>
                   <div className="space-y-2">
                     {isEditing ? (
-                      <RadioGroup 
-                        value={questionData.correctAnswer || "0"}
-                        onValueChange={(value) => updateQuestionEdit(q.questionId, 'correctAnswer', value)}
-                      >
-                        {(questionData.options || q.question.options).map((option: string, optionIndex: number) => (
-                          <div key={optionIndex} className="flex items-center space-x-3">
-                            <div className="flex items-center space-x-2">
-                              <RadioGroupItem 
-                                value={optionIndex.toString()}
+                      <div className="space-y-2">
+                        {/* Debug info */}
+                        <div className="text-xs text-gray-500 bg-yellow-50 p-2 rounded">
+                          Debug: Current correct answer = "{questionData.correctAnswer || q.question.correctAnswer?.toString() || 'undefined'}"
+                        </div>
+                        
+                        <RadioGroup 
+                          value={questionData.correctAnswer || q.question.correctAnswer?.toString() || "0"}
+                          onValueChange={(value) => updateQuestionEdit(q.questionId, 'correctAnswer', value)}
+                        >
+                          {(questionData.options || q.question.options).map((option: string, optionIndex: number) => (
+                            <div key={optionIndex} className="flex items-center space-x-3">
+                              <div className="flex items-center space-x-2">
+                                <RadioGroupItem 
+                                  value={optionIndex.toString()}
+                                />
+                                <span className="text-sm font-medium">
+                                  {String.fromCharCode(65 + optionIndex)}. ({optionIndex})
+                                </span>
+                              </div>
+                              
+                              <Input
+                                value={option}
+                                onChange={(e) => updateQuestionOption(q.questionId, optionIndex, e.target.value)}
+                                className="flex-1"
+                                data-testid={`input-option-${index}-${optionIndex}`}
                               />
-                              <span className="text-sm font-medium">
-                                {String.fromCharCode(65 + optionIndex)}.
-                              </span>
+                              
+                              {optionIndex.toString() === (questionData.correctAnswer || q.question.correctAnswer?.toString() || "0") && (
+                                <CheckCircle className="w-4 h-4 text-green-600" />
+                              )}
                             </div>
-                            
-                            <Input
-                              value={option}
-                              onChange={(e) => updateQuestionOption(q.questionId, optionIndex, e.target.value)}
-                              className="flex-1"
-                              data-testid={`input-option-${index}-${optionIndex}`}
-                            />
-                            
-                            {optionIndex.toString() === questionData.correctAnswer && (
-                              <CheckCircle className="w-4 h-4 text-green-600" />
-                            )}
-                          </div>
-                        ))}
-                      </RadioGroup>
+                          ))}
+                        </RadioGroup>
+                      </div>
                     ) : (
                       <div className="space-y-2">
                         {(q.question.options).map((option: string, optionIndex: number) => (
