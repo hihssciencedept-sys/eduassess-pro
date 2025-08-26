@@ -357,7 +357,7 @@ export default function QuizGenerator() {
                     min="1"
                     max="50"
                     value={config.questionCount}
-                    onChange={(e) => updateConfig('questionCount', parseInt(e.target.value) || 10)}
+                    onChange={(e) => updateConfig('questionCount', parseInt(e.target.value) || 1)}
                     data-testid="input-question-count"
                   />
                 </div>
@@ -371,7 +371,7 @@ export default function QuizGenerator() {
                     min="5"
                     max="180"
                     value={config.timeLimit}
-                    onChange={(e) => updateConfig('timeLimit', parseInt(e.target.value) || 30)}
+                    onChange={(e) => updateConfig('timeLimit', parseInt(e.target.value) || 5)}
                     data-testid="input-time-limit"
                   />
                 </div>

@@ -20,24 +20,31 @@ import Header from "@/components/layout/header";
 function Router() {
   return (
     <div className="min-h-screen bg-background">
-      <Header />
-      <main>
-        <Switch>
-          <Route path="/" component={Dashboard} />
-          <Route path="/dashboard" component={Dashboard} />
-          <Route path="/question-bank" component={QuestionBank} />
-          <Route path="/quiz-generator" component={QuizGenerator} />
-          <Route path="/quiz-management" component={QuizManagement} />
-          <Route path="/quiz-view/:id" component={QuizView} />
-          <Route path="/quiz-results/:id" component={QuizResults} />
-          <Route path="/reports" component={StudentReports} />
-          <Route path="/quiz/:id" component={QuizTaking} />
-          <Route path="/parent-dashboard" component={ParentDashboard} />
-          <Route path="/subject-management" component={SubjectManagement} />
-          <Route path="/classes" component={ClassManagement} />
-          <Route component={NotFound} />
-        </Switch>
-      </main>
+      <Switch>
+        {/* Quiz taking route with no navigation - isolated for students */}
+        <Route path="/quiz/:id" component={QuizTaking} />
+        
+        {/* All other routes with full navigation header */}
+        <Route>
+          <Header />
+          <main>
+            <Switch>
+              <Route path="/" component={Dashboard} />
+              <Route path="/dashboard" component={Dashboard} />
+              <Route path="/question-bank" component={QuestionBank} />
+              <Route path="/quiz-generator" component={QuizGenerator} />
+              <Route path="/quiz-management" component={QuizManagement} />
+              <Route path="/quiz-view/:id" component={QuizView} />
+              <Route path="/quiz-results/:id" component={QuizResults} />
+              <Route path="/reports" component={StudentReports} />
+              <Route path="/parent-dashboard" component={ParentDashboard} />
+              <Route path="/subject-management" component={SubjectManagement} />
+              <Route path="/classes" component={ClassManagement} />
+              <Route component={NotFound} />
+            </Switch>
+          </main>
+        </Route>
+      </Switch>
     </div>
   );
 }

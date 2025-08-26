@@ -271,13 +271,9 @@ export default function QuizTaking() {
               {isValidatingEmail ? "Validating..." : "Access Quiz"}
             </Button>
             <div className="text-center">
-              <Button
-                variant="ghost"
-                onClick={() => setLocation("/dashboard")}
-                data-testid="button-back-dashboard"
-              >
-                Back to Dashboard
-              </Button>
+              <p className="text-sm text-gray-500">
+                Need help? Contact your teacher for assistance.
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -306,9 +302,9 @@ export default function QuizTaking() {
             <AlertTriangle className="h-12 w-12 text-red-500 mx-auto mb-4" />
             <h3 className="text-lg font-medium text-gray-900 mb-2">Quiz Not Found</h3>
             <p className="text-muted mb-4">The quiz you're looking for doesn't exist or has been removed.</p>
-            <Button onClick={() => setLocation("/dashboard")} data-testid="button-back-dashboard">
-              Back to Dashboard
-            </Button>
+            <p className="text-sm text-gray-500">
+              Please contact your teacher if you need assistance.
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -352,13 +348,13 @@ export default function QuizTaking() {
                 <div className="text-sm text-muted">Time Spent</div>
               </div>
             </div>
-            <div className="space-x-4">
-              <Button onClick={() => setLocation("/dashboard")} data-testid="button-back-dashboard-completed">
-                Back to Dashboard
-              </Button>
-              <Button variant="outline" data-testid="button-view-results">
-                View Detailed Results
-              </Button>
+            <div className="text-center">
+              <p className="text-lg text-gray-700 mb-4">
+                Thank you for completing the quiz!
+              </p>
+              <p className="text-sm text-gray-500">
+                Your results have been submitted to your teacher.
+              </p>
             </div>
           </CardContent>
         </Card>
