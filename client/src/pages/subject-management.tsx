@@ -95,9 +95,10 @@ export default function SubjectManagement() {
       await apiRequest("DELETE", `/api/subjects/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/subjects"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/chapters"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/objectives"] });
+      // Force immediate refetch to ensure UI updates
+      queryClient.refetchQueries({ queryKey: ["/api/subjects"] });
+      queryClient.refetchQueries({ queryKey: ["/api/chapters"] });
+      queryClient.refetchQueries({ queryKey: ["/api/objectives"] });
       toast({ title: "Success", description: "Subject deleted successfully" });
     }
   });
@@ -136,8 +137,9 @@ export default function SubjectManagement() {
       await apiRequest("DELETE", `/api/chapters/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/chapters"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/objectives"] });
+      // Force immediate refetch to ensure UI updates
+      queryClient.refetchQueries({ queryKey: ["/api/chapters"] });
+      queryClient.refetchQueries({ queryKey: ["/api/objectives"] });
       toast({ title: "Success", description: "Chapter deleted successfully" });
     }
   });
@@ -176,7 +178,8 @@ export default function SubjectManagement() {
       await apiRequest("DELETE", `/api/objectives/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/objectives"] });
+      // Force immediate refetch to ensure UI updates
+      queryClient.refetchQueries({ queryKey: ["/api/objectives"] });
       toast({ title: "Success", description: "Learning objective deleted successfully" });
     }
   });
