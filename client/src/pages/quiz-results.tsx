@@ -210,20 +210,20 @@ export default function QuizResults() {
 
       {/* Results Tabs */}
       <Tabs defaultValue="attempts" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2 bg-muted p-1 rounded-md">
+        <div className="flex space-x-1 bg-gray-100 p-1 rounded-lg mb-6">
           <TabsTrigger 
             value="attempts" 
-            className="data-[state=active]:bg-background data-[state=active]:text-foreground"
+            className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-md shadow-sm hover:bg-gray-50 data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-600"
           >
             Student Attempts
           </TabsTrigger>
           <TabsTrigger 
             value="analytics"
-            className="data-[state=active]:bg-background data-[state=active]:text-foreground"
+            className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-md shadow-sm hover:bg-gray-50 data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:border-blue-600"
           >
             Analytics
           </TabsTrigger>
-        </TabsList>
+        </div>
 
         <TabsContent value="attempts" className="space-y-6">
           {/* Search */}
