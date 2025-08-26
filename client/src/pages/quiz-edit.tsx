@@ -88,8 +88,8 @@ export default function QuizEdit() {
       setQuizData({
         title: quiz.title,
         description: quiz.description || "",
-        timeLimit: quiz.timeLimit,
-        passingScore: quiz.passingScore,
+        timeLimit: quiz.timeLimit || 30,
+        passingScore: quiz.passingScore || 60,
         instructions: quiz.instructions || ""
       });
 
@@ -188,7 +188,6 @@ export default function QuizEdit() {
     updateQuestionMutation.mutate({
       questionId,
       data: {
-        title: originalQuestion.title,
         questionStem: edits.questionStem,
         type: originalQuestion.type,
         options: edits.options,
@@ -367,8 +366,8 @@ export default function QuizEdit() {
               <Input
                 id="timeLimit"
                 type="number"
-                value={quizData.timeLimit}
-                onChange={(e) => setQuizData(prev => ({ ...prev, timeLimit: parseInt(e.target.value) || 30 }))}
+                value={quizData.timeLimit.toString()}
+                onChange={(e) => setQuizData(prev => ({ ...prev, timeLimit: e.target.value === '' ? 0 : parseInt(e.target.value) }))}
                 data-testid="input-time-limit"
               />
             </div>
@@ -378,8 +377,8 @@ export default function QuizEdit() {
               <Input
                 id="passingScore"
                 type="number"
-                value={quizData.passingScore}
-                onChange={(e) => setQuizData(prev => ({ ...prev, passingScore: parseInt(e.target.value) || 60 }))}
+                value={quizData.passingScore.toString()}
+                onChange={(e) => setQuizData(prev => ({ ...prev, passingScore: e.target.value === '' ? 0 : parseInt(e.target.value) }))}
                 data-testid="input-passing-score"
               />
             </div>
@@ -487,7 +486,11 @@ export default function QuizEdit() {
                     />
                   ) : (
                     <div className="p-3 bg-gray-50 rounded border min-h-[60px]">
-                      {questionData.questionStem || q.question.questionStem}
+                      <div 
+                        dangerouslySetInnerHTML={{ 
+                          __html: questionData.questionStem || q.question.questionStem 
+                        }}
+                      />
                       {hasAttempts && isEditing && (
                         <p className="text-xs text-gray-500 mt-2">
                           <Lock className="w-3 h-3 inline mr-1" />
@@ -502,37 +505,39 @@ export default function QuizEdit() {
                 <div>
                   <Label>Answer Options</Label>
                   <div className="space-y-2">
-                    {(questionData.options || q.question.options).map((option: string, optionIndex: number) => (
-                      <div key={optionIndex} className="flex items-center space-x-3">
-                        <RadioGroup value={questionData.correctAnswer || q.question.correctAnswer?.toString() || "0"}>
+                    <RadioGroup 
+                      value={questionData.correctAnswer || q.question.correctAnswer?.toString() || "0"}
+                      onValueChange={(value) => isEditing && updateQuestionEdit(q.questionId, 'correctAnswer', value)}
+                    >
+                      {(questionData.options || q.question.options).map((option: string, optionIndex: number) => (
+                        <div key={optionIndex} className="flex items-center space-x-3">
                           <div className="flex items-center space-x-2">
                             <RadioGroupItem 
                               value={optionIndex.toString()}
-                              onClick={() => isEditing && updateQuestionEdit(q.questionId, 'correctAnswer', optionIndex.toString())}
                               disabled={!isEditing}
                             />
                             <span className="text-sm font-medium">
                               {String.fromCharCode(65 + optionIndex)}.
                             </span>
                           </div>
-                        </RadioGroup>
-                        
-                        {isEditing ? (
-                          <Input
-                            value={option}
-                            onChange={(e) => updateQuestionOption(q.questionId, optionIndex, e.target.value)}
-                            className="flex-1"
-                            data-testid={`input-option-${index}-${optionIndex}`}
-                          />
-                        ) : (
-                          <span className="flex-1 p-2 bg-gray-50 rounded">{option}</span>
-                        )}
-                        
-                        {optionIndex.toString() === (questionData.correctAnswer || q.question.correctAnswer?.toString() || "0") && (
-                          <CheckCircle className="w-4 h-4 text-green-600" />
-                        )}
-                      </div>
-                    ))}
+                          
+                          {isEditing ? (
+                            <Input
+                              value={option}
+                              onChange={(e) => updateQuestionOption(q.questionId, optionIndex, e.target.value)}
+                              className="flex-1"
+                              data-testid={`input-option-${index}-${optionIndex}`}
+                            />
+                          ) : (
+                            <span className="flex-1 p-2 bg-gray-50 rounded">{option}</span>
+                          )}
+                          
+                          {optionIndex.toString() === (questionData.correctAnswer || q.question.correctAnswer?.toString() || "0") && (
+                            <CheckCircle className="w-4 h-4 text-green-600" />
+                          )}
+                        </div>
+                      ))}
+                    </RadioGroup>
                   </div>
                 </div>
 
