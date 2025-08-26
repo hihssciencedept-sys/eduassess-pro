@@ -760,6 +760,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
             questionFiles.forEach((file, index) => {
               try {
                 const content = file.getData().toString('utf-8');
+                // Debug: Show the actual XML content for the first few files
+                if (index < 3) {
+                  console.log(`\n=== Content of ${file.entryName} ===`);
+                  console.log(content);
+                  console.log(`=== End of ${file.entryName} ===\n`);
+                }
                 const fileQuestions = parseQTIXML(content);
                 parsedQuestions = parsedQuestions.concat(fileQuestions);
                 console.log(`Parsed ${fileQuestions.length} questions from ${file.entryName}`);
