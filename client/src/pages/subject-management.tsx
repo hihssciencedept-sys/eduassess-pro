@@ -364,10 +364,11 @@ export default function SubjectManagement() {
 
       {/* Create/Edit Form */}
       {editingType && (
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>
-              {isEditing ? `Edit ${editingType}` : `Add New ${editingType}`}
+        <Card className="mb-6 border-2 border-blue-200 bg-blue-50/20">
+          <CardHeader className="bg-blue-50">
+            <CardTitle className="flex items-center space-x-2">
+              <Plus className="w-5 h-5 text-blue-600" />
+              <span>{isEditing ? `Edit ${editingType}` : `Add New ${editingType.charAt(0).toUpperCase() + editingType.slice(1)}`}</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -387,18 +388,21 @@ export default function SubjectManagement() {
             {editingType === 'chapter' && (
               <>
                 <div>
-                  <Label htmlFor="chapter-subject">Subject</Label>
+                  <Label htmlFor="chapter-subject" className="flex items-center space-x-2">
+                    <span>Select Subject</span>
+                    <span className="text-xs text-gray-500">(Choose from {subjects.length} available subjects)</span>
+                  </Label>
                   <Select
                     value={newItem.subjectId || ""}
                     onValueChange={(value) => setNewItem({ ...newItem, subjectId: value })}
                   >
                     <SelectTrigger data-testid="select-chapter-subject">
-                      <SelectValue placeholder="Select subject" />
+                      <SelectValue placeholder="Select subject for this chapter" />
                     </SelectTrigger>
                     <SelectContent>
                       {subjects.map((subject) => (
                         <SelectItem key={subject.id} value={subject.id}>
-                          {subject.name}
+                          📚 {subject.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -527,7 +531,14 @@ export default function SubjectManagement() {
       {/* Hierarchical Subject View */}
       <Card>
         <CardHeader>
-          <CardTitle>Curriculum Hierarchy</CardTitle>
+          <CardTitle className="flex items-center justify-between">
+            <span>Curriculum Hierarchy</span>
+            {editingType && (
+              <span className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded">
+                Creating {editingType} above ↑
+              </span>
+            )}
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-2">
