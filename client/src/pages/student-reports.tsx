@@ -25,36 +25,21 @@ export default function StudentReports() {
   const [selectedStudentId, setSelectedStudentId] = useState<string>("");
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>("math-subject-id");
 
-  // Mock students data - in real app this would come from API
-  const students: StudentData[] = [
-    {
-      id: "student-1",
-      name: "Alex Johnson",
-      email: "alex.johnson@school.edu",
-      overallScore: 74,
-      improvement: 12,
-      completedQuizzes: 8,
-      totalTimeSpent: 150 // minutes
-    },
-    {
-      id: "student-2", 
-      name: "Sarah Chen",
-      email: "sarah.chen@school.edu",
-      overallScore: 86,
-      improvement: 5,
-      completedQuizzes: 10,
-      totalTimeSpent: 180
-    },
-    {
-      id: "student-3",
-      name: "Mike Rodriguez",
-      email: "mike.rodriguez@school.edu", 
-      overallScore: 68,
-      improvement: -3,
-      completedQuizzes: 6,
-      totalTimeSpent: 120
-    }
-  ];
+  // Get real students from the database
+  const { data: allStudents = [] } = useQuery({
+    queryKey: ["/api/students"],
+  });
+
+  // Convert to expected format
+  const students: StudentData[] = allStudents.map((student: any) => ({
+    id: student.id,
+    name: student.name,
+    email: student.email,
+    overallScore: 0, // Will be calculated from real data
+    improvement: 0, // Will be calculated from real data  
+    completedQuizzes: 0, // Will be calculated from real data
+    totalTimeSpent: 0 // Will be calculated from real data
+  }));
 
   const { data: subjects = [] } = useQuery({
     queryKey: ["/api/subjects"],
@@ -65,12 +50,32 @@ export default function StudentReports() {
     enabled: !!selectedStudentId
   });
 
-  const { data: learningGaps = [] } = useQuery({
-    queryKey: ["/api/students", selectedStudentId, "learning-gaps"],
-    enabled: !!selectedStudentId && !!selectedSubjectId
+  // Get real student performance data
+  const { data: studentAttempts = [] } = useQuery({
+    queryKey: ["/api/students", selectedStudentId, "attempts"],
+    enabled: !!selectedStudentId
   });
 
   const selectedStudent = students.find(s => s.id === selectedStudentId);
+  
+  // Calculate real statistics from quiz attempts
+  if (selectedStudent && studentAttempts.length > 0) {
+    const completedAttempts = studentAttempts.filter((attempt: any) => attempt.status === 'completed');
+    selectedStudent.completedQuizzes = completedAttempts.length;
+    selectedStudent.overallScore = completedAttempts.length > 0 
+      ? Math.round(completedAttempts.reduce((sum: number, attempt: any) => sum + attempt.percentage, 0) / completedAttempts.length)
+      : 0;
+    selectedStudent.totalTimeSpent = completedAttempts.reduce((sum: number, attempt: any) => sum + (attempt.timeSpent || 0), 0);
+    
+    // Calculate improvement trend
+    if (completedAttempts.length >= 2) {
+      const recent = completedAttempts.slice(-3);
+      const older = completedAttempts.slice(0, -3);
+      const recentAvg = recent.reduce((sum: number, attempt: any) => sum + attempt.percentage, 0) / recent.length;
+      const olderAvg = older.length > 0 ? older.reduce((sum: number, attempt: any) => sum + attempt.percentage, 0) / older.length : recentAvg;
+      selectedStudent.improvement = Math.round(recentAvg - olderAvg);
+    }
+  }
 
   const mockLearningGaps = [
     {

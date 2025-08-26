@@ -26,14 +26,81 @@ interface LearningGapsProps {
   className?: string;
 }
 
+// Helper functions for generating recommendations
+const generateRecommendations = (gap: any, masteryPercentage: number): string[] => {
+  const recommendations = [];
+  
+  if (masteryPercentage < 40) {
+    recommendations.push("Start with fundamental concepts and build up gradually");
+    recommendations.push("Work through guided examples step-by-step");
+    recommendations.push("Practice basic problems before attempting complex ones");
+  } else if (masteryPercentage < 60) {
+    recommendations.push("Focus on common mistake patterns to avoid errors");
+    recommendations.push("Practice with similar problems to reinforce understanding");
+    recommendations.push("Review explanations for incorrect answers");
+  } else if (masteryPercentage < 80) {
+    recommendations.push("Practice with more challenging variations");
+    recommendations.push("Focus on speed and accuracy improvement");
+    recommendations.push("Apply concepts to real-world scenarios");
+  } else {
+    recommendations.push("Excellent mastery! Help peers with this concept");
+    recommendations.push("Explore advanced applications of this concept");
+    recommendations.push("Consider additional enrichment materials");
+  }
+  
+  return recommendations;
+};
+
+const generateConcepts = (objectiveName: string): string[] => {
+  // Extract key concepts from the objective name
+  const name = objectiveName.toLowerCase();
+  const concepts = [];
+  
+  if (name.includes("quadratic")) concepts.push("quadratic-equations", "algebraic-manipulation");
+  if (name.includes("factor")) concepts.push("factoring", "polynomials");
+  if (name.includes("graph")) concepts.push("graphing", "coordinate-system");
+  if (name.includes("equation")) concepts.push("equation-solving", "algebraic-operations");
+  if (name.includes("function")) concepts.push("functions", "domain-range");
+  
+  return concepts.length > 0 ? concepts : ["general-mathematics"];
+};
+
 export default function LearningGaps({ studentId, subjectId, className = "" }: LearningGapsProps) {
-  const { data: learningGaps = [], isLoading } = useQuery({
+  const { data: rawLearningGaps = [], isLoading } = useQuery({
     queryKey: ["/api/students", studentId, "learning-gaps"],
+    queryFn: () => fetch(`/api/students/${studentId}/learning-gaps?subjectId=${subjectId}`).then(res => res.json()),
     enabled: !!studentId && !!subjectId
   });
 
-  // Mock learning gaps data with more detailed analysis
-  const mockGaps: LearningGap[] = [
+  // Convert backend data to component format and add recommendations
+  const learningGaps: LearningGap[] = rawLearningGaps.map((gap: any) => {
+    const masteryPercentage = gap.questionsAttempted > 0 ? (gap.questionsCorrect / gap.questionsAttempted) * 100 : 0;
+    
+    let severity: 'critical' | 'moderate' | 'minor' | 'mastered';
+    if (masteryPercentage >= 80) severity = 'mastered';
+    else if (masteryPercentage >= 60) severity = 'minor';
+    else if (masteryPercentage >= 40) severity = 'moderate'; 
+    else severity = 'critical';
+
+    // Generate personalized recommendations based on performance
+    const recommendations = generateRecommendations(gap, masteryPercentage);
+    const concepts = generateConcepts(gap.objectiveName);
+
+    return {
+      id: gap.learningObjectiveId,
+      objectiveName: gap.objectiveName,
+      masteryLevel: Math.round(masteryPercentage),
+      questionsAttempted: gap.questionsAttempted || 0,
+      questionsCorrect: gap.questionsCorrect || 0,
+      averageScore: gap.averageScore || 0,
+      severity,
+      concepts,
+      recommendations
+    };
+  });
+
+  // Backup mock data if no real data available (for development)
+  const mockGaps: LearningGap[] = learningGaps.length === 0 ? [
     {
       id: "gap-1",
       objectiveName: "Apply quadratic formula to solve equations",
@@ -131,8 +198,11 @@ export default function LearningGaps({ studentId, subjectId, className = "" }: L
     return configs[severity as keyof typeof configs] || configs.moderate;
   };
 
+  // Use real data if available, otherwise fall back to mock data
+  const finalGaps = learningGaps.length > 0 ? learningGaps : mockGaps;
+
   const getPriorityGaps = () => {
-    return mockGaps
+    return finalGaps
       .filter(gap => gap.severity !== 'mastered')
       .sort((a, b) => {
         const severityOrder = { critical: 3, moderate: 2, minor: 1 };
@@ -142,7 +212,7 @@ export default function LearningGaps({ studentId, subjectId, className = "" }: L
   };
 
   const getMasteredObjectives = () => {
-    return mockGaps.filter(gap => gap.severity === 'mastered');
+    return finalGaps.filter(gap => gap.severity === 'mastered');
   };
 
   if (isLoading) {

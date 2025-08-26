@@ -984,6 +984,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/students/:studentId/attempts", async (req, res) => {
+    try {
+      const attempts = await storage.getStudentAttempts(req.params.studentId);
+      res.json(attempts);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get student attempts" });
+    }
+  });
+
   // Subject statistics
   app.get("/api/subjects/:subjectId/stats", async (req, res) => {
     try {

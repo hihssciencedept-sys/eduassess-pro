@@ -22,8 +22,26 @@ export default function PerformanceChart({ studentId, className = "" }: Performa
   const [timeRange, setTimeRange] = useState("month");
   const [selectedSubject, setSelectedSubject] = useState("all");
 
-  // Mock performance data - in real app this would come from API
-  const mockData: PerformanceDataPoint[] = [
+  // Get real student quiz attempts
+  const { data: studentAttempts = [] } = useQuery({
+    queryKey: ["/api/students", studentId, "attempts"],
+    enabled: !!studentId
+  });
+
+  // Convert student attempts to performance data points
+  const realData: PerformanceDataPoint[] = studentAttempts
+    .filter((attempt: any) => attempt.status === 'completed')
+    .map((attempt: any) => ({
+      date: attempt.completedAt || attempt.startedAt,
+      score: attempt.percentage || 0,
+      quiz: attempt.quiz?.title || "Quiz", 
+      subject: attempt.quiz?.subject?.name || "Unknown",
+      timeSpent: attempt.timeSpent || 0
+    }))
+    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+  // Backup mock data if no real data available
+  const mockData: PerformanceDataPoint[] = realData.length === 0 ? [
     { date: "2024-01-01", score: 65, quiz: "Algebra Basics", subject: "Mathematics", timeSpent: 25 },
     { date: "2024-01-05", score: 72, quiz: "Linear Equations", subject: "Mathematics", timeSpent: 30 },
     { date: "2024-01-10", score: 68, quiz: "Quadratics Intro", subject: "Mathematics", timeSpent: 35 },
@@ -31,17 +49,20 @@ export default function PerformanceChart({ studentId, className = "" }: Performa
     { date: "2024-01-20", score: 82, quiz: "Advanced Algebra", subject: "Mathematics", timeSpent: 32 },
     { date: "2024-01-25", score: 74, quiz: "Newton's Laws", subject: "Physics", timeSpent: 40 },
     { date: "2024-01-30", score: 79, quiz: "Motion Equations", subject: "Physics", timeSpent: 38 },
-  ];
+  ] : [];
 
   const { data: studentStats } = useQuery({
     queryKey: ["/api/students", studentId, "stats"],
     enabled: !!studentId
   });
 
+  // Use real data if available, otherwise fall back to mock data
+  const performanceData = realData.length > 0 ? realData : mockData;
+
   // Calculate performance metrics
   const filteredData = selectedSubject === "all" 
-    ? mockData 
-    : mockData.filter(d => d.subject === selectedSubject);
+    ? performanceData 
+    : performanceData.filter(d => d.subject === selectedSubject);
 
   const averageScore = filteredData.length > 0 
     ? Math.round(filteredData.reduce((sum, d) => sum + d.score, 0) / filteredData.length)

@@ -758,6 +758,24 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
+  async getStudentAttempts(studentId: string): Promise<any[]> {
+    const result = await db
+      .select()
+      .from(studentQuizAttempts)
+      .innerJoin(quizzes, eq(studentQuizAttempts.quizId, quizzes.id))
+      .innerJoin(subjects, eq(quizzes.subjectId, subjects.id))
+      .where(eq(studentQuizAttempts.studentId, studentId))
+      .orderBy(desc(studentQuizAttempts.startedAt));
+
+    return result.map(row => ({
+      ...row.student_quiz_attempts,
+      quiz: {
+        ...row.quizzes,
+        subject: row.subjects
+      }
+    }));
+  }
+
   async getSubjectStats(subjectId: string): Promise<{
     totalQuestions: number;
     totalQuizzes: number;
