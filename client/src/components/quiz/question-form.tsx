@@ -380,12 +380,21 @@ export default function QuestionForm({ question, onSave, onCancel }: QuestionFor
               {(formData.options || []).map((option, index) => (
                 <div key={index} className="flex items-center space-x-3">
                   <div className="flex-1">
-                    <Input
-                      value={option}
-                      onChange={(e) => updateOption(index, e.target.value)}
-                      placeholder={`Option ${index + 1}`}
-                      data-testid={`input-option-${index}`}
-                    />
+                    <div className="space-y-2">
+                      <Input
+                        value={option}
+                        onChange={(e) => updateOption(index, e.target.value)}
+                        placeholder={`Option ${index + 1}`}
+                        data-testid={`input-option-${index}`}
+                      />
+                      {/* Preview of formatted option */}
+                      {option && (
+                        <div className="px-3 py-2 bg-gray-50 rounded-md border text-sm">
+                          <span className="text-gray-500 text-xs block mb-1">Preview:</span>
+                          <RichText content={option} />
+                        </div>
+                      )}
+                    </div>
                   </div>
                   {(formData.options?.length || 0) > 2 && (
                     <Button
