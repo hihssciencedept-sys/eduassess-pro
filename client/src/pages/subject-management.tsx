@@ -742,6 +742,19 @@ export default function SubjectManagement() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Hierarchical Subject View */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center justify-between">
+            <span>Curriculum Hierarchy</span>
+            {editingType && (
+              <span className="text-sm text-orange-600 bg-orange-100 px-3 py-1 rounded-full">
+                {isEditing ? "✏️ Editing" : "➕ Adding"} {editingType}
+              </span>
+            )}
+          </CardTitle>
+        </CardHeader>
         <CardContent>
           <div className="space-y-2">
             {subjects.map((subject) => {
