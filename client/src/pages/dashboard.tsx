@@ -71,7 +71,10 @@ export default function Dashboard() {
         title: "Import Successful", 
         description: `Successfully imported ${data.questions?.length || 0} questions${data.errors?.length ? ` with ${data.errors.length} warnings` : ''}. You can now edit them in Question Bank to add subject, chapter, and learning objectives.`,
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
+      queryClient.invalidateQueries({ 
+        predicate: (query) => query.queryKey[0]?.toString().startsWith('/api/questions')
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
       
       // Show detailed errors if any
       if (data.errors?.length > 0) {
