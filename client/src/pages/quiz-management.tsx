@@ -39,6 +39,8 @@ export default function QuizManagement() {
   const { data: quizzes = [], isLoading, refetch } = useQuery<QuizWithStats[]>({
     queryKey: ["/api/quizzes"],
     refetchInterval: 30000, // Auto-refresh every 30 seconds
+    staleTime: 0, // Always consider data stale
+    gcTime: 0, // Don't cache data in memory
   });
 
   const { data: classes = [] } = useQuery<Class[]>({

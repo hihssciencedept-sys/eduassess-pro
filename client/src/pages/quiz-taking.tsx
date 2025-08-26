@@ -131,22 +131,19 @@ export default function QuizTaking() {
       console.log("Quiz submission successful:", data);
       setQuizCompleted(true);
       
-      // Add a small delay to ensure database transaction is committed
+      // Immediate cache clearing - no delay needed
+      // Clear all quiz-related cache aggressively
+      queryClient.clear(); // Nuclear option - clear entire cache
+      
+      // Then refetch the quiz data
       setTimeout(() => {
-        // Invalidate all quiz-related queries to update submission counts
-        queryClient.invalidateQueries({ queryKey: ["/api/quizzes"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/attempts"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/students"] });
+        queryClient.refetchQueries({ queryKey: ["/api/quizzes"] });
         
         if (quiz?.id) {
-          queryClient.invalidateQueries({ queryKey: ["/api/quizzes", quiz.id, "students"] });
-          queryClient.invalidateQueries({ queryKey: ["/api/quizzes", quiz.id] });
-          queryClient.invalidateQueries({ queryKey: ["/api/quizzes", quiz.id, "attempts"] });
+          queryClient.refetchQueries({ queryKey: ["/api/quizzes", quiz.id, "students"] });
+          queryClient.refetchQueries({ queryKey: ["/api/quizzes", quiz.id, "attempts"] });
         }
-        
-        // Force a manual refetch of quiz data
-        queryClient.refetchQueries({ queryKey: ["/api/quizzes"] });
-      }, 1000); // 1 second delay
+      }, 500); // Short delay
       
       toast({
         title: "Quiz Completed",
