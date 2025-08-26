@@ -57,12 +57,13 @@ export interface IStorage {
   updateQuestionStats(id: string, usageIncrement: number, newScore?: number): Promise<void>;
 
   // Quiz operations
-  getQuizzes(createdBy?: string): Promise<Quiz[]>;
+  getQuizzes(createdBy?: string): Promise<(Quiz & { class?: { id: string; name: string; subject: { name: string } }; submissionCount: number; totalStudents: number })[]>;
   getQuiz(id: string): Promise<Quiz | undefined>;
   getQuizWithQuestions(id: string): Promise<Quiz & { questions: (QuizQuestion & { question: Question })[] } | undefined>;
   createQuiz(quiz: InsertQuiz): Promise<Quiz>;
   updateQuiz(id: string, quiz: Partial<Quiz>): Promise<Quiz>;
   deleteQuiz(id: string): Promise<void>;
+  assignQuizToClass(quizId: string, classId: string): Promise<Quiz>;
 
   // Quiz question operations
   addQuestionsToQuiz(quizId: string, questionIds: string[]): Promise<void>;
@@ -295,14 +296,63 @@ export class DatabaseStorage implements IStorage {
     await db.update(questions).set(updates).where(eq(questions.id, id));
   }
 
-  async getQuizzes(createdBy?: string): Promise<Quiz[]> {
-    let query = db.select().from(quizzes);
+  async getQuizzes(createdBy?: string): Promise<(Quiz & { class?: { id: string; name: string; subject: { name: string } }; submissionCount: number; totalStudents: number })[]> {
+    let query = db.select({
+      ...getTableColumns(quizzes),
+      class: {
+        id: classes.id,
+        name: classes.name,
+        subject: {
+          name: subjects.name
+        }
+      }
+    })
+    .from(quizzes)
+    .leftJoin(classes, eq(quizzes.classId, classes.id))
+    .leftJoin(subjects, eq(classes.subjectId, subjects.id));
     
     if (createdBy) {
       query = query.where(eq(quizzes.createdBy, createdBy));
     }
 
-    return await query.orderBy(desc(quizzes.createdAt));
+    const quizzesWithBasicInfo = await query.orderBy(desc(quizzes.createdAt));
+
+    // Add submission counts for each quiz
+    const quizzesWithStats = await Promise.all(
+      quizzesWithBasicInfo.map(async (quiz) => {
+        // Get submission count (completed attempts)
+        const submissionCountResult = await db
+          .select({ count: sql<number>`count(distinct ${studentQuizAttempts.studentId})` })
+          .from(studentQuizAttempts)
+          .where(and(
+            eq(studentQuizAttempts.quizId, quiz.id),
+            eq(studentQuizAttempts.status, "completed")
+          ));
+
+        const submissionCount = submissionCountResult[0]?.count || 0;
+
+        // Get total students in class (if quiz is assigned to a class)
+        let totalStudents = 0;
+        if (quiz.classId) {
+          const totalStudentsResult = await db
+            .select({ count: sql<number>`count(*)` })
+            .from(classEnrollments)
+            .where(and(
+              eq(classEnrollments.classId, quiz.classId),
+              eq(classEnrollments.isActive, true)
+            ));
+          totalStudents = totalStudentsResult[0]?.count || 0;
+        }
+
+        return {
+          ...quiz,
+          submissionCount,
+          totalStudents
+        };
+      })
+    );
+
+    return quizzesWithStats;
   }
 
   async getQuiz(id: string): Promise<Quiz | undefined> {
@@ -345,6 +395,15 @@ export class DatabaseStorage implements IStorage {
 
   async deleteQuiz(id: string): Promise<void> {
     await db.delete(quizzes).where(eq(quizzes.id, id));
+  }
+
+  async assignQuizToClass(quizId: string, classId: string): Promise<Quiz> {
+    const [updatedQuiz] = await db
+      .update(quizzes)
+      .set({ classId, updatedAt: sql`now()` })
+      .where(eq(quizzes.id, quizId))
+      .returning();
+    return updatedQuiz;
   }
 
   async addQuestionsToQuiz(quizId: string, questionIds: string[]): Promise<void> {

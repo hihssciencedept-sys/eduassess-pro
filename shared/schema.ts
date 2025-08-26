@@ -215,6 +215,10 @@ export const quizzesRelations = relations(quizzes, ({ one, many }) => ({
     fields: [quizzes.chapterId],
     references: [chapters.id],
   }),
+  class: one(classes, {
+    fields: [quizzes.classId],
+    references: [classes.id],
+  }),
   createdBy: one(users, {
     fields: [quizzes.createdBy],
     references: [users.id],
@@ -267,6 +271,7 @@ export const classesRelations = relations(classes, ({ one, many }) => ({
     references: [subjects.id],
   }),
   enrollments: many(classEnrollments),
+  quizzes: many(quizzes),
 }));
 
 export const classEnrollmentsRelations = relations(classEnrollments, ({ one }) => ({

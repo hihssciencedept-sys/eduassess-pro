@@ -4,22 +4,42 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Play, Users, BarChart3, Search, Share2, Settings,
-  Calendar, Clock, Target, TrendingUp
+  Calendar, Clock, Target, TrendingUp, GraduationCap, CheckCircle, UserPlus
 } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import type { Quiz } from "@shared/schema";
+import type { Quiz, Class } from "@shared/schema";
+
+// Extended quiz type with class and submission info
+type QuizWithStats = Quiz & {
+  class?: {
+    id: string;
+    name: string;
+    subject: { name: string };
+  };
+  submissionCount: number;
+  totalStudents: number;
+};
 
 export default function QuizManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
+  const [assignDialogOpen, setAssignDialogOpen] = useState(false);
+  const [selectedQuizForAssignment, setSelectedQuizForAssignment] = useState<QuizWithStats | null>(null);
+  const [selectedClassId, setSelectedClassId] = useState<string>("");
 
-  const { data: quizzes = [], isLoading } = useQuery<Quiz[]>({
+  const { data: quizzes = [], isLoading } = useQuery<QuizWithStats[]>({
     queryKey: ["/api/quizzes"],
+  });
+
+  const { data: classes = [] } = useQuery<Class[]>({
+    queryKey: ["/api/classes"],
   });
 
   const toggleQuizStatus = useMutation({
@@ -36,6 +56,30 @@ export default function QuizManagement() {
     },
   });
 
+  const assignQuizToClass = useMutation({
+    mutationFn: async ({ quizId, classId }: { quizId: string; classId: string }) => {
+      const response = await apiRequest("POST", `/api/quizzes/${quizId}/assign`, { classId });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/quizzes"] });
+      setAssignDialogOpen(false);
+      setSelectedQuizForAssignment(null);
+      setSelectedClassId("");
+      toast({
+        title: "Quiz Assigned",
+        description: "Quiz has been successfully assigned to the class.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Assignment Failed",
+        description: "Failed to assign quiz to class. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const copyQuizLink = (quizId: string) => {
     const quizUrl = `${window.location.origin}/quiz/${quizId}`;
     navigator.clipboard.writeText(quizUrl);
@@ -43,6 +87,21 @@ export default function QuizManagement() {
       title: "Link Copied",
       description: "Quiz link has been copied to clipboard.",
     });
+  };
+
+  const handleAssignClick = (quiz: QuizWithStats) => {
+    setSelectedQuizForAssignment(quiz);
+    setSelectedClassId(quiz.class?.id || "");
+    setAssignDialogOpen(true);
+  };
+
+  const handleAssignConfirm = () => {
+    if (selectedQuizForAssignment && selectedClassId) {
+      assignQuizToClass.mutate({
+        quizId: selectedQuizForAssignment.id,
+        classId: selectedClassId,
+      });
+    }
   };
 
   const filteredQuizzes = quizzes.filter(quiz =>
@@ -139,9 +198,9 @@ export default function QuizManagement() {
                 <Users className="w-6 h-6 text-purple-600" />
               </div>
               <div className="ml-4">
-                <p className="text-sm text-gray-600">Total Attempts</p>
-                <p className="text-2xl font-semibold text-gray-900" data-testid="text-total-attempts">
-                  0
+                <p className="text-sm text-gray-600">Total Submissions</p>
+                <p className="text-2xl font-semibold text-gray-900" data-testid="text-total-submissions">
+                  {quizzes.reduce((sum, quiz) => sum + quiz.submissionCount, 0)}
                 </p>
               </div>
             </div>
@@ -152,12 +211,12 @@ export default function QuizManagement() {
           <CardContent className="p-6">
             <div className="flex items-center">
               <div className="p-2 bg-orange-100 rounded-lg">
-                <TrendingUp className="w-6 h-6 text-orange-600" />
+                <GraduationCap className="w-6 h-6 text-orange-600" />
               </div>
               <div className="ml-4">
-                <p className="text-sm text-gray-600">Avg. Score</p>
-                <p className="text-2xl font-semibold text-gray-900" data-testid="text-average-score">
-                  0%
+                <p className="text-sm text-gray-600">Assigned Quizzes</p>
+                <p className="text-2xl font-semibold text-gray-900" data-testid="text-assigned-quizzes">
+                  {quizzes.filter(quiz => quiz.class).length}
                 </p>
               </div>
             </div>
@@ -223,8 +282,31 @@ export default function QuizManagement() {
                         <Calendar className="w-4 h-4 mr-1" />
                         {new Date(quiz.createdAt).toLocaleDateString()}
                       </div>
+                    </div>
+                    
+                    {/* Class Assignment and Submission Info */}
+                    <div className="flex items-center gap-4 mt-2 text-sm">
+                      {quiz.class ? (
+                        <div className="flex items-center gap-4">
+                          <div className="flex items-center text-green-600">
+                            <GraduationCap className="w-4 h-4 mr-1" />
+                            <span className="font-medium">{quiz.class.name}</span>
+                            <span className="text-gray-500 ml-1">({quiz.class.subject.name})</span>
+                          </div>
+                          <div className="flex items-center">
+                            <CheckCircle className="w-4 h-4 mr-1 text-blue-600" />
+                            <span className="text-blue-600 font-medium">
+                              {quiz.submissionCount} / {quiz.totalStudents} submitted
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-gray-400">
+                          <span>Not assigned to any class</span>
+                        </div>
+                      )}
                       {quiz.description && (
-                        <span className="truncate max-w-md">{quiz.description}</span>
+                        <span className="truncate max-w-md text-gray-500">{quiz.description}</span>
                       )}
                     </div>
                   </div>
@@ -246,6 +328,16 @@ export default function QuizManagement() {
                     >
                       <Share2 className="w-3 h-3 mr-1" />
                       Share
+                    </Button>
+                    
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleAssignClick(quiz)}
+                      data-testid={`button-assign-${quiz.id}`}
+                    >
+                      <UserPlus className="w-3 h-3 mr-1" />
+                      {quiz.class ? "Reassign" : "Assign"}
                     </Button>
                     
                     <Link href={`/quiz-results/${quiz.id}`}>
@@ -274,6 +366,51 @@ export default function QuizManagement() {
           </CardContent>
         </Card>
       )}
+
+      {/* Assignment Dialog */}
+      <Dialog open={assignDialogOpen} onOpenChange={setAssignDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Assign Quiz to Class</DialogTitle>
+            <DialogDescription>
+              Select a class to assign "{selectedQuizForAssignment?.title}" quiz to.
+              {selectedQuizForAssignment?.class && (
+                <span className="block mt-1 text-sm font-medium text-blue-600">
+                  Currently assigned to: {selectedQuizForAssignment.class.name}
+                </span>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="py-4">
+            <Select value={selectedClassId} onValueChange={setSelectedClassId}>
+              <SelectTrigger data-testid="select-class-assignment">
+                <SelectValue placeholder="Select a class" />
+              </SelectTrigger>
+              <SelectContent>
+                {classes.map((classItem) => (
+                  <SelectItem key={classItem.id} value={classItem.id}>
+                    {classItem.name} - {classItem.academicYear}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAssignDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleAssignConfirm}
+              disabled={!selectedClassId || assignQuizToClass.isPending}
+              data-testid="button-confirm-assignment"
+            >
+              {assignQuizToClass.isPending ? "Assigning..." : "Assign Quiz"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -817,6 +817,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Quiz assignment to classes
+  app.post("/api/quizzes/:id/assign", async (req, res) => {
+    try {
+      const { classId } = req.body;
+      if (!classId) {
+        return res.status(400).json({ message: "Class ID is required" });
+      }
+
+      const updatedQuiz = await storage.assignQuizToClass(req.params.id, classId);
+      res.json(updatedQuiz);
+    } catch (error) {
+      console.error("Quiz assignment error:", error);
+      res.status(500).json({ message: "Failed to assign quiz to class" });
+    }
+  });
+
   // Student quiz attempts
   app.get("/api/students/:studentId/attempts", async (req, res) => {
     try {
