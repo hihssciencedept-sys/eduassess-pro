@@ -871,7 +871,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         body: req.body
       });
       
-      const attempt = await storage.updateAttempt(req.params.id, req.body);
+      // Convert ISO string back to Date object for database
+      const updateData = { ...req.body };
+      if (updateData.completedAt && typeof updateData.completedAt === 'string') {
+        updateData.completedAt = new Date(updateData.completedAt);
+      }
+      
+      const attempt = await storage.updateAttempt(req.params.id, updateData);
       console.log("Attempt updated successfully:", attempt);
       res.json(attempt);
     } catch (error) {

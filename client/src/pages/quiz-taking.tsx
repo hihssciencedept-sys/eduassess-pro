@@ -255,10 +255,10 @@ export default function QuizTaking() {
     const totalScore = correctAnswers;
 
     const updateData = {
-      completedAt: new Date(),
+      completedAt: new Date().toISOString(),
       totalScore,
       percentage,
-      status: "completed",
+      status: "completed" as const,
       timeSpent: quiz.timeLimit ? (quiz.timeLimit * 60) - timeRemaining : 0
     };
 
