@@ -332,7 +332,7 @@ export class DatabaseStorage implements IStorage {
             eq(studentQuizAttempts.status, "completed")
           ));
 
-        const submissionCount = submissionCountResult[0]?.count || 0;
+        const submissionCount = Number(submissionCountResult[0]?.count) || 0;
 
         // Get total students in class (if quiz is assigned to a class)
         let totalStudents = 0;
@@ -344,7 +344,7 @@ export class DatabaseStorage implements IStorage {
               eq(classEnrollments.classId, quiz.classId),
               eq(classEnrollments.isActive, true)
             ));
-          totalStudents = totalStudentsResult[0]?.count || 0;
+          totalStudents = Number(totalStudentsResult[0]?.count) || 0;
         }
 
         return {
