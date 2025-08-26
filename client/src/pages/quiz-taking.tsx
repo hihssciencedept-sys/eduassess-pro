@@ -130,6 +130,14 @@ export default function QuizTaking() {
     onSuccess: (data) => {
       console.log("Quiz submission successful:", data);
       setQuizCompleted(true);
+      
+      // Invalidate quiz-related queries to update submission counts
+      queryClient.invalidateQueries({ queryKey: ["/api/quizzes"] });
+      if (quiz?.id) {
+        queryClient.invalidateQueries({ queryKey: ["/api/quizzes", quiz.id, "students"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/quizzes", quiz.id] });
+      }
+      
       toast({
         title: "Quiz Completed",
         description: "Your answers have been submitted successfully.",
