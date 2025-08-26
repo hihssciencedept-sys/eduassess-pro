@@ -41,8 +41,9 @@ app.use((req, res, next) => {
 
   // Seed the database with initial data if needed
   try {
-    const { seedDatabase } = await import("./seed");
-    await seedDatabase();
+    // Database seeding disabled for fresh deployment
+    // const { seedDatabase } = await import("./seed");
+    // await seedDatabase();
   } catch (error) {
     console.log("Database seeding info:", error);
   }
