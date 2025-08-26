@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { RichText } from "@/components/ui/rich-text";
 import { Plus, Trash2, Save, X } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import TagSelector from "./tag-selector";
@@ -411,7 +412,9 @@ export default function QuestionForm({ question, onSave, onCancel }: QuestionFor
           {formData.type === "multiple_choice" ? (
             <Select value={formData.correctAnswer} onValueChange={(value) => updateField('correctAnswer', value)}>
               <SelectTrigger data-testid="select-correct-answer">
-                <SelectValue placeholder="Select correct answer" />
+                <SelectValue placeholder="Select correct answer">
+                  {formData.correctAnswer && <RichText content={formData.correctAnswer} />}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {(formData.options || []).filter(opt => opt.trim()).map((option, index) => (
