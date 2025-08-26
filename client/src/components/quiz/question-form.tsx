@@ -416,7 +416,7 @@ export default function QuestionForm({ question, onSave, onCancel }: QuestionFor
               <SelectContent>
                 {(formData.options || []).filter(opt => opt.trim()).map((option, index) => (
                   <SelectItem key={index} value={option}>
-                    {option}
+                    <span dangerouslySetInnerHTML={{ __html: option }} />
                   </SelectItem>
                 ))}
               </SelectContent>
