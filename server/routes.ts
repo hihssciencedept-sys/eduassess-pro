@@ -694,8 +694,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const zip = new AdmZip(req.file.buffer);
           const zipEntries = zip.getEntries();
           
-          // Find the questions file (CSV or JSON) in the ZIP
-          let questionsFile = null;
+          // Find question files (CSV, JSON, or XML) in the ZIP
+          const questionFiles = [];
           const imageFiles = new Map<string, string>(); // filename -> base64 data
           
           // Log all files in ZIP for debugging
@@ -710,16 +710,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const fileNameLower = fileName.toLowerCase();
             
             // Skip manifest files - these are metadata, not questions
-            if (fileNameLower.includes('manifest') || fileNameLower.includes('package-info')) {
+            if (fileNameLower.includes('manifest') || fileNameLower.includes('package-info') || fileNameLower.includes('assessment_test')) {
               return;
             }
             
-            // Look for questions files - prioritize specific question files
+            // Look for questions files - handle different GetMark export formats
             if (fileNameLower.endsWith('.csv') || fileNameLower.endsWith('.json') || 
                 (fileNameLower.endsWith('.xml') && (fileNameLower.includes('question') || fileNameLower.includes('quiz'))) ||
                 fileNameLower.includes('question') || fileNameLower.includes('quiz') ||
-                entryName.endsWith('.csv') || entryName.endsWith('.json')) {
-              questionsFile = entry;
+                entryName.endsWith('.csv') || entryName.endsWith('.json') ||
+                // Handle individual question XML files (Q001_*.xml, Q002_*.xml, etc.)
+                (entryName.startsWith('items/') && fileNameLower.endsWith('.xml') && fileNameLower.match(/^q\d+_/))) {
+              questionFiles.push(entry);
               console.log(`Found potential questions file: ${entry.entryName}`);
             } else if (fileNameLower.match(/\.(jpg|jpeg|png|gif|bmp|svg)$/)) {
               // Store image as base64 for potential future use
@@ -729,28 +731,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           });
           
-          if (!questionsFile) {
+          if (questionFiles.length === 0) {
             const fileList = zipEntries.map(e => e.entryName).join(', ');
             return res.status(400).json({ 
-              message: `No questions file found in ZIP. Files found: ${fileList}. Please ensure your GetMark export contains a CSV or JSON file with questions.` 
+              message: `No questions file found in ZIP. Files found: ${fileList}. Please ensure your GetMark export contains CSV, JSON, or XML files with questions.` 
             });
           }
           
-          // Parse the questions file
-          console.log(`Parsing questions file: ${questionsFile.entryName}`);
-          const questionsContent = questionsFile.getData().toString('utf-8');
-          console.log(`Questions file content preview: ${questionsContent.substring(0, 200)}...`);
+          // Parse all question files
+          console.log(`Found ${questionFiles.length} question files to parse`);
           
-          if (questionsFile.entryName.toLowerCase().endsWith('.json')) {
-            const jsonData = JSON.parse(questionsContent);
-            parsedQuestions = parseGetMarkJSON(jsonData);
-          } else if (questionsFile.entryName.toLowerCase().endsWith('.xml')) {
-            parsedQuestions = parseQTIXML(questionsContent);
+          if (questionFiles.length === 1) {
+            // Single file format (large XML or CSV/JSON)
+            const questionsFile = questionFiles[0];
+            console.log(`Parsing single questions file: ${questionsFile.entryName}`);
+            const questionsContent = questionsFile.getData().toString('utf-8');
+            
+            if (questionsFile.entryName.toLowerCase().endsWith('.json')) {
+              parsedQuestions = parseGetMarkJSON(JSON.parse(questionsContent));
+            } else if (questionsFile.entryName.toLowerCase().endsWith('.xml')) {
+              parsedQuestions = parseQTIXML(questionsContent);
+            } else {
+              parsedQuestions = parseGetMarkCSV(questionsContent);
+            }
           } else {
-            parsedQuestions = parseGetMarkCSV(questionsContent);
+            // Multiple individual XML files format
+            console.log(`Parsing ${questionFiles.length} individual question XML files`);
+            questionFiles.forEach((file, index) => {
+              try {
+                const content = file.getData().toString('utf-8');
+                const fileQuestions = parseQTIXML(content);
+                parsedQuestions = parsedQuestions.concat(fileQuestions);
+                console.log(`Parsed ${fileQuestions.length} questions from ${file.entryName}`);
+              } catch (error) {
+                console.error(`Error parsing ${file.entryName}:`, error);
+              }
+            });
           }
           
-          console.log(`Parsed ${parsedQuestions.length} questions from ZIP file`);
+          console.log(`Total parsed questions from ZIP file: ${parsedQuestions.length}`);
           
           // Update image URLs to reference local files if they exist in the ZIP
           parsedQuestions.forEach(question => {
