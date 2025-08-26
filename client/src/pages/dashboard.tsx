@@ -15,7 +15,7 @@ export default function Dashboard() {
   // Mock current user - in real app this would come from auth context
   const currentUser = {
     id: "user-1",
-    name: "Ms. Sarah Chen",
+    name: "Mr. Desmond Chan",
     role: "teacher"
   };
 
