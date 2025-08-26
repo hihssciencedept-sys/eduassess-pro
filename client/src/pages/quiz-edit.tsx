@@ -95,8 +95,20 @@ export default function QuizEdit() {
 
       // Initialize question edits
       const edits: Record<string, any> = {};
-      quiz.questions.forEach(q => {
-        const currentCorrectAnswer = q.question.correctAnswer?.toString() || "0";
+      quiz.questions.forEach((q, index) => {
+        // Handle different data types for correctAnswer
+        let currentCorrectAnswer = "0"; // default
+        if (q.question.correctAnswer !== null && q.question.correctAnswer !== undefined) {
+          currentCorrectAnswer = q.question.correctAnswer.toString();
+        }
+        
+        console.log(`Question ${index + 1}:`, {
+          id: q.questionId,
+          correctAnswer: q.question.correctAnswer,
+          type: typeof q.question.correctAnswer,
+          converted: currentCorrectAnswer
+        });
+        
         edits[q.questionId] = {
           questionStem: q.question.questionStem,
           options: q.question.options,
@@ -510,7 +522,9 @@ export default function QuizEdit() {
                       <div className="space-y-2">
                         {/* Debug info */}
                         <div className="text-xs text-gray-500 bg-yellow-50 p-2 rounded">
-                          Debug: Current correct answer = "{questionData.correctAnswer || q.question.correctAnswer?.toString() || 'undefined'}"
+                          Debug Q{index + 1}: correctAnswer = "{questionData.correctAnswer || 'undefined'}" | 
+                          original = "{q.question.correctAnswer}" (type: {typeof q.question.correctAnswer}) |
+                          questionId = "{q.questionId}"
                         </div>
                         
                         <RadioGroup 
