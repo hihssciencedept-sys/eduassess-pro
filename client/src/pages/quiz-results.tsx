@@ -262,7 +262,7 @@ export default function QuizResults() {
                         <td className="p-4">
                           <Badge 
                             variant={attempt.status === 'completed' ? 'default' : 'secondary'}
-                            className={attempt.status === 'completed' ? 'bg-green-100 text-green-800' : ''}
+                            className={attempt.status === 'completed' ? 'bg-green-100 text-green-800' : 'bg-orange-100 text-orange-800'}
                           >
                             {attempt.status === 'completed' ? 'Completed' : 'In Progress'}
                           </Badge>

@@ -169,9 +169,33 @@ export default function QuizTaking() {
     return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
   };
 
-  const startQuiz = () => {
+  const startQuiz = async () => {
     if (!quiz || !studentData) return;
 
+    // First check if student already has an attempt for this quiz
+    try {
+      const response = await apiRequest("GET", `/api/students/${studentData.id}/attempts?quizId=${quiz.id}`);
+      const existingAttempts = await response.json();
+      
+      if (existingAttempts.length > 0) {
+        // Use existing attempt
+        const existingAttempt = existingAttempts[0];
+        setAttemptId(existingAttempt.id);
+        setQuizStarted(true);
+        if (quiz?.timeLimit) {
+          setTimeRemaining(quiz.timeLimit * 60);
+        }
+        toast({
+          title: "Continuing Quiz",
+          description: "Resuming your previous attempt.",
+        });
+        return;
+      }
+    } catch (error) {
+      console.error("Error checking existing attempts:", error);
+    }
+
+    // Create new attempt if none exists
     const attemptData = {
       studentId: studentData.id,
       quizId: quiz.id,
