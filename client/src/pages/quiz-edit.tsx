@@ -96,10 +96,11 @@ export default function QuizEdit() {
       // Initialize question edits
       const edits: Record<string, any> = {};
       quiz.questions.forEach(q => {
+        const currentCorrectAnswer = q.question.correctAnswer?.toString() || "0";
         edits[q.questionId] = {
           questionStem: q.question.questionStem,
           options: q.question.options,
-          correctAnswer: q.question.correctAnswer?.toString() || "0",
+          correctAnswer: currentCorrectAnswer,
           explanation: q.question.explanation || ""
         };
       });
@@ -505,39 +506,63 @@ export default function QuizEdit() {
                 <div>
                   <Label>Answer Options</Label>
                   <div className="space-y-2">
-                    <RadioGroup 
-                      value={questionData.correctAnswer || q.question.correctAnswer?.toString() || "0"}
-                      onValueChange={(value) => isEditing && updateQuestionEdit(q.questionId, 'correctAnswer', value)}
-                    >
-                      {(questionData.options || q.question.options).map((option: string, optionIndex: number) => (
-                        <div key={optionIndex} className="flex items-center space-x-3">
-                          <div className="flex items-center space-x-2">
-                            <RadioGroupItem 
-                              value={optionIndex.toString()}
-                              disabled={!isEditing}
-                            />
-                            <span className="text-sm font-medium">
-                              {String.fromCharCode(65 + optionIndex)}.
-                            </span>
-                          </div>
-                          
-                          {isEditing ? (
+                    {isEditing ? (
+                      <RadioGroup 
+                        value={questionData.correctAnswer || "0"}
+                        onValueChange={(value) => updateQuestionEdit(q.questionId, 'correctAnswer', value)}
+                      >
+                        {(questionData.options || q.question.options).map((option: string, optionIndex: number) => (
+                          <div key={optionIndex} className="flex items-center space-x-3">
+                            <div className="flex items-center space-x-2">
+                              <RadioGroupItem 
+                                value={optionIndex.toString()}
+                              />
+                              <span className="text-sm font-medium">
+                                {String.fromCharCode(65 + optionIndex)}.
+                              </span>
+                            </div>
+                            
                             <Input
                               value={option}
                               onChange={(e) => updateQuestionOption(q.questionId, optionIndex, e.target.value)}
                               className="flex-1"
                               data-testid={`input-option-${index}-${optionIndex}`}
                             />
-                          ) : (
+                            
+                            {optionIndex.toString() === questionData.correctAnswer && (
+                              <CheckCircle className="w-4 h-4 text-green-600" />
+                            )}
+                          </div>
+                        ))}
+                      </RadioGroup>
+                    ) : (
+                      <div className="space-y-2">
+                        {(q.question.options).map((option: string, optionIndex: number) => (
+                          <div key={optionIndex} className="flex items-center space-x-3">
+                            <div className="flex items-center space-x-2">
+                              <div className={`w-4 h-4 rounded-full border-2 ${
+                                optionIndex.toString() === (q.question.correctAnswer?.toString() || "0") 
+                                  ? 'bg-blue-600 border-blue-600' 
+                                  : 'border-gray-300'
+                              }`}>
+                                {optionIndex.toString() === (q.question.correctAnswer?.toString() || "0") && (
+                                  <div className="w-2 h-2 bg-white rounded-full m-0.5" />
+                                )}
+                              </div>
+                              <span className="text-sm font-medium">
+                                {String.fromCharCode(65 + optionIndex)}.
+                              </span>
+                            </div>
+                            
                             <span className="flex-1 p-2 bg-gray-50 rounded">{option}</span>
-                          )}
-                          
-                          {optionIndex.toString() === (questionData.correctAnswer || q.question.correctAnswer?.toString() || "0") && (
-                            <CheckCircle className="w-4 h-4 text-green-600" />
-                          )}
-                        </div>
-                      ))}
-                    </RadioGroup>
+                            
+                            {optionIndex.toString() === (q.question.correctAnswer?.toString() || "0") && (
+                              <CheckCircle className="w-4 h-4 text-green-600" />
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
 
