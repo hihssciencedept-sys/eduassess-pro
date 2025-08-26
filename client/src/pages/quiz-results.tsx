@@ -30,6 +30,15 @@ interface QuizAttempt {
   };
 }
 
+interface StudentWithAttempt {
+  student: {
+    id: string;
+    name: string;
+    email: string;
+  };
+  attempt?: QuizAttempt;
+}
+
 interface QuizAnalytics {
   totalAttempts: number;
   completedAttempts: number;
@@ -49,10 +58,15 @@ export default function QuizResults() {
     enabled: !!quizId
   });
 
-  const { data: attempts = [], isLoading: attemptsLoading } = useQuery<QuizAttempt[]>({
-    queryKey: ["/api/quizzes", quizId, "attempts"],
+  const { data: studentsWithAttempts = [], isLoading: studentsLoading } = useQuery<StudentWithAttempt[]>({
+    queryKey: ["/api/quizzes", quizId, "students"],
     enabled: !!quizId
   });
+
+  // Convert to legacy format for analytics
+  const attempts = studentsWithAttempts
+    .filter(s => s.attempt)
+    .map(s => s.attempt!);
 
   const completedAttempts = attempts.filter(a => a.status === 'completed');
   const analytics: QuizAnalytics = {
@@ -63,8 +77,8 @@ export default function QuizResults() {
     passRate: completedAttempts.length > 0 ? (completedAttempts.filter(a => a.percentage >= (quiz?.passingScore || 60)).length / completedAttempts.length) * 100 : 0
   };
 
-  const filteredAttempts = attempts.filter(attempt =>
-    attempt.student.name.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredStudents = studentsWithAttempts.filter(studentWithAttempt =>
+    studentWithAttempt.student.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const formatTime = (seconds: number) => {
@@ -82,7 +96,7 @@ export default function QuizResults() {
     });
   };
 
-  if (quizLoading || attemptsLoading) {
+  if (quizLoading || studentsLoading) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="animate-pulse space-y-4">
@@ -150,9 +164,9 @@ export default function QuizResults() {
                 <Users className="w-6 h-6 text-blue-600" />
               </div>
               <div className="ml-4">
-                <p className="text-sm text-gray-600">Total Attempts</p>
-                <p className="text-2xl font-semibold text-gray-900" data-testid="text-total-attempts">
-                  {analytics.totalAttempts}
+                <p className="text-sm text-gray-600">Total Students</p>
+                <p className="text-2xl font-semibold text-gray-900" data-testid="text-total-students">
+                  {studentsWithAttempts.length}
                 </p>
               </div>
             </div>
@@ -259,73 +273,88 @@ export default function QuizResults() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredAttempts.map((attempt) => (
-                      <tr key={attempt.id} className="border-b hover:bg-gray-50" data-testid={`row-attempt-${attempt.id}`}>
-                        <td className="p-4">
-                          <div className="flex items-center space-x-3">
-                            <div className="p-2 bg-gray-100 rounded-full">
-                              <User className="w-4 h-4 text-gray-600" />
+                    {filteredStudents.map((studentWithAttempt) => {
+                      const { student, attempt } = studentWithAttempt;
+                      const status = !attempt ? 'not_started' : attempt.status;
+                      
+                      return (
+                        <tr key={student.id} className="border-b hover:bg-gray-50" data-testid={`row-student-${student.id}`}>
+                          <td className="p-4">
+                            <div className="flex items-center space-x-3">
+                              <div className="p-2 bg-gray-100 rounded-full">
+                                <User className="w-4 h-4 text-gray-600" />
+                              </div>
+                              <span className="font-medium">{student.name}</span>
                             </div>
-                            <span className="font-medium">{attempt.student.name}</span>
-                          </div>
-                        </td>
-                        <td className="p-4">
-                          <Badge 
-                            variant={attempt.status === 'completed' ? 'default' : 'secondary'}
-                            className={attempt.status === 'completed' ? 'bg-green-100 text-green-800' : 'bg-orange-100 text-orange-800'}
-                          >
-                            {attempt.status === 'completed' ? 'Completed' : 'In Progress'}
-                          </Badge>
-                        </td>
-                        <td className="p-4">
-                          <div className="flex items-center space-x-2">
-                            <span className="font-medium">
-                              {attempt.status === 'completed' ? `${attempt.percentage}%` : '-'}
-                            </span>
-                            {attempt.status === 'completed' && (
-                              <span className="text-sm text-gray-500">
-                                ({attempt.totalScore}/{attempt.totalPoints})
+                          </td>
+                          <td className="p-4">
+                            <Badge 
+                              variant={status === 'completed' ? 'default' : 'secondary'}
+                              className={
+                                status === 'completed' ? 'bg-green-100 text-green-800' : 
+                                status === 'in_progress' ? 'bg-orange-100 text-orange-800' :
+                                'bg-gray-100 text-gray-800'
+                              }
+                            >
+                              {status === 'completed' ? 'Completed' : 
+                               status === 'in_progress' ? 'In Progress' : 
+                               'Not Started'}
+                            </Badge>
+                          </td>
+                          <td className="p-4">
+                            <div className="flex items-center space-x-2">
+                              <span className="font-medium">
+                                {attempt && attempt.status === 'completed' ? `${attempt.percentage}%` : '-'}
                               </span>
-                            )}
-                            {attempt.status === 'completed' && attempt.percentage >= (quiz.passingScore || 60) && (
-                              <CheckCircle className="w-4 h-4 text-green-500" />
-                            )}
-                            {attempt.status === 'completed' && attempt.percentage < (quiz.passingScore || 60) && (
-                              <XCircle className="w-4 h-4 text-red-500" />
-                            )}
-                          </div>
-                        </td>
-                        <td className="p-4">
-                          {attempt.status === 'completed' ? formatTime(attempt.timeSpent) : '-'}
-                        </td>
-                        <td className="p-4">
-                          <div className="flex items-center space-x-1 text-sm text-gray-600">
-                            <Calendar className="w-3 h-3" />
-                            <span>{formatDate(attempt.startedAt)}</span>
-                          </div>
-                        </td>
-                        <td className="p-4">
-                          {attempt.completedAt ? (
-                            <div className="flex items-center space-x-1 text-sm text-gray-600">
-                              <Calendar className="w-3 h-3" />
-                              <span>{formatDate(attempt.completedAt)}</span>
+                              {attempt && attempt.status === 'completed' && (
+                                <span className="text-sm text-gray-500">
+                                  ({attempt.totalScore}/{attempt.totalPoints})
+                                </span>
+                              )}
+                              {attempt && attempt.status === 'completed' && attempt.percentage >= (quiz.passingScore || 60) && (
+                                <CheckCircle className="w-4 h-4 text-green-500" />
+                              )}
+                              {attempt && attempt.status === 'completed' && attempt.percentage < (quiz.passingScore || 60) && (
+                                <XCircle className="w-4 h-4 text-red-500" />
+                              )}
                             </div>
-                          ) : (
-                            <span className="text-sm text-gray-500">-</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
+                          </td>
+                          <td className="p-4">
+                            {attempt && attempt.status === 'completed' ? formatTime(attempt.timeSpent) : '-'}
+                          </td>
+                          <td className="p-4">
+                            {attempt ? (
+                              <div className="flex items-center space-x-1 text-sm text-gray-600">
+                                <Calendar className="w-3 h-3" />
+                                <span>{formatDate(attempt.startedAt)}</span>
+                              </div>
+                            ) : (
+                              <span className="text-sm text-gray-500">-</span>
+                            )}
+                          </td>
+                          <td className="p-4">
+                            {attempt && attempt.completedAt ? (
+                              <div className="flex items-center space-x-1 text-sm text-gray-600">
+                                <Calendar className="w-3 h-3" />
+                                <span>{formatDate(attempt.completedAt)}</span>
+                              </div>
+                            ) : (
+                              <span className="text-sm text-gray-500">-</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
 
-                {filteredAttempts.length === 0 && (
+                {filteredStudents.length === 0 && (
                   <div className="text-center py-8">
                     <Users className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                    <h3 className="text-lg font-medium text-gray-900 mb-2">No submissions yet</h3>
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">No students found</h3>
                     <p className="text-gray-600">
-                      {attempts.length === 0 
-                        ? "Students haven't started taking this quiz yet."
+                      {studentsWithAttempts.length === 0 
+                        ? "No students are assigned to this quiz."
                         : "No students match your search criteria."
                       }
                     </p>

@@ -853,13 +853,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get all attempts for a specific quiz
+  // Get all attempts for a specific quiz  
   app.get("/api/quizzes/:quizId/attempts", async (req, res) => {
     try {
       const attempts = await storage.getQuizAttempts(req.params.quizId);
       res.json(attempts);
     } catch (error) {
       res.status(500).json({ message: "Failed to get quiz attempts" });
+    }
+  });
+
+  // Get all students from assigned class with their attempts (if any)
+  app.get("/api/quizzes/:quizId/students", async (req, res) => {
+    try {
+      const studentsWithAttempts = await storage.getQuizAttemptsWithAllStudents(req.params.quizId);
+      res.json(studentsWithAttempts);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get quiz students" });
     }
   });
 

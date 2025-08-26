@@ -73,6 +73,7 @@ export interface IStorage {
   // Student quiz attempt operations
   cleanupDuplicateAttempts(quizId: string): Promise<void>;
   getQuizAttempts(quizId: string): Promise<(StudentQuizAttempt & { student: { name: string; email: string } })[]>;
+  getQuizAttemptsWithAllStudents(quizId: string): Promise<Array<{ student: { id: string; name: string; email: string }; attempt?: StudentQuizAttempt }>>;
   getStudentAttempts(studentId: string, quizId?: string): Promise<StudentQuizAttempt[]>;
   getAttempt(id: string): Promise<StudentQuizAttempt | undefined>;
   createAttempt(attempt: InsertStudentQuizAttempt): Promise<StudentQuizAttempt>;
@@ -560,6 +561,60 @@ export class DatabaseStorage implements IStorage {
     return result.map(row => ({
       ...row.attempt,
       student: row.student
+    }));
+  }
+
+  async getQuizAttemptsWithAllStudents(quizId: string): Promise<Array<{ student: { id: string; name: string; email: string }; attempt?: StudentQuizAttempt }>> {
+    // First get the quiz to find the assigned class
+    const quiz = await this.getQuiz(quizId);
+    if (!quiz || !quiz.classId) {
+      // If no class assigned, fall back to showing only students who attempted
+      const attempts = await this.getQuizAttempts(quizId);
+      return attempts.map(attempt => ({
+        student: {
+          id: attempt.studentId,
+          name: attempt.student.name,
+          email: attempt.student.email
+        },
+        attempt
+      }));
+    }
+
+    // Get all students from the assigned class
+    const allStudents = await db
+      .select({
+        id: users.id,
+        name: users.name,
+        email: users.email
+      })
+      .from(users)
+      .innerJoin(classEnrollments, eq(users.id, classEnrollments.studentId))
+      .where(and(
+        eq(classEnrollments.classId, quiz.classId),
+        eq(classEnrollments.isActive, true),
+        eq(users.role, 'student')
+      ))
+      .orderBy(asc(users.name));
+
+    // Get all attempts for this quiz
+    const attempts = await db
+      .select()
+      .from(studentQuizAttempts)
+      .where(eq(studentQuizAttempts.quizId, quizId));
+
+    // Create a map of attempts by student ID
+    const attemptMap = new Map<string, StudentQuizAttempt>();
+    attempts.forEach(attempt => {
+      const existing = attemptMap.get(attempt.studentId);
+      if (!existing || new Date(attempt.startedAt) > new Date(existing.startedAt)) {
+        attemptMap.set(attempt.studentId, attempt);
+      }
+    });
+
+    // Combine students with their attempts (if any)
+    return allStudents.map(student => ({
+      student,
+      attempt: attemptMap.get(student.id)
     }));
   }
 
