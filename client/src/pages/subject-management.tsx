@@ -267,10 +267,14 @@ export default function SubjectManagement() {
 
   const handleEdit = (item: any, type: 'subject' | 'chapter' | 'objective') => {
     console.log('Editing:', type, item);
+    console.log('Current editingType before:', editingType);
+    console.log('Current isEditing before:', isEditing);
     setEditingItem(item);
     setEditingType(type);
     setNewItem({ ...item }); // Spread to avoid mutation
     setIsEditing(true);
+    console.log('Set editingType to:', type);
+    console.log('Set isEditing to:', true);
   };
 
   const handleDelete = (id: string, type: 'subject' | 'chapter' | 'objective') => {
@@ -400,6 +404,7 @@ export default function SubjectManagement() {
       </Card>
 
       {/* Create/Edit Form */}
+      {console.log('Current editingType:', editingType, 'Should show form:', !!editingType)}
       {editingType && (
         <Card className="mb-6 border-2 border-blue-200 bg-blue-50/20">
           <CardHeader className="bg-blue-50">
