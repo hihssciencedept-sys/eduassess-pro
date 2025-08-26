@@ -709,10 +709,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const fileName = entry.entryName.split('/').pop() || entry.entryName; // Handle nested folders
             const fileNameLower = fileName.toLowerCase();
             
-            // Look for questions files (be more flexible with naming)
-            if (fileNameLower.endsWith('.csv') || fileNameLower.endsWith('.json') || fileNameLower.endsWith('.xml') ||
+            // Skip manifest files - these are metadata, not questions
+            if (fileNameLower.includes('manifest') || fileNameLower.includes('package-info')) {
+              return;
+            }
+            
+            // Look for questions files - prioritize specific question files
+            if (fileNameLower.endsWith('.csv') || fileNameLower.endsWith('.json') || 
+                (fileNameLower.endsWith('.xml') && (fileNameLower.includes('question') || fileNameLower.includes('quiz'))) ||
                 fileNameLower.includes('question') || fileNameLower.includes('quiz') ||
-                entryName.endsWith('.csv') || entryName.endsWith('.json') || entryName.endsWith('.xml')) {
+                entryName.endsWith('.csv') || entryName.endsWith('.json')) {
               questionsFile = entry;
               console.log(`Found potential questions file: ${entry.entryName}`);
             } else if (fileNameLower.match(/\.(jpg|jpeg|png|gif|bmp|svg)$/)) {
