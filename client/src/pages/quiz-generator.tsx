@@ -127,6 +127,12 @@ export default function QuizGenerator() {
   const updatePreview = (currentConfig: QuizConfig) => {
     const { questionCount, easyPercentage, mediumPercentage, hardPercentage } = currentConfig;
     
+    // Convert to numbers, defaulting to current values if empty
+    const numQuestionCount = typeof questionCount === 'string' ? 10 : questionCount;
+    const numEasyPercentage = typeof easyPercentage === 'string' ? 30 : easyPercentage;
+    const numMediumPercentage = typeof mediumPercentage === 'string' ? 50 : mediumPercentage;
+    const numHardPercentage = typeof hardPercentage === 'string' ? 20 : hardPercentage;
+    
     // Calculate available questions by difficulty if we have data
     let actualTotal = availableQuestions.length;
     let easyCount = availableQuestions.filter((q: any) => q.difficulty === 'easy').length;
@@ -146,13 +152,13 @@ export default function QuizGenerator() {
     }
 
     // Show the minimum between requested and available
-    const maxPossible = Math.min(questionCount, actualTotal);
+    const maxPossible = Math.min(numQuestionCount, actualTotal);
     
     setPreview({
       totalQuestions: maxPossible,
-      easyQuestions: Math.min(Math.round((maxPossible * easyPercentage) / 100), easyCount),
-      mediumQuestions: Math.min(Math.round((maxPossible * mediumPercentage) / 100), mediumCount),
-      hardQuestions: Math.min(Math.round((maxPossible * hardPercentage) / 100), hardCount),
+      easyQuestions: Math.min(Math.round((maxPossible * numEasyPercentage) / 100), easyCount),
+      mediumQuestions: Math.min(Math.round((maxPossible * numMediumPercentage) / 100), mediumCount),
+      hardQuestions: Math.min(Math.round((maxPossible * numHardPercentage) / 100), hardCount),
       bloomCoverage: {
         recall: Math.round((availableQuestions.filter((q: any) => q.bloomLevel === 'recall').length / actualTotal) * 100),
         understanding: Math.round((availableQuestions.filter((q: any) => q.bloomLevel === 'understanding').length / actualTotal) * 100),
@@ -220,8 +226,13 @@ export default function QuizGenerator() {
       return;
     }
 
+    // Convert percentages to numbers for validation
+    const numEasy = typeof config.easyPercentage === 'string' ? 30 : config.easyPercentage;
+    const numMedium = typeof config.mediumPercentage === 'string' ? 50 : config.mediumPercentage;
+    const numHard = typeof config.hardPercentage === 'string' ? 20 : config.hardPercentage;
+    
     // Validate difficulty percentages add up to 100%
-    if (config.easyPercentage + config.mediumPercentage + config.hardPercentage !== 100) {
+    if (numEasy + numMedium + numHard !== 100) {
       toast({
         title: "Error",
         description: "Difficulty percentages must add up to 100%.",
@@ -503,8 +514,8 @@ export default function QuizGenerator() {
                     </div>
                   </div>
                   <div className="text-xs text-gray-500 mt-2">
-                    Total: {config.easyPercentage + config.mediumPercentage + config.hardPercentage}%
-                    {config.easyPercentage + config.mediumPercentage + config.hardPercentage !== 100 && (
+                    Total: {(typeof config.easyPercentage === 'string' ? 0 : config.easyPercentage) + (typeof config.mediumPercentage === 'string' ? 0 : config.mediumPercentage) + (typeof config.hardPercentage === 'string' ? 0 : config.hardPercentage)}%
+                    {(typeof config.easyPercentage === 'string' ? 0 : config.easyPercentage) + (typeof config.mediumPercentage === 'string' ? 0 : config.mediumPercentage) + (typeof config.hardPercentage === 'string' ? 0 : config.hardPercentage) !== 100 && (
                       <span className="text-red-500 ml-2">Must add up to 100%</span>
                     )}
                   </div>
