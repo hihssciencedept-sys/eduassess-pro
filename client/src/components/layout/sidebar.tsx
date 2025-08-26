@@ -43,7 +43,7 @@ export default function Sidebar({ userRole = 'teacher' }: SidebarProps) {
       : parentNavigation;
 
   const userInfo = {
-    teacher: { name: "Ms. Sarah Chen", email: "sarah.chen@school.edu" },
+    teacher: { name: "Mr. Desmond Chan", email: "desmond.chan@school.edu" },
     student: { name: "Alex Johnson", email: "alex.johnson@school.edu" },
     parent: { name: "David Johnson", email: "david.johnson@email.com" }
   };

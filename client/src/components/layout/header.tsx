@@ -51,11 +51,11 @@ export default function Header() {
             </Button>
             <div className="flex items-center space-x-2">
               <span className="hidden sm:block text-sm text-gray-700" data-testid="text-user-name">
-                Ms. Sarah Chen
+                Mr. Desmond Chan
               </span>
               <Badge variant="secondary" data-testid="badge-role">Teacher</Badge>
               <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
-                <span className="text-xs font-medium text-gray-600">SC</span>
+                <span className="text-xs font-medium text-gray-600">DC</span>
               </div>
             </div>
           </div>

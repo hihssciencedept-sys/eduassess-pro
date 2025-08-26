@@ -14,7 +14,7 @@ export async function seedDatabase() {
         email: "teacher@school.edu", 
         password: "hashedpassword", // In real app, this would be properly hashed
         role: "teacher",
-        name: "Sarah Chen"
+        name: "Desmond Chan"
       }).returning();
     }
 
