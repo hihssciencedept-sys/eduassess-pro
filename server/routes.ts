@@ -1061,12 +1061,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 imageUrl = imgMatch[1].replace('../', ''); // Remove ../ prefix
               }
               
-              // Clean up HTML and extract text content
+              // Clean up HTML and extract text content while preserving rich formatting
               questionText = promptContent
                 .replace(/<img[^>]*>/gi, '') // Remove img tags
                 .replace(/<\/?(div|p|span|blockquote)[^>]*>/gi, ' ') // Replace block elements with spaces
                 .replace(/<br\s*\/?>/gi, ' ') // Replace br with spaces
-                .replace(/<[^>]*>/g, '') // Remove all remaining HTML tags
+                // Preserve rich text formatting tags
+                .replace(/<(sup|sub|strong|b|i|em)([^>]*)>/gi, '<$1>') // Clean attributes but keep formatting tags
+                .replace(/<\/(sup|sub|strong|b|i|em)>/gi, '</$1>')
+                // Remove all other HTML tags
+                .replace(/<(?!\/?(?:sup|sub|strong|b|i|em)\b)[^>]*>/gi, '')
                 .replace(/&lt;/g, '<')
                 .replace(/&gt;/g, '>')
                 .replace(/&amp;/g, '&')
@@ -1082,12 +1086,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
               choiceMatches.forEach(choiceXml => {
                 const choiceIdentMatch = choiceXml.match(/identifier\s*=\s*["']([^"']*)/i);
                 
-                // Extract option text
+                // Extract option text while preserving rich formatting
                 let optionText = choiceXml
                   .replace(/<simpleChoice[^>]*>/gi, '')
                   .replace(/<\/simpleChoice>/gi, '')
                   .replace(/<\/?(div|p|span)[^>]*>/gi, ' ')
-                  .replace(/<[^>]*>/g, '')
+                  // Preserve rich text formatting tags
+                  .replace(/<(sup|sub|strong|b|i|em)([^>]*)>/gi, '<$1>') // Clean attributes but keep formatting tags
+                  .replace(/<\/(sup|sub|strong|b|i|em)>/gi, '</$1>')
+                  // Remove all other HTML tags
+                  .replace(/<(?!\/?(?:sup|sub|strong|b|i|em)\b)[^>]*>/gi, '')
                   .replace(/&lt;/g, '<')
                   .replace(/&gt;/g, '>')
                   .replace(/&amp;/g, '&')
@@ -1133,12 +1141,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   imageUrl = imgMatch[1];
                 }
                 
-                // Clean up HTML and extract text content
+                // Clean up HTML and extract text content while preserving rich formatting
                 questionText = htmlContent
                   .replace(/<img[^>]*>/gi, '') // Remove img tags
                   .replace(/<\/?(div|p|span|blockquote)[^>]*>/gi, ' ') // Replace block elements with spaces
                   .replace(/<br\s*\/?>/gi, ' ') // Replace br with spaces
-                  .replace(/<[^>]*>/g, '') // Remove all remaining HTML tags
+                  // Preserve rich text formatting tags
+                  .replace(/<(sup|sub|strong|b|i|em)([^>]*)>/gi, '<$1>') // Clean attributes but keep formatting tags
+                  .replace(/<\/(sup|sub|strong|b|i|em)>/gi, '</$1>')
+                  // Remove all other HTML tags
+                  .replace(/<(?!\/?(?:sup|sub|strong|b|i|em)\b)[^>]*>/gi, '')
                   .replace(/&lt;/g, '<')
                   .replace(/&gt;/g, '>')
                   .replace(/&amp;/g, '&')
@@ -1179,7 +1191,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   }
                   
                   const optionText = optionContent
-                    .replace(/<[^>]*>/g, '')
+                    // Preserve rich text formatting tags
+                    .replace(/<(sup|sub|strong|b|i|em)([^>]*)>/gi, '<$1>') // Clean attributes but keep formatting tags
+                    .replace(/<\/(sup|sub|strong|b|i|em)>/gi, '</$1>')
+                    // Remove all other HTML tags
+                    .replace(/<(?!\/?(?:sup|sub|strong|b|i|em)\b)[^>]*>/gi, '')
                     .replace(/&lt;/g, '<')
                     .replace(/&gt;/g, '>')
                     .replace(/&amp;/g, '&')
