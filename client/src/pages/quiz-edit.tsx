@@ -583,7 +583,10 @@ export default function QuizEdit() {
                               </span>
                             </div>
                             
-                            <span className="flex-1 p-2 bg-gray-50 rounded">{option}</span>
+                            <span 
+                              className="flex-1 p-2 bg-gray-50 rounded"
+                              dangerouslySetInnerHTML={{ __html: option }}
+                            />
                             
                             {optionIndex.toString() === (q.question.correctAnswer?.toString() || "0") && (
                               <CheckCircle className="w-4 h-4 text-green-600" />
