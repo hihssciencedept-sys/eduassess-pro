@@ -71,6 +71,7 @@ export interface IStorage {
   getQuizQuestions(quizId: string): Promise<(QuizQuestion & { question: Question })[]>;
 
   // Student quiz attempt operations
+  getQuizAttempts(quizId: string): Promise<(StudentQuizAttempt & { student: { name: string; email: string } })[]>;
   getStudentAttempts(studentId: string, quizId?: string): Promise<StudentQuizAttempt[]>;
   getAttempt(id: string): Promise<StudentQuizAttempt | undefined>;
   createAttempt(attempt: InsertStudentQuizAttempt): Promise<StudentQuizAttempt>;
@@ -502,6 +503,26 @@ export class DatabaseStorage implements IStorage {
     return result.map(row => ({
       ...row.quiz_questions,
       question: row.questions
+    }));
+  }
+
+  async getQuizAttempts(quizId: string): Promise<(StudentQuizAttempt & { student: { name: string; email: string } })[]> {
+    const result = await db
+      .select({
+        attempt: studentQuizAttempts,
+        student: {
+          name: users.name,
+          email: users.email
+        }
+      })
+      .from(studentQuizAttempts)
+      .innerJoin(users, eq(studentQuizAttempts.studentId, users.id))
+      .where(eq(studentQuizAttempts.quizId, quizId))
+      .orderBy(desc(studentQuizAttempts.startedAt));
+
+    return result.map(row => ({
+      ...row.attempt,
+      student: row.student
     }));
   }
 

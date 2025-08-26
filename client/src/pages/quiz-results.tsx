@@ -15,7 +15,6 @@ import type { Quiz } from "@shared/schema";
 
 interface QuizAttempt {
   id: string;
-  studentName: string;
   studentId: string;
   quizId: string;
   startedAt: string;
@@ -25,6 +24,10 @@ interface QuizAttempt {
   percentage: number;
   timeSpent: number;
   status: string;
+  student: {
+    name: string;
+    email: string;
+  };
 }
 
 interface QuizAnalytics {
@@ -46,59 +49,22 @@ export default function QuizResults() {
     enabled: !!quizId
   });
 
-  // Mock data - these would come from the API
-  const mockAttempts: QuizAttempt[] = [
-    {
-      id: "attempt-1",
-      studentName: "John Doe",
-      studentId: "student-1",
-      quizId: quizId || "",
-      startedAt: "2024-01-15T10:00:00Z",
-      completedAt: "2024-01-15T10:25:00Z",
-      totalScore: 8,
-      totalPoints: 10,
-      percentage: 80,
-      timeSpent: 1500, // 25 minutes in seconds
-      status: "completed"
-    },
-    {
-      id: "attempt-2",
-      studentName: "Jane Smith",
-      studentId: "student-2",
-      quizId: quizId || "",
-      startedAt: "2024-01-15T11:00:00Z",
-      completedAt: "2024-01-15T11:30:00Z",
-      totalScore: 9,
-      totalPoints: 10,
-      percentage: 90,
-      timeSpent: 1800,
-      status: "completed"
-    },
-    {
-      id: "attempt-3",
-      studentName: "Bob Johnson",
-      studentId: "student-3", 
-      quizId: quizId || "",
-      startedAt: "2024-01-15T12:00:00Z",
-      completedAt: null,
-      totalScore: 0,
-      totalPoints: 10,
-      percentage: 0,
-      timeSpent: 0,
-      status: "in_progress"
-    }
-  ];
+  const { data: attempts = [], isLoading: attemptsLoading } = useQuery<QuizAttempt[]>({
+    queryKey: ["/api/quizzes", quizId, "attempts"],
+    enabled: !!quizId
+  });
 
-  const mockAnalytics: QuizAnalytics = {
-    totalAttempts: mockAttempts.length,
-    completedAttempts: mockAttempts.filter(a => a.status === 'completed').length,
-    averageScore: mockAttempts.filter(a => a.status === 'completed').reduce((sum, a) => sum + a.percentage, 0) / mockAttempts.filter(a => a.status === 'completed').length,
-    averageTime: mockAttempts.filter(a => a.status === 'completed').reduce((sum, a) => sum + a.timeSpent, 0) / mockAttempts.filter(a => a.status === 'completed').length,
-    passRate: (mockAttempts.filter(a => a.status === 'completed' && a.percentage >= (quiz?.passingScore || 60)).length / mockAttempts.filter(a => a.status === 'completed').length) * 100
+  const completedAttempts = attempts.filter(a => a.status === 'completed');
+  const analytics: QuizAnalytics = {
+    totalAttempts: attempts.length,
+    completedAttempts: completedAttempts.length,
+    averageScore: completedAttempts.length > 0 ? completedAttempts.reduce((sum, a) => sum + a.percentage, 0) / completedAttempts.length : 0,
+    averageTime: completedAttempts.length > 0 ? completedAttempts.reduce((sum, a) => sum + a.timeSpent, 0) / completedAttempts.length : 0,
+    passRate: completedAttempts.length > 0 ? (completedAttempts.filter(a => a.percentage >= (quiz?.passingScore || 60)).length / completedAttempts.length) * 100 : 0
   };
 
-  const filteredAttempts = mockAttempts.filter(attempt =>
-    attempt.studentName.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredAttempts = attempts.filter(attempt =>
+    attempt.student.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const formatTime = (seconds: number) => {
@@ -116,7 +82,7 @@ export default function QuizResults() {
     });
   };
 
-  if (quizLoading) {
+  if (quizLoading || attemptsLoading) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="animate-pulse space-y-4">
@@ -186,7 +152,7 @@ export default function QuizResults() {
               <div className="ml-4">
                 <p className="text-sm text-gray-600">Total Attempts</p>
                 <p className="text-2xl font-semibold text-gray-900" data-testid="text-total-attempts">
-                  {mockAnalytics.totalAttempts}
+                  {analytics.totalAttempts}
                 </p>
               </div>
             </div>
@@ -202,7 +168,7 @@ export default function QuizResults() {
               <div className="ml-4">
                 <p className="text-sm text-gray-600">Average Score</p>
                 <p className="text-2xl font-semibold text-gray-900" data-testid="text-average-score">
-                  {Math.round(mockAnalytics.averageScore)}%
+                  {Math.round(analytics.averageScore)}%
                 </p>
               </div>
             </div>
@@ -218,7 +184,7 @@ export default function QuizResults() {
               <div className="ml-4">
                 <p className="text-sm text-gray-600">Pass Rate</p>
                 <p className="text-2xl font-semibold text-gray-900" data-testid="text-pass-rate">
-                  {Math.round(mockAnalytics.passRate)}%
+                  {Math.round(analytics.passRate)}%
                 </p>
               </div>
             </div>
@@ -234,7 +200,7 @@ export default function QuizResults() {
               <div className="ml-4">
                 <p className="text-sm text-gray-600">Avg. Time</p>
                 <p className="text-2xl font-semibold text-gray-900" data-testid="text-average-time">
-                  {formatTime(mockAnalytics.averageTime)}
+                  {formatTime(analytics.averageTime)}
                 </p>
               </div>
             </div>
@@ -290,7 +256,7 @@ export default function QuizResults() {
                             <div className="p-2 bg-gray-100 rounded-full">
                               <User className="w-4 h-4 text-gray-600" />
                             </div>
-                            <span className="font-medium">{attempt.studentName}</span>
+                            <span className="font-medium">{attempt.student.name}</span>
                           </div>
                         </td>
                         <td className="p-4">
@@ -348,7 +314,7 @@ export default function QuizResults() {
                     <Users className="w-12 h-12 text-gray-400 mx-auto mb-4" />
                     <h3 className="text-lg font-medium text-gray-900 mb-2">No submissions yet</h3>
                     <p className="text-gray-600">
-                      {mockAttempts.length === 0 
+                      {attempts.length === 0 
                         ? "Students haven't started taking this quiz yet."
                         : "No students match your search criteria."
                       }
@@ -425,19 +391,19 @@ export default function QuizResults() {
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-gray-600">Completion Rate</span>
                     <span className="font-medium">
-                      {Math.round((mockAnalytics.completedAttempts / mockAnalytics.totalAttempts) * 100)}%
+                      {analytics.totalAttempts > 0 ? Math.round((analytics.completedAttempts / analytics.totalAttempts) * 100) : 0}%
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-gray-600">Pass Rate</span>
                     <span className="font-medium text-green-600">
-                      {Math.round(mockAnalytics.passRate)}%
+                      {Math.round(analytics.passRate)}%
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-gray-600">Average Time</span>
                     <span className="font-medium">
-                      {formatTime(mockAnalytics.averageTime)}
+                      {formatTime(analytics.averageTime)}
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
