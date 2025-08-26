@@ -19,31 +19,44 @@ export async function seedDatabase() {
     }
 
     // Create subjects
-    const [mathSubject] = await db.insert(subjects).values({
-      name: "Mathematics",
-      description: "Core mathematics curriculum",
-      createdBy: teacher.id
-    }).returning();
+    // Check if subjects already exist, otherwise create them
+    let mathSubject = (await db.select().from(subjects).where(eq(subjects.name, "Mathematics")).limit(1))[0];
+    if (!mathSubject) {
+      [mathSubject] = await db.insert(subjects).values({
+        name: "Mathematics",
+        description: "Core mathematics curriculum",
+        createdBy: teacher.id
+      }).returning();
+    }
 
-    const [scienceSubject] = await db.insert(subjects).values({
-      name: "Science", 
-      description: "General science curriculum",
-      createdBy: teacher.id
-    }).returning();
+    let scienceSubject = (await db.select().from(subjects).where(eq(subjects.name, "Science")).limit(1))[0];
+    if (!scienceSubject) {
+      [scienceSubject] = await db.insert(subjects).values({
+        name: "Science", 
+        description: "General science curriculum",
+        createdBy: teacher.id
+      }).returning();
+    }
 
-    const [englishSubject] = await db.insert(subjects).values({
-      name: "English",
-      description: "English language and literature",
-      createdBy: teacher.id
-    }).returning();
+    let englishSubject = (await db.select().from(subjects).where(eq(subjects.name, "English")).limit(1))[0];
+    if (!englishSubject) {
+      [englishSubject] = await db.insert(subjects).values({
+        name: "English",
+        description: "English language and literature",
+        createdBy: teacher.id
+      }).returning();
+    }
 
-    // Create Math chapters
-    const [algebraChapter] = await db.insert(chapters).values({
-      name: "Algebra",
-      description: "Basic algebraic concepts and operations",
-      subjectId: mathSubject.id,
-      orderIndex: 1
-    }).returning();
+    // Create Math chapters (check for existing first)
+    let algebraChapter = (await db.select().from(chapters).where(eq(chapters.name, "Algebra")).limit(1))[0];
+    if (!algebraChapter) {
+      [algebraChapter] = await db.insert(chapters).values({
+        name: "Algebra",
+        description: "Basic algebraic concepts and operations",
+        subjectId: mathSubject.id,
+        orderIndex: 1
+      }).returning();
+    }
 
     const [geometryChapter] = await db.insert(chapters).values({
       name: "Geometry", 
