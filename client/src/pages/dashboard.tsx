@@ -115,6 +115,12 @@ export default function Dashboard() {
     window.location.reload();
   };
 
+  // Force refresh all data immediately
+  const forceRefresh = () => {
+    queryClient.invalidateQueries();
+    queryClient.refetchQueries();
+  };
+
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragOver(false);
