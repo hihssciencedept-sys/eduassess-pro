@@ -915,6 +915,111 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
+  async getDashboardStats(): Promise<{
+    totalQuestions: number;
+    totalQuizzes: number;
+    totalClasses: number;
+    averagePerformance: number;
+  }> {
+    // Get total questions across all subjects
+    const totalQuestions = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(questions);
+
+    // Get total quizzes across all subjects
+    const totalQuizzes = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(quizzes);
+
+    // Get total number of classes
+    const totalClasses = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(classes)
+      .where(eq(classes.isActive, true));
+
+    // Calculate average performance across all completed attempts
+    const performanceResult = await db
+      .select({ avg: sql<number>`avg(${studentQuizAttempts.percentage})` })
+      .from(studentQuizAttempts)
+      .where(eq(studentQuizAttempts.status, 'completed'));
+
+    return {
+      totalQuestions: totalQuestions[0]?.count || 0,
+      totalQuizzes: totalQuizzes[0]?.count || 0,
+      totalClasses: totalClasses[0]?.count || 0,
+      averagePerformance: performanceResult[0]?.avg || 0
+    };
+  }
+
+  async getRecentActivities(): Promise<{
+    id: string;
+    type: string;
+    message: string;
+    time: Date;
+    entityType: string;
+    entityName: string;
+  }[]> {
+    // Get recent quiz completions
+    const recentCompletions = await db
+      .select({
+        id: studentQuizAttempts.id,
+        type: sql<string>`'completion'`,
+        quizTitle: quizzes.title,
+        studentName: users.name,
+        completedAt: studentQuizAttempts.completedAt,
+        entityType: sql<string>`'quiz'`,
+        entityName: quizzes.title
+      })
+      .from(studentQuizAttempts)
+      .innerJoin(quizzes, eq(studentQuizAttempts.quizId, quizzes.id))
+      .innerJoin(users, eq(studentQuizAttempts.studentId, users.id))
+      .where(and(
+        eq(studentQuizAttempts.status, 'completed'),
+        sql`${studentQuizAttempts.completedAt} IS NOT NULL`
+      ))
+      .orderBy(desc(studentQuizAttempts.completedAt))
+      .limit(10);
+
+    // Get recent quiz creations
+    const recentQuizzes = await db
+      .select({
+        id: quizzes.id,
+        type: sql<string>`'quiz_created'`,
+        title: quizzes.title,
+        createdAt: quizzes.createdAt,
+        entityType: sql<string>`'quiz'`,
+        entityName: quizzes.title
+      })
+      .from(quizzes)
+      .orderBy(desc(quizzes.createdAt))
+      .limit(5);
+
+    // Combine and sort activities
+    const activities = [
+      ...recentCompletions.map(completion => ({
+        id: completion.id,
+        type: 'completion',
+        message: `Quiz "${completion.quizTitle}" completed by ${completion.studentName}`,
+        time: completion.completedAt || new Date(),
+        entityType: completion.entityType,
+        entityName: completion.entityName
+      })),
+      ...recentQuizzes.map(quiz => ({
+        id: quiz.id,
+        type: 'quiz_created',
+        message: `New quiz "${quiz.title}" created`,
+        time: quiz.createdAt || new Date(),
+        entityType: quiz.entityType,
+        entityName: quiz.entityName
+      }))
+    ];
+
+    // Sort by time and take the 5 most recent
+    return activities
+      .sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime())
+      .slice(0, 5);
+  }
+
   async getLearningGaps(studentId: string, subjectId: string): Promise<{
     learningObjectiveId: string;
     objectiveName: string;

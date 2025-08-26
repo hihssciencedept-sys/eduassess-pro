@@ -1003,6 +1003,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Dashboard routes
+  app.get("/api/dashboard/stats", async (req, res) => {
+    try {
+      const stats = await storage.getDashboardStats();
+      res.json(stats);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get dashboard stats" });
+    }
+  });
+
+  app.get("/api/dashboard/activities", async (req, res) => {
+    try {
+      const activities = await storage.getRecentActivities();
+      res.json(activities);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get recent activities" });
+    }
+  });
+
   // Class management routes
   app.get("/api/classes", async (req, res) => {
     try {

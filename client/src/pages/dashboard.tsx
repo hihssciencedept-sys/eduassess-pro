@@ -24,21 +24,33 @@ export default function Dashboard() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragOver, setIsDragOver] = useState(false);
 
-  const { data: subjectStats = {} } = useQuery<{
+  const { data: dashboardStats, isLoading: statsLoading } = useQuery<{
     totalQuestions: number;
     totalQuizzes: number;
-    totalStudents: number;
+    totalClasses: number;
     averagePerformance: number;
   }>({
-    queryKey: ["/api/subjects/math-subject-id/stats"],
+    queryKey: ["/api/dashboard/stats"],
+    enabled: !!currentUser
+  });
+
+  const { data: recentActivitiesData, isLoading: activitiesLoading } = useQuery<{
+    id: string;
+    type: string;
+    message: string;
+    time: string;
+    entityType: string;
+    entityName: string;
+  }[]>({
+    queryKey: ["/api/dashboard/activities"],
     enabled: !!currentUser
   });
 
   const stats = {
-    totalQuestions: subjectStats.totalQuestions || 1247,
-    activeQuizzes: subjectStats.totalQuizzes || 12,
-    totalStudents: subjectStats.totalStudents || 156,
-    avgPerformance: subjectStats.averagePerformance || 78
+    totalQuestions: dashboardStats?.totalQuestions || 0,
+    activeQuizzes: dashboardStats?.totalQuizzes || 0,
+    totalClasses: dashboardStats?.totalClasses || 0,
+    avgPerformance: dashboardStats?.averagePerformance || 0
   };
 
   // Import mutation
@@ -104,32 +116,34 @@ export default function Dashboard() {
     }
   };
 
-  const recentActivities = [
-    {
-      id: 1,
-      type: "completed",
-      message: 'Quiz "Algebra Basics" completed by Class 9A',
-      time: "2 hours ago",
-      icon: Check,
-      color: "text-secondary"
-    },
-    {
-      id: 2,
-      type: "imported",
-      message: "Imported 25 questions to Physics bank",
-      time: "1 day ago",
-      icon: Upload,
-      color: "text-primary"
-    },
-    {
-      id: 3,
-      type: "report",
-      message: "Generated report for Sarah Johnson",
-      time: "2 days ago",
-      icon: BarChart3,
-      color: "text-accent"
+  // Format activities with proper icons and relative timestamps
+  const formatTime = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+    const diffDays = Math.floor(diffHours / 24);
+    
+    if (diffHours < 1) return "Just now";
+    if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+    if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+    return date.toLocaleDateString();
+  };
+
+  const getActivityIcon = (type: string) => {
+    switch (type) {
+      case 'completion': return { icon: Check, color: 'text-green-600' };
+      case 'quiz_created': return { icon: Plus, color: 'text-blue-600' };
+      case 'imported': return { icon: Upload, color: 'text-purple-600' };
+      default: return { icon: FileText, color: 'text-gray-600' };
     }
-  ];
+  };
+
+  const recentActivities = (recentActivitiesData || []).map(activity => ({
+    ...activity,
+    time: formatTime(activity.time),
+    ...getActivityIcon(activity.type)
+  }));
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -171,7 +185,7 @@ export default function Dashboard() {
                 <div className="ml-4">
                   <p className="text-sm text-muted">Total Questions</p>
                   <p className="text-2xl font-bold text-gray-900" data-testid="text-total-questions">
-                    {stats.totalQuestions.toLocaleString()}
+                    {statsLoading ? "..." : stats.totalQuestions.toLocaleString()}
                   </p>
                 </div>
               </div>
@@ -187,7 +201,7 @@ export default function Dashboard() {
                 <div className="ml-4">
                   <p className="text-sm text-muted">Active Quizzes</p>
                   <p className="text-2xl font-bold text-gray-900" data-testid="text-active-quizzes">
-                    {stats.activeQuizzes}
+                    {statsLoading ? "..." : stats.activeQuizzes}
                   </p>
                 </div>
               </div>
@@ -201,9 +215,9 @@ export default function Dashboard() {
                   <Users className="h-6 w-6 text-accent" />
                 </div>
                 <div className="ml-4">
-                  <p className="text-sm text-muted">Students</p>
-                  <p className="text-2xl font-bold text-gray-900" data-testid="text-total-students">
-                    {stats.totalStudents}
+                  <p className="text-sm text-muted">Total Classes</p>
+                  <p className="text-2xl font-bold text-gray-900" data-testid="text-total-classes">
+                    {statsLoading ? "..." : stats.totalClasses}
                   </p>
                 </div>
               </div>
@@ -219,7 +233,7 @@ export default function Dashboard() {
                 <div className="ml-4">
                   <p className="text-sm text-muted">Avg. Performance</p>
                   <p className="text-2xl font-bold text-gray-900" data-testid="text-avg-performance">
-                    {Math.round(stats.avgPerformance)}%
+                    {statsLoading ? "..." : `${Math.round(stats.avgPerformance)}%`}
                   </p>
                 </div>
               </div>
@@ -269,22 +283,32 @@ export default function Dashboard() {
             <CardContent className="p-6">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Recent Activities</h3>
               <div className="space-y-3">
-                {recentActivities.map((activity) => {
-                  const IconComponent = activity.icon;
-                  return (
-                    <div key={activity.id} className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
-                      <div className="p-1 bg-white rounded">
-                        <IconComponent className={`h-4 w-4 ${activity.color}`} />
+                {activitiesLoading ? (
+                  <div className="text-center py-4">
+                    <p className="text-sm text-muted">Loading recent activities...</p>
+                  </div>
+                ) : recentActivities.length === 0 ? (
+                  <div className="text-center py-4">
+                    <p className="text-sm text-muted">No recent activities</p>
+                  </div>
+                ) : (
+                  recentActivities.map((activity) => {
+                    const IconComponent = activity.icon;
+                    return (
+                      <div key={activity.id} className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
+                        <div className="p-1 bg-white rounded">
+                          <IconComponent className={`h-4 w-4 ${activity.color}`} />
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-gray-900" data-testid={`text-activity-${activity.id}`}>
+                            {activity.message}
+                          </p>
+                          <p className="text-xs text-muted">{activity.time}</p>
+                        </div>
                       </div>
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-gray-900" data-testid={`text-activity-${activity.id}`}>
-                          {activity.message}
-                        </p>
-                        <p className="text-xs text-muted">{activity.time}</p>
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
               </div>
             </CardContent>
           </Card>
