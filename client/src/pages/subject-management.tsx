@@ -266,15 +266,18 @@ export default function SubjectManagement() {
   };
 
   const handleEdit = (item: any, type: 'subject' | 'chapter' | 'objective') => {
-    console.log('Editing:', type, item);
-    console.log('Current editingType before:', editingType);
-    console.log('Current isEditing before:', isEditing);
     setEditingItem(item);
     setEditingType(type);
     setNewItem({ ...item }); // Spread to avoid mutation
     setIsEditing(true);
-    console.log('Set editingType to:', type);
-    console.log('Set isEditing to:', true);
+    
+    // Scroll to the edit form for better UX
+    setTimeout(() => {
+      const editForm = document.querySelector('[data-testid="edit-form"]');
+      if (editForm) {
+        editForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 100);
   };
 
   const handleDelete = (id: string, type: 'subject' | 'chapter' | 'objective') => {
@@ -403,10 +406,180 @@ export default function SubjectManagement() {
         </CardContent>
       </Card>
 
-      {/* Create/Edit Form */}
-      {console.log('Current editingType:', editingType, 'Should show form:', !!editingType)}
+      {/* Hierarchical Subject View */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center justify-between">
+            <span>Curriculum Hierarchy</span>
+            {editingType && (
+              <span className="text-sm text-orange-600 bg-orange-100 px-3 py-1 rounded-full">
+                {isEditing ? "✏️ Editing" : "➕ Adding"} {editingType}
+              </span>
+            )}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-2">
+            {subjects.map((subject) => {
+              const subjectChapters = getChaptersBySubject(subject.id);
+              const isSubjectExpanded = expandedSubjects.has(subject.id);
+              
+              return (
+                <div key={subject.id} className="border rounded-lg">
+                  {/* Subject Header */}
+                  <div className="flex items-center justify-between p-4 bg-gray-50 rounded-t-lg">
+                    <div className="flex items-center flex-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => toggleSubject(subject.id)}
+                        className="p-1 mr-2"
+                      >
+                        {isSubjectExpanded ? (
+                          <ChevronDown className="w-4 h-4" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4" />
+                        )}
+                      </Button>
+                      <h3 className="text-lg font-medium" data-testid={`text-subject-${subject.name.toLowerCase()}`}>
+                        {subject.name}
+                      </h3>
+                      <span className="ml-2 text-sm text-gray-500">
+                        ({subjectChapters.length} chapters)
+                      </span>
+                    </div>
+                    <div className="flex space-x-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleEdit(subject, 'subject')}
+                        data-testid={`button-edit-subject-${subject.id}`}
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-red-400 hover:text-red-600"
+                        onClick={() => handleDelete(subject.id, 'subject')}
+                        data-testid={`button-delete-subject-${subject.id}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Subject Chapters (when expanded) */}
+                  {isSubjectExpanded && (
+                    <div className="p-4 space-y-2">
+                      {subjectChapters.length === 0 ? (
+                        <p className="text-gray-500 ml-6">No chapters yet</p>
+                      ) : (
+                        subjectChapters.map((chapter) => {
+                          const chapterObjectives = getObjectivesByChapter(chapter.id);
+                          const isChapterExpanded = expandedChapters.has(chapter.id);
+                          
+                          return (
+                            <div key={chapter.id} className="border rounded ml-6">
+                              {/* Chapter Header */}
+                              <div className="flex items-center justify-between p-3 bg-blue-50 rounded-t">
+                                <div className="flex items-center flex-1">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => toggleChapter(chapter.id)}
+                                    className="p-1 mr-2"
+                                  >
+                                    {isChapterExpanded ? (
+                                      <ChevronDown className="w-4 h-4" />
+                                    ) : (
+                                      <ChevronRight className="w-4 h-4" />
+                                    )}
+                                  </Button>
+                                  <h4 className="font-medium" data-testid={`text-chapter-${chapter.name.toLowerCase()}`}>
+                                    {chapter.name}
+                                  </h4>
+                                  <span className="ml-2 text-sm text-gray-500">
+                                    ({chapterObjectives.length} objectives)
+                                  </span>
+                                </div>
+                                <div className="flex space-x-2">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => handleEdit(chapter, 'chapter')}
+                                    data-testid={`button-edit-chapter-${chapter.id}`}
+                                  >
+                                    <Edit2 className="w-4 h-4" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-red-400 hover:text-red-600"
+                                    onClick={() => handleDelete(chapter.id, 'chapter')}
+                                    data-testid={`button-delete-chapter-${chapter.id}`}
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </Button>
+                                </div>
+                              </div>
+
+                              {/* Chapter Objectives (when expanded) */}
+                              {isChapterExpanded && (
+                                <div className="p-3 space-y-1">
+                                  {chapterObjectives.length === 0 ? (
+                                    <p className="text-gray-500 ml-6">No learning objectives yet</p>
+                                  ) : (
+                                    chapterObjectives.map((objective) => (
+                                      <div key={objective.id} className="flex items-center justify-between p-2 border rounded ml-6 bg-green-50">
+                                        <div className="flex items-center">
+                                          <span className="font-medium" data-testid={`text-objective-${objective.name.toLowerCase().replace(/\s+/g, '-')}`}>
+                                            {objective.name}
+                                          </span>
+                                          <span className="ml-2 text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">
+                                            {objective.bloomLevel}
+                                          </span>
+                                        </div>
+                                        <div className="flex space-x-2">
+                                          <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => handleEdit(objective, 'objective')}
+                                            data-testid={`button-edit-objective-${objective.id}`}
+                                          >
+                                            <Edit2 className="w-4 h-4" />
+                                          </Button>
+                                          <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            className="text-red-400 hover:text-red-600"
+                                            onClick={() => handleDelete(objective.id, 'objective')}
+                                            data-testid={`button-delete-objective-${objective.id}`}
+                                          >
+                                            <Trash2 className="w-4 h-4" />
+                                          </Button>
+                                        </div>
+                                      </div>
+                                    ))
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Create/Edit Form - Now appears after hierarchy */}
       {editingType && (
-        <Card className="mb-6 border-2 border-blue-200 bg-blue-50/20">
+        <Card className="mb-6 border-2 border-blue-200 bg-blue-50/20" data-testid="edit-form">
           <CardHeader className="bg-blue-50">
             <CardTitle className="flex items-center space-x-2">
               <Plus className="w-5 h-5 text-blue-600" />
@@ -569,19 +742,6 @@ export default function SubjectManagement() {
           </div>
         </CardContent>
       </Card>
-
-      {/* Hierarchical Subject View */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center justify-between">
-            <span>Curriculum Hierarchy</span>
-            {editingType && (
-              <span className="text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded">
-                Creating {editingType} above ↑
-              </span>
-            )}
-          </CardTitle>
-        </CardHeader>
         <CardContent>
           <div className="space-y-2">
             {subjects.map((subject) => {
