@@ -56,6 +56,19 @@ export default function StudentReports() {
     enabled: !!selectedStudentId
   });
 
+  // Fetch real learning gaps data
+  const { data: learningGapsData = [] } = useQuery({
+    queryKey: ["/api/students", selectedStudentId, "learning-gaps"],
+    enabled: !!selectedStudentId,
+    queryFn: () => {
+      if (!selectedStudentId) return Promise.resolve([]);
+      // For now, we'll use Mathematics subject ID, but this should be dynamic
+      const mathSubjectId = "ff46324d-eb92-463b-914b-04325b8ffc87";
+      return fetch(`/api/students/${selectedStudentId}/learning-gaps?subjectId=${mathSubjectId}`)
+        .then(res => res.json());
+    }
+  });
+
   const selectedStudent = students.find(s => s.id === selectedStudentId);
   
   // Calculate real statistics from quiz attempts
@@ -77,35 +90,68 @@ export default function StudentReports() {
     }
   }
 
-  const mockLearningGaps = [
-    {
-      id: "gap-1",
-      title: "Quadratic Formula Application",
-      severity: "critical",
-      description: "Struggles with identifying correct values for a, b, and c in complex equations.",
-      questionsIncorrect: 3,
-      totalQuestions: 5,
-      color: "red"
-    },
-    {
-      id: "gap-2", 
-      title: "Factoring Techniques",
-      severity: "moderate",
-      description: "Some difficulty with factoring quadratics when coefficient of x² is not 1.",
-      questionsIncorrect: 2,
-      totalQuestions: 4,
-      color: "yellow"
-    },
-    {
-      id: "gap-3",
-      title: "Basic Algebra", 
-      severity: "strong",
-      description: "Shows good understanding of basic algebraic manipulation and solving linear equations.",
-      questionsIncorrect: 0,
-      totalQuestions: 4,
-      color: "green"
+  // Process real learning gaps data
+  const processedLearningGaps = learningGapsData.map((gap: any) => {
+    const questionsCorrect = gap.questionsCorrect || 0;
+    const questionsAttempted = gap.questionsAttempted || 0;
+    const questionsIncorrect = questionsAttempted - questionsCorrect;
+    const masteryPercentage = questionsAttempted > 0 ? (questionsCorrect / questionsAttempted) * 100 : 0;
+    
+    let severity: 'critical' | 'moderate' | 'strong';
+    let description: string;
+    
+    if (masteryPercentage >= 80) {
+      severity = 'strong';
+      description = `Shows excellent understanding of ${gap.objectiveName.toLowerCase()}.`;
+    } else if (masteryPercentage >= 60) {
+      severity = 'moderate';
+      description = `Shows some understanding but needs improvement in ${gap.objectiveName.toLowerCase()}.`;
+    } else {
+      severity = 'critical';
+      description = `Struggles with ${gap.objectiveName.toLowerCase()} and needs focused practice.`;
     }
-  ];
+    
+    return {
+      id: gap.learningObjectiveId,
+      title: gap.objectiveName,
+      severity,
+      description,
+      questionsIncorrect,
+      totalQuestions: questionsAttempted,
+      questionsCorrect,
+      color: severity === 'critical' ? 'red' : severity === 'moderate' ? 'yellow' : 'green'
+    };
+  }).filter((gap: any) => gap.totalQuestions > 0); // Only show objectives with actual attempts
+
+  // Generate auto-generated personalized learning plan
+  const generatePersonalizedPlan = () => {
+    const criticalGaps = processedLearningGaps.filter((gap: any) => gap.severity === 'critical');
+    const moderateGaps = processedLearningGaps.filter((gap: any) => gap.severity === 'moderate');
+    
+    const focusAreas = [];
+    const resources = [];
+    
+    // Generate focus areas based on actual performance
+    criticalGaps.forEach((gap: any) => {
+      focusAreas.push(`Focus on ${gap.title.toLowerCase()} - needs immediate attention`);
+      resources.push(`Practice exercises for ${gap.title.toLowerCase()}`);
+    });
+    
+    moderateGaps.forEach((gap: any) => {
+      focusAreas.push(`Strengthen understanding of ${gap.title.toLowerCase()}`);
+      resources.push(`Review materials for ${gap.title.toLowerCase()}`);
+    });
+    
+    // Add generic recommendations if no specific gaps
+    if (focusAreas.length === 0) {
+      focusAreas.push("Continue practicing to maintain strong performance");
+      resources.push("Advanced problem sets for enrichment");
+    }
+    
+    return { focusAreas, resources };
+  };
+
+  const personalizedPlan = generatePersonalizedPlan();
 
   const generateReport = () => {
     // Implementation for generating PDF report
@@ -230,7 +276,13 @@ export default function StudentReports() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {mockLearningGaps.map((gap) => {
+              {processedLearningGaps.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  <p>No learning gap data available.</p>
+                  <p className="text-sm mt-1">Student needs to complete quizzes to generate learning gap analysis.</p>
+                </div>
+              ) : (
+                processedLearningGaps.map((gap: any) => {
                 const severityConfig = {
                   critical: { 
                     bg: "bg-red-50", 
@@ -275,7 +327,8 @@ export default function StudentReports() {
                     </div>
                   </div>
                 );
-              })}
+                })
+              )}
             </div>
           </CardContent>
         </Card>
@@ -295,18 +348,12 @@ export default function StudentReports() {
                   Priority Focus Areas
                 </h5>
                 <ul className="space-y-2 text-sm text-blue-700">
-                  <li className="flex items-start space-x-2">
-                    <span className="text-blue-500 mt-1">•</span>
-                    <span>Practice identifying coefficients in complex quadratic equations</span>
-                  </li>
-                  <li className="flex items-start space-x-2">
-                    <span className="text-blue-500 mt-1">•</span>
-                    <span>Review step-by-step quadratic formula application</span>
-                  </li>
-                  <li className="flex items-start space-x-2">
-                    <span className="text-blue-500 mt-1">•</span>
-                    <span>Work on factoring when leading coefficient ≠ 1</span>
-                  </li>
+                  {personalizedPlan.focusAreas.map((area: string, index: number) => (
+                    <li key={index} className="flex items-start space-x-2">
+                      <span className="text-blue-500 mt-1">•</span>
+                      <span>{area}</span>
+                    </li>
+                  ))}
                 </ul>
               </div>
 
@@ -316,18 +363,12 @@ export default function StudentReports() {
                   Recommended Resources
                 </h5>
                 <ul className="space-y-2 text-sm text-green-700">
-                  <li className="flex items-start space-x-2">
-                    <span className="text-green-500 mt-1">•</span>
-                    <span>Khan Academy: Quadratic Formula Practice</span>
-                  </li>
-                  <li className="flex items-start space-x-2">
-                    <span className="text-green-500 mt-1">•</span>
-                    <span>Worksheet: Factoring Complex Quadratics</span>
-                  </li>
-                  <li className="flex items-start space-x-2">
-                    <span className="text-green-500 mt-1">•</span>
-                    <span>Video Tutorial: Identifying Coefficients</span>
-                  </li>
+                  {personalizedPlan.resources.map((resource: string, index: number) => (
+                    <li key={index} className="flex items-start space-x-2">
+                      <span className="text-green-500 mt-1">•</span>
+                      <span>{resource}</span>
+                    </li>
+                  ))}
                 </ul>
               </div>
 
