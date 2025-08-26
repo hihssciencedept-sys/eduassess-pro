@@ -536,7 +536,13 @@ export class DatabaseStorage implements IStorage {
       throw new Error(`Attempt with id ${id} not found`);
     }
     
-    const [updated] = await db.update(studentQuizAttempts).set(attempt).where(eq(studentQuizAttempts.id, id)).returning();
+    // Ensure completedAt is a proper Date object if it exists
+    const updateData = { ...attempt };
+    if (updateData.completedAt && typeof updateData.completedAt === 'string') {
+      updateData.completedAt = new Date(updateData.completedAt);
+    }
+    
+    const [updated] = await db.update(studentQuizAttempts).set(updateData).where(eq(studentQuizAttempts.id, id)).returning();
     
     if (!updated) {
       throw new Error(`Failed to update attempt ${id}`);
