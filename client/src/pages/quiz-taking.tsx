@@ -492,10 +492,10 @@ export default function QuizTaking() {
           <div className="flex items-start justify-between">
             <div className="flex-1">
               <CardTitle className="text-lg text-gray-900 mb-2" data-testid="text-question-title">
-                {currentQuestion.question.title}
+                Question {currentQuestionIndex + 1}
               </CardTitle>
               <p className="text-gray-700" data-testid="text-question-content">
-                {currentQuestion.question.content}
+                {currentQuestion.question.questionStem}
               </p>
             </div>
             <div className="ml-4">
