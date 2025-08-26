@@ -156,6 +156,23 @@ export default function QuestionBank() {
     setEditingQuestion(null);
   };
 
+  const resetFilters = () => {
+    setFilters({
+      search: "",
+      subjectId: "",
+      difficulty: "",
+      bloomLevel: "",
+      limit: 10,
+      offset: 0
+    });
+    queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
+  };
+
+  // Auto-reset to page 1 if no results and offset > 0
+  if (!isLoading && questions.length === 0 && filters.offset > 0) {
+    setFilters(prev => ({ ...prev, offset: 0 }));
+  }
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       <Card>
@@ -165,9 +182,9 @@ export default function QuestionBank() {
               Question Bank Management
             </CardTitle>
             <div className="mt-4 sm:mt-0 flex space-x-3">
-              <Button variant="outline" data-testid="button-filter">
+              <Button variant="outline" onClick={resetFilters} data-testid="button-reset">
                 <Filter className="w-4 h-4 mr-2" />
-                Filter
+                Reset & Refresh
               </Button>
               <Button 
                 className="bg-primary text-white hover:bg-primary/90" 
@@ -247,15 +264,24 @@ export default function QuestionBank() {
             </div>
           ) : questions.length === 0 ? (
             <div className="p-6 text-center">
-              <p className="text-muted">No questions found. Try adjusting your filters or add some questions.</p>
-              <Button 
-                className="mt-4 bg-primary text-white hover:bg-primary/90" 
-                onClick={handleAddQuestion}
-                data-testid="button-add-first-question"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Add Your First Question
-              </Button>
+              <p className="text-muted">No questions found. Try clicking "Reset & Refresh" or add some questions.</p>
+              <div className="mt-4 space-x-2">
+                <Button 
+                  variant="outline"
+                  onClick={resetFilters}
+                  data-testid="button-reset-filters"
+                >
+                  Reset & Refresh
+                </Button>
+                <Button 
+                  className="bg-primary text-white hover:bg-primary/90" 
+                  onClick={handleAddQuestion}
+                  data-testid="button-add-first-question"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Your First Question
+                </Button>
+              </div>
             </div>
           ) : (
             <div className="overflow-x-auto">
