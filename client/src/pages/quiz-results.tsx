@@ -210,7 +210,7 @@ export default function QuizResults() {
 
       {/* Results Tabs */}
       <Tabs defaultValue="attempts" className="space-y-6">
-        <TabsList>
+        <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="attempts">Student Attempts</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
         </TabsList>
@@ -338,42 +338,33 @@ export default function QuizResults() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  <div>
-                    <div className="flex justify-between text-sm mb-1">
-                      <span>90-100%</span>
-                      <span>1 student</span>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
-                      <div className="bg-green-500 h-2 rounded-full" style={{ width: '50%' }}></div>
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-sm mb-1">
-                      <span>80-89%</span>
-                      <span>1 student</span>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
-                      <div className="bg-blue-500 h-2 rounded-full" style={{ width: '50%' }}></div>
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-sm mb-1">
-                      <span>70-79%</span>
-                      <span>0 students</span>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
-                      <div className="bg-orange-500 h-2 rounded-full" style={{ width: '0%' }}></div>
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-sm mb-1">
-                      <span>Below 70%</span>
-                      <span>0 students</span>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
-                      <div className="bg-red-500 h-2 rounded-full" style={{ width: '0%' }}></div>
-                    </div>
-                  </div>
+                  {(() => {
+                    const ranges = [
+                      { label: '90-100%', min: 90, max: 100, color: 'bg-green-500' },
+                      { label: '80-89%', min: 80, max: 89, color: 'bg-blue-500' },
+                      { label: '70-79%', min: 70, max: 79, color: 'bg-orange-500' },
+                      { label: 'Below 70%', min: 0, max: 69, color: 'bg-red-500' }
+                    ];
+                    
+                    return ranges.map(range => {
+                      const studentsInRange = completedAttempts.filter(attempt => 
+                        attempt.percentage >= range.min && attempt.percentage <= range.max
+                      ).length;
+                      const percentage = completedAttempts.length > 0 ? (studentsInRange / completedAttempts.length) * 100 : 0;
+                      
+                      return (
+                        <div key={range.label}>
+                          <div className="flex justify-between text-sm mb-1">
+                            <span>{range.label}</span>
+                            <span>{studentsInRange} student{studentsInRange !== 1 ? 's' : ''}</span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div className={`${range.color} h-2 rounded-full`} style={{ width: `${percentage}%` }}></div>
+                          </div>
+                        </div>
+                      );
+                    });
+                  })()}
                 </div>
               </CardContent>
             </Card>
