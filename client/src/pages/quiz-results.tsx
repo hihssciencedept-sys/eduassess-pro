@@ -55,12 +55,16 @@ export default function QuizResults() {
 
   const { data: quiz, isLoading: quizLoading } = useQuery<Quiz>({
     queryKey: ["/api/quizzes", quizId],
-    enabled: !!quizId
+    enabled: !!quizId,
+    staleTime: 0, // Always consider data stale
+    gcTime: 0, // Don't cache data in memory
   });
 
   const { data: studentsWithAttempts = [], isLoading: studentsLoading } = useQuery<StudentWithAttempt[]>({
     queryKey: ["/api/quizzes", quizId, "students"],
-    enabled: !!quizId
+    enabled: !!quizId,
+    staleTime: 0, // Always consider data stale
+    gcTime: 0, // Don't cache data in memory
   });
 
   // Convert to legacy format for analytics
