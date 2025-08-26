@@ -288,11 +288,11 @@ export default function QuizManagement() {
               {filteredQuizzes.map((quiz) => (
                 <div 
                   key={quiz.id} 
-                  className="flex items-center justify-between p-4 border-b last:border-b-0 hover:bg-gray-50 transition-colors" 
+                  className="flex flex-col lg:flex-row lg:items-center lg:justify-between p-4 border-b last:border-b-0 hover:bg-gray-50 transition-colors" 
                   data-testid={`row-quiz-${quiz.id}`}
                 >
                   {/* Left section - Quiz info */}
-                  <div className="flex-1 min-w-0">
+                  <div className="flex-1 min-w-0 mb-4 lg:mb-0">
                     <div className="flex items-center gap-3 mb-1">
                       <h3 className="font-semibold text-gray-900 truncate" data-testid={`text-quiz-title-${quiz.id}`}>
                         {quiz.title}
@@ -305,7 +305,7 @@ export default function QuizManagement() {
                       </Badge>
                     </div>
                     
-                    <div className="flex items-center gap-6 text-sm text-gray-600">
+                    <div className="flex flex-wrap items-center gap-4 md:gap-6 text-sm text-gray-600">
                       <div className="flex items-center">
                         <Clock className="w-4 h-4 mr-1" />
                         {quiz.timeLimit}min
@@ -321,9 +321,9 @@ export default function QuizManagement() {
                     </div>
                     
                     {/* Class Assignment and Submission Info */}
-                    <div className="flex items-center gap-4 mt-2 text-sm">
+                    <div className="flex flex-wrap items-center gap-4 mt-2 text-sm">
                       {quiz.class ? (
-                        <div className="flex items-center gap-4">
+                        <div className="flex flex-wrap items-center gap-4">
                           <div className="flex items-center text-green-600">
                             <GraduationCap className="w-4 h-4 mr-1" />
                             <span className="font-medium">{quiz.class.name}</span>
@@ -348,11 +348,12 @@ export default function QuizManagement() {
                   </div>
 
                   {/* Right section - Actions */}
-                  <div className="flex items-center gap-2 ml-4">
+                  <div className="flex flex-wrap items-center gap-2 lg:ml-4">
+                    {/* Primary actions - always visible */}
                     <Link href={`/quiz-view/${quiz.id}`}>
                       <Button size="sm" variant="outline" data-testid={`button-view-${quiz.id}`}>
                         <Settings className="w-3 h-3 mr-1" />
-                        View
+                        <span className="hidden sm:inline">View</span>
                       </Button>
                     </Link>
                     
@@ -363,7 +364,7 @@ export default function QuizManagement() {
                       data-testid={`button-share-${quiz.id}`}
                     >
                       <Share2 className="w-3 h-3 mr-1" />
-                      Share
+                      <span className="hidden sm:inline">Share</span>
                     </Button>
                     
                     <Button
@@ -373,16 +374,17 @@ export default function QuizManagement() {
                       data-testid={`button-assign-${quiz.id}`}
                     >
                       <UserPlus className="w-3 h-3 mr-1" />
-                      {quiz.class ? "Reassign" : "Assign"}
+                      <span className="hidden sm:inline">{quiz.class ? "Reassign" : "Assign"}</span>
                     </Button>
                     
                     <Link href={`/quiz-results/${quiz.id}`}>
                       <Button size="sm" variant="outline" data-testid={`button-results-${quiz.id}`}>
                         <BarChart3 className="w-3 h-3 mr-1" />
-                        Results
+                        <span className="hidden sm:inline">Results</span>
                       </Button>
                     </Link>
                     
+                    {/* Secondary actions - may wrap to new line on smaller screens */}
                     <Button
                       size="sm"
                       variant="outline"
@@ -392,8 +394,10 @@ export default function QuizManagement() {
                       })}
                       disabled={toggleQuizStatus.isPending}
                       data-testid={`button-toggle-${quiz.id}`}
+                      className="w-auto"
                     >
-                      {quiz.isActive ? "Deactivate" : "Activate"}
+                      <span className="sm:hidden">{quiz.isActive ? "Off" : "On"}</span>
+                      <span className="hidden sm:inline">{quiz.isActive ? "Deactivate" : "Activate"}</span>
                     </Button>
                     
                     <Button
@@ -404,7 +408,7 @@ export default function QuizManagement() {
                       data-testid={`button-delete-${quiz.id}`}
                     >
                       <Trash2 className="w-3 h-3 mr-1" />
-                      Delete
+                      <span className="hidden sm:inline">Delete</span>
                     </Button>
                   </div>
                 </div>
