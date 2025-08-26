@@ -55,6 +55,7 @@ export interface IStorage {
   updateQuestion(id: string, question: Partial<Question>): Promise<Question>;
   deleteQuestion(id: string): Promise<void>;
   updateQuestionStats(id: string, usageIncrement: number, newScore?: number): Promise<void>;
+  recalculateQuestionScores(questionId: string): Promise<{ attemptsUpdated: number; scoresChanged: number }>;
 
   // Quiz operations
   getQuizzes(createdBy?: string): Promise<(Quiz & { class?: { id: string; name: string; subject: { name: string } }; submissionCount: number; totalStudents: number })[]>;
@@ -275,10 +276,22 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateQuestion(id: string, question: Partial<Question>): Promise<Question> {
+    // Get the current question to check if correctAnswer is changing
+    const currentQuestion = await this.getQuestion(id);
+    const isCorrectAnswerChanging = currentQuestion && question.correctAnswer !== undefined && 
+      question.correctAnswer !== currentQuestion.correctAnswer;
+
     const [updated] = await db.update(questions).set({
       ...question,
       updatedAt: sql`now()`
     }).where(eq(questions.id, id)).returning();
+
+    // If correctAnswer changed, recalculate scores for all affected quiz attempts
+    if (isCorrectAnswerChanging) {
+      console.log(`Re-grading quiz attempts for question ${id} - correct answer changed from "${currentQuestion.correctAnswer}" to "${question.correctAnswer}"`);
+      await this.recalculateQuestionScores(id);
+    }
+
     return updated;
   }
 
@@ -297,6 +310,98 @@ export class DatabaseStorage implements IStorage {
     }
 
     await db.update(questions).set(updates).where(eq(questions.id, id));
+  }
+
+  async recalculateQuestionScores(questionId: string): Promise<{ attemptsUpdated: number; scoresChanged: number }> {
+    console.log(`Starting recalculation for question ${questionId}`);
+    
+    // Get the updated question
+    const question = await this.getQuestion(questionId);
+    if (!question) {
+      throw new Error(`Question ${questionId} not found`);
+    }
+
+    // Find all student answers for this question
+    const affectedAnswers = await db
+      .select({
+        id: studentAnswers.id,
+        attemptId: studentAnswers.attemptId,
+        answer: studentAnswers.answer,
+        isCorrect: studentAnswers.isCorrect,
+        pointsEarned: studentAnswers.pointsEarned,
+        questionPoints: quizQuestions.points
+      })
+      .from(studentAnswers)
+      .innerJoin(quizQuestions, eq(studentAnswers.questionId, quizQuestions.questionId))
+      .where(eq(studentAnswers.questionId, questionId));
+
+    console.log(`Found ${affectedAnswers.length} student answers to recalculate`);
+
+    let scoresChanged = 0;
+    const attemptUpdates = new Map<string, { scoreChange: number }>();
+
+    // Recalculate each answer
+    for (const answerData of affectedAnswers) {
+      const wasCorrect = answerData.isCorrect;
+      const isNowCorrect = answerData.answer === question.correctAnswer;
+      const questionPoints = answerData.questionPoints || 1;
+      const newPointsEarned = isNowCorrect ? questionPoints : 0;
+      const oldPointsEarned = answerData.pointsEarned || 0;
+      const pointsChange = newPointsEarned - oldPointsEarned;
+
+      // Update the individual answer if correctness changed
+      if (wasCorrect !== isNowCorrect) {
+        await db.update(studentAnswers)
+          .set({
+            isCorrect: isNowCorrect,
+            pointsEarned: newPointsEarned
+          })
+          .where(eq(studentAnswers.id, answerData.id));
+        
+        scoresChanged++;
+        console.log(`Updated answer ${answerData.id}: ${wasCorrect ? 'correct' : 'incorrect'} → ${isNowCorrect ? 'correct' : 'incorrect'} (${oldPointsEarned} → ${newPointsEarned} pts)`);
+      }
+
+      // Track attempt score changes
+      if (pointsChange !== 0) {
+        const existing = attemptUpdates.get(answerData.attemptId) || { scoreChange: 0 };
+        existing.scoreChange += pointsChange;
+        attemptUpdates.set(answerData.attemptId, existing);
+      }
+    }
+
+    // Update quiz attempt totals
+    for (const [attemptId, changes] of Array.from(attemptUpdates.entries())) {
+      if (changes.scoreChange !== 0) {
+        const currentAttempt = await this.getAttempt(attemptId);
+        if (currentAttempt) {
+          const newTotalScore = (currentAttempt.totalScore || 0) + changes.scoreChange;
+          
+          // Recalculate percentage based on total questions in the quiz
+          const attemptWithAnswers = await this.getAttemptWithAnswers(attemptId);
+          const totalQuestions = attemptWithAnswers?.answers.length || 1;
+          const newPercentage = (newTotalScore / totalQuestions) * 100;
+
+          await db.update(studentQuizAttempts)
+            .set({
+              totalScore: newTotalScore,
+              totalPoints: newTotalScore, // Assuming 1 point per question
+              percentage: newPercentage
+            })
+            .where(eq(studentQuizAttempts.id, attemptId));
+
+          console.log(`Updated attempt ${attemptId}: score ${currentAttempt.totalScore} → ${newTotalScore}, percentage ${currentAttempt.percentage?.toFixed(1)}% → ${newPercentage.toFixed(1)}%`);
+        }
+      }
+    }
+
+    const result = {
+      attemptsUpdated: attemptUpdates.size,
+      scoresChanged
+    };
+    
+    console.log(`Re-grading complete: ${result.attemptsUpdated} attempts updated, ${result.scoresChanged} individual scores changed`);
+    return result;
   }
 
   async getQuizzes(createdBy?: string): Promise<(Quiz & { class?: { id: string; name: string; subject: { name: string } }; submissionCount: number; totalStudents: number })[]> {

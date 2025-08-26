@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useToast } from "@/hooks/use-toast";
 import { 
   ArrowLeft, Save, Trash2, AlertTriangle, Clock, 
-  CheckCircle, XCircle, Edit3, Lock, Unlock
+  CheckCircle, XCircle, Edit3, Lock, Unlock, Info
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { Quiz, Question } from "@shared/schema";
@@ -149,13 +149,28 @@ export default function QuizEdit() {
       const response = await apiRequest("PUT", `/api/questions/${questionId}`, data);
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (result, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/quizzes", quizId, "questions"] });
       setEditingQuestion(null);
-      toast({
-        title: "Question Updated",
-        description: "Question has been updated successfully.",
-      });
+      
+      // Check if this was a correct answer change that might trigger re-grading
+      const originalQuestion = quiz?.questions.find(q => q.questionId === variables.questionId);
+      const correctAnswerChanged = originalQuestion && 
+        variables.data.correctAnswer !== undefined &&
+        variables.data.correctAnswer !== originalQuestion.question.correctAnswer;
+      
+      if (correctAnswerChanged && totalAttempts > 0) {
+        toast({
+          title: "✅ Question updated & scores recalculated",
+          description: `Question saved successfully. All ${totalAttempts} submitted quizzes have been automatically re-graded with the new correct answer.`,
+          duration: 5000,
+        });
+      } else {
+        toast({
+          title: "Question Updated",
+          description: "Question has been updated successfully.",
+        });
+      }
     },
     onError: () => {
       toast({
