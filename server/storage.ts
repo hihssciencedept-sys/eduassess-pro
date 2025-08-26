@@ -520,10 +520,23 @@ export class DatabaseStorage implements IStorage {
       .where(eq(studentQuizAttempts.quizId, quizId))
       .orderBy(desc(studentQuizAttempts.startedAt));
 
-    return result.map(row => ({
-      ...row.attempt,
-      student: row.student
-    }));
+    // Group by student and only return the latest attempt per student
+    const latestAttempts = new Map();
+    result.forEach(row => {
+      const studentId = row.attempt.studentId;
+      const existing = latestAttempts.get(studentId);
+      
+      if (!existing || new Date(row.attempt.startedAt) > new Date(existing.startedAt)) {
+        latestAttempts.set(studentId, {
+          ...row.attempt,
+          student: row.student
+        });
+      }
+    });
+
+    return Array.from(latestAttempts.values()).sort((a, b) => 
+      new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
+    );
   }
 
   async getStudentAttempts(studentId: string, quizId?: string): Promise<StudentQuizAttempt[]> {
