@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -66,6 +66,22 @@ export default function QuizGenerator() {
     enabled: !!config.chapterId
   });
 
+  // Query to get available questions count for preview
+  const { data: availableQuestions = [] } = useQuery({
+    queryKey: ["/api/questions", config.subjectId, config.chapterId],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (config.subjectId) params.append('subjectId', config.subjectId);
+      if (config.chapterId) params.append('chapterId', config.chapterId);
+      
+      const response = await fetch(`/api/questions?${params}`);
+      if (!response.ok) throw new Error('Failed to fetch questions');
+      return response.json();
+    },
+    enabled: !!config.subjectId,
+    select: (data: any[]) => data // Return the actual questions array
+  });
+
   const createQuizMutation = useMutation({
     mutationFn: async (quizData: any) => {
       const response = await apiRequest("POST", "/api/quizzes", quizData);
@@ -101,26 +117,46 @@ export default function QuizGenerator() {
 
   const updateConfig = (field: keyof QuizConfig, value: any) => {
     setConfig(prev => ({ ...prev, [field]: value }));
-    
-    // Update preview when question count or difficulty percentages change
-    if (field === 'questionCount' || field.includes('Percentage')) {
-      const newConfig = { ...config, [field]: value };
-      updatePreview(newConfig);
-    }
   };
+
+  // Update preview whenever config or available questions change
+  useEffect(() => {
+    updatePreview(config);
+  }, [config, availableQuestions]);
 
   const updatePreview = (currentConfig: QuizConfig) => {
     const { questionCount, easyPercentage, mediumPercentage, hardPercentage } = currentConfig;
     
+    // Calculate available questions by difficulty if we have data
+    let actualTotal = availableQuestions.length;
+    let easyCount = availableQuestions.filter((q: any) => q.difficulty === 'easy').length;
+    let mediumCount = availableQuestions.filter((q: any) => q.difficulty === 'medium').length;  
+    let hardCount = availableQuestions.filter((q: any) => q.difficulty === 'hard').length;
+
+    // If no available questions, show 0
+    if (actualTotal === 0) {
+      setPreview({
+        totalQuestions: 0,
+        easyQuestions: 0,
+        mediumQuestions: 0,
+        hardQuestions: 0,
+        bloomCoverage: { recall: 0, understanding: 0, apply: 0 }
+      });
+      return;
+    }
+
+    // Show the minimum between requested and available
+    const maxPossible = Math.min(questionCount, actualTotal);
+    
     setPreview({
-      totalQuestions: questionCount,
-      easyQuestions: Math.round((questionCount * easyPercentage) / 100),
-      mediumQuestions: Math.round((questionCount * mediumPercentage) / 100),
-      hardQuestions: Math.round((questionCount * hardPercentage) / 100),
+      totalQuestions: maxPossible,
+      easyQuestions: Math.min(Math.round((maxPossible * easyPercentage) / 100), easyCount),
+      mediumQuestions: Math.min(Math.round((maxPossible * mediumPercentage) / 100), mediumCount),
+      hardQuestions: Math.min(Math.round((maxPossible * hardPercentage) / 100), hardCount),
       bloomCoverage: {
-        recall: 30,
-        understanding: 40,
-        apply: 30
+        recall: Math.round((availableQuestions.filter((q: any) => q.bloomLevel === 'recall').length / actualTotal) * 100),
+        understanding: Math.round((availableQuestions.filter((q: any) => q.bloomLevel === 'understanding').length / actualTotal) * 100),
+        apply: Math.round((availableQuestions.filter((q: any) => q.bloomLevel === 'apply').length / actualTotal) * 100)
       }
     });
   };
@@ -159,6 +195,26 @@ export default function QuizGenerator() {
       toast({
         title: "Error", 
         description: "Please select a subject.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Check if there are any available questions
+    if (!availableQuestions || availableQuestions.length === 0) {
+      toast({
+        title: "No Questions Available",
+        description: "There are no questions available for the selected criteria. Please add questions or change your selection.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Check if we can generate the requested number of questions
+    if (preview.totalQuestions === 0) {
+      toast({
+        title: "Cannot Generate Quiz",
+        description: "No questions match your criteria. Please adjust your selection or add more questions to the question bank.",
         variant: "destructive",
       });
       return;
@@ -388,11 +444,18 @@ export default function QuizGenerator() {
                 <Card>
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between mb-3">
-                      <span className="text-sm font-medium text-gray-900">Generated Questions</span>
-                      <span className="text-sm text-primary font-medium" data-testid="text-total-selected">
-                        {preview.totalQuestions} selected
+                      <span className="text-sm font-medium text-gray-900">Available Questions</span>
+                      <span className={`text-sm font-medium ${preview.totalQuestions === 0 ? 'text-red-500' : 'text-primary'}`} data-testid="text-total-selected">
+                        {preview.totalQuestions === 0 ? 'No questions available' : `${preview.totalQuestions} available`}
                       </span>
                     </div>
+                    {preview.totalQuestions === 0 && (
+                      <div className="bg-red-50 border border-red-200 rounded-md p-3 mb-3">
+                        <p className="text-sm text-red-700">
+                          ⚠️ No questions found for your selection. Please select different criteria or add questions to the question bank.
+                        </p>
+                      </div>
+                    )}
                     <div className="space-y-2 text-sm text-gray-600">
                       <div className="flex justify-between">
                         <span>Easy questions:</span>
