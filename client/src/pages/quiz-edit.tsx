@@ -551,12 +551,25 @@ export default function QuizEdit() {
                               </span>
                             </div>
                             
-                            <Input
-                              value={option}
-                              onChange={(e) => updateQuestionOption(q.questionId, optionIndex, e.target.value)}
-                              className="flex-1"
-                              data-testid={`input-option-${index}-${optionIndex}`}
-                            />
+                            <div className="flex-1 flex items-center space-x-2">
+                              <div 
+                                className="flex-1 p-2 bg-gray-50 border rounded min-h-[40px] flex items-center"
+                                dangerouslySetInnerHTML={{ __html: option }}
+                              />
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  const newValue = prompt("Edit option:", option.replace(/<[^>]*>/g, ''));
+                                  if (newValue !== null) {
+                                    updateQuestionOption(q.questionId, optionIndex, newValue);
+                                  }
+                                }}
+                                className="text-blue-600 hover:text-blue-700"
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            </div>
                             
                             {optionIndex.toString() === questionData.correctAnswer && (
                               <CheckCircle className="w-4 h-4 text-green-600" />
