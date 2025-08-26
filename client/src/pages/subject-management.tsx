@@ -379,12 +379,15 @@ export default function SubjectManagement() {
             />
             <Button
               variant="outline"
-              onClick={() => unifiedFileRef.current?.click()}
+              onClick={() => {
+                console.log("Button clicked, triggering file input");
+                unifiedFileRef.current?.click();
+              }}
               disabled={unifiedImportMutation.isPending}
               data-testid="button-import-unified"
             >
               <Upload className="w-4 h-4 mr-2" />
-              Import Curriculum CSV
+              {unifiedImportMutation.isPending ? "Processing..." : "Import Curriculum CSV"}
             </Button>
             <Button
               variant="outline"
@@ -393,6 +396,20 @@ export default function SubjectManagement() {
             >
               <Download className="w-4 h-4 mr-2" />
               Template
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                console.log("Test button clicked");
+                // Test upload with sample data
+                const csvContent = "subjectName,chapterName,learningObjective,bloomLevel\nMathematics,Algebra,Solve equations,apply\nScience,Physics,Understand motion,understanding";
+                const blob = new Blob([csvContent], { type: 'text/csv' });
+                const file = new File([blob], 'test.csv', { type: 'text/csv' });
+                handleUnifiedImport(file);
+              }}
+              disabled={unifiedImportMutation.isPending}
+            >
+              Test Import
             </Button>
           </div>
         </CardContent>
