@@ -403,7 +403,7 @@ export default function QuizGenerator() {
                         updateConfig('timeLimit', '');
                       } else {
                         const num = parseInt(value);
-                        if (!isNaN(num) && num >= 5) {
+                        if (!isNaN(num)) {
                           updateConfig('timeLimit', num);
                         }
                       }
