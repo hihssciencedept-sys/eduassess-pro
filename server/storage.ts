@@ -922,11 +922,18 @@ export class DatabaseStorage implements IStorage {
     questionsAttempted: number;
     questionsCorrect: number;
     averageScore: number;
+    gapDescription?: string;
+    gapRecommendations?: string[];
+    masteryThreshold: number;
+    hasGap: boolean;
   }[]> {
     const result = await db
       .select({
         learningObjectiveId: learningObjectives.id,
         objectiveName: learningObjectives.name,
+        gapDescription: learningObjectives.gapDescription,
+        gapRecommendations: learningObjectives.gapRecommendations,
+        masteryThreshold: learningObjectives.masteryThreshold,
         masteryLevel: sql<number>`coalesce(${studentProgress.masteryLevel}, 0)`,
         questionsAttempted: sql<number>`count(${studentAnswers.id})`,
         questionsCorrect: sql<number>`sum(case when ${studentAnswers.isCorrect} then 1 else 0 end)`,
@@ -947,16 +954,38 @@ export class DatabaseStorage implements IStorage {
         eq(studentQuizAttempts.studentId, studentId)
       ))
       .where(eq(chapters.subjectId, subjectId))
-      .groupBy(learningObjectives.id, learningObjectives.name, studentProgress.masteryLevel);
+      .groupBy(
+        learningObjectives.id, 
+        learningObjectives.name, 
+        learningObjectives.gapDescription,
+        learningObjectives.gapRecommendations,
+        learningObjectives.masteryThreshold,
+        studentProgress.masteryLevel
+      );
 
-    return result.map(row => ({
-      learningObjectiveId: row.learningObjectiveId,
-      objectiveName: row.objectiveName,
-      masteryLevel: row.masteryLevel,
-      questionsAttempted: row.questionsAttempted || 0,
-      questionsCorrect: row.questionsCorrect || 0,
-      averageScore: row.averageScore || 0
-    }));
+    return result.map(row => {
+      const questionsAttempted = row.questionsAttempted || 0;
+      const questionsCorrect = row.questionsCorrect || 0;
+      const actualPerformance = questionsAttempted > 0 ? (questionsCorrect / questionsAttempted) * 100 : 0;
+      const threshold = row.masteryThreshold || 60;
+      
+      // Show gap if student has attempted questions and performance is below threshold
+      // OR if no questions attempted yet (to show what they need to work on)
+      const hasGap = (questionsAttempted >= 2 && actualPerformance < threshold) || questionsAttempted === 0;
+      
+      return {
+        learningObjectiveId: row.learningObjectiveId,
+        objectiveName: row.objectiveName,
+        masteryLevel: row.masteryLevel,
+        questionsAttempted,
+        questionsCorrect,
+        averageScore: row.averageScore || 0,
+        gapDescription: row.gapDescription,
+        gapRecommendations: row.gapRecommendations,
+        masteryThreshold: threshold,
+        hasGap
+      };
+    });
   }
 
   // Class management methods

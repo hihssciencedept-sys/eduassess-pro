@@ -31,8 +31,13 @@ export const chapters = pgTable("chapters", {
 export const learningObjectives = pgTable("learning_objectives", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
+  description: text("description"),
   chapterId: uuid("chapter_id").references(() => chapters.id).notNull(),
   bloomLevel: text("bloom_level").notNull(), // recall, understanding, apply
+  // Learning gap templates
+  gapDescription: text("gap_description"), // Description when student struggles with this objective
+  gapRecommendations: text("gap_recommendations").array(), // Array of recommendations
+  masteryThreshold: integer("mastery_threshold").default(60), // Percentage threshold for mastery
   createdAt: timestamp("created_at").defaultNow(),
 });
 

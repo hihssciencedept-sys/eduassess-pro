@@ -90,62 +90,71 @@ export default function StudentReports() {
     }
   }
 
-  // Process real learning gaps data
-  const processedLearningGaps = learningGapsData.map((gap: any) => {
-    const questionsCorrect = gap.questionsCorrect || 0;
-    const questionsAttempted = gap.questionsAttempted || 0;
-    const questionsIncorrect = questionsAttempted - questionsCorrect;
-    const masteryPercentage = questionsAttempted > 0 ? (questionsCorrect / questionsAttempted) * 100 : 0;
-    
-    let severity: 'critical' | 'moderate' | 'strong';
-    let description: string;
-    
-    if (masteryPercentage >= 80) {
-      severity = 'strong';
-      description = `Shows excellent understanding of ${gap.objectiveName.toLowerCase()}.`;
-    } else if (masteryPercentage >= 60) {
-      severity = 'moderate';
-      description = `Shows some understanding but needs improvement in ${gap.objectiveName.toLowerCase()}.`;
-    } else {
-      severity = 'critical';
-      description = `Struggles with ${gap.objectiveName.toLowerCase()} and needs focused practice.`;
-    }
-    
-    return {
-      id: gap.learningObjectiveId,
-      title: gap.objectiveName,
-      severity,
-      description,
-      questionsIncorrect,
-      totalQuestions: questionsAttempted,
-      questionsCorrect,
-      color: severity === 'critical' ? 'red' : severity === 'moderate' ? 'yellow' : 'green'
-    };
-  }).filter((gap: any) => gap.totalQuestions > 0); // Only show objectives with actual attempts
+  // Process real learning gaps data using pre-defined templates
+  const processedLearningGaps = learningGapsData
+    .filter((gap: any) => gap.hasGap) // Only show learning gaps identified by the system
+    .map((gap: any) => {
+      const questionsCorrect = gap.questionsCorrect || 0;
+      const questionsAttempted = gap.questionsAttempted || 0;
+      const questionsIncorrect = questionsAttempted - questionsCorrect;
+      const masteryPercentage = questionsAttempted > 0 ? (questionsCorrect / questionsAttempted) * 100 : 0;
+      
+      let severity: 'critical' | 'moderate' | 'strong';
+      
+      if (questionsAttempted === 0) {
+        // No attempts yet - show as area to focus on
+        severity = 'moderate';
+      } else if (masteryPercentage < 40) {
+        severity = 'critical';
+      } else if (masteryPercentage < (gap.masteryThreshold || 60)) {
+        severity = 'moderate';
+      } else {
+        severity = 'strong';
+      }
+      
+      return {
+        id: gap.learningObjectiveId,
+        title: gap.objectiveName,
+        severity,
+        description: gap.gapDescription || `Needs improvement in ${gap.objectiveName.toLowerCase()}.`,
+        questionsIncorrect,
+        totalQuestions: questionsAttempted,
+        questionsCorrect,
+        masteryThreshold: gap.masteryThreshold,
+        recommendations: gap.gapRecommendations || [],
+        color: severity === 'critical' ? 'red' : severity === 'moderate' ? 'yellow' : 'green'
+      };
+    });
 
-  // Generate auto-generated personalized learning plan
+  // Generate personalized learning plan from learning gap recommendations
   const generatePersonalizedPlan = () => {
     const criticalGaps = processedLearningGaps.filter((gap: any) => gap.severity === 'critical');
     const moderateGaps = processedLearningGaps.filter((gap: any) => gap.severity === 'moderate');
     
-    const focusAreas = [];
-    const resources = [];
+    const focusAreas: string[] = [];
+    const resources: string[] = [];
     
-    // Generate focus areas based on actual performance
+    // Use pre-defined recommendations from critical gaps
     criticalGaps.forEach((gap: any) => {
-      focusAreas.push(`Focus on ${gap.title.toLowerCase()} - needs immediate attention`);
-      resources.push(`Practice exercises for ${gap.title.toLowerCase()}`);
+      focusAreas.push(`🔴 ${gap.title} - Critical Priority`);
+      if (gap.recommendations && gap.recommendations.length > 0) {
+        resources.push(...gap.recommendations.slice(0, 2)); // Take first 2 recommendations
+      }
     });
     
+    // Use pre-defined recommendations from moderate gaps
     moderateGaps.forEach((gap: any) => {
-      focusAreas.push(`Strengthen understanding of ${gap.title.toLowerCase()}`);
-      resources.push(`Review materials for ${gap.title.toLowerCase()}`);
+      focusAreas.push(`🟡 ${gap.title} - Needs Attention`);
+      if (gap.recommendations && gap.recommendations.length > 0) {
+        resources.push(...gap.recommendations.slice(0, 1)); // Take first recommendation
+      }
     });
     
-    // Add generic recommendations if no specific gaps
+    // Add message if no specific gaps identified
     if (focusAreas.length === 0) {
-      focusAreas.push("Continue practicing to maintain strong performance");
-      resources.push("Advanced problem sets for enrichment");
+      focusAreas.push("🟢 No significant learning gaps identified - continue current study plan");
+      resources.push("Work on advanced problems to challenge understanding");
+      resources.push("Help classmates who are struggling with basic concepts");
     }
     
     return { focusAreas, resources };
@@ -322,7 +331,10 @@ export default function StudentReports() {
                     <div className={`flex items-center text-xs ${config.text}`}>
                       <IconComponent className="w-3 h-3 mr-1" />
                       <span data-testid={`text-gap-stats-${gap.id}`}>
-                        {gap.questionsIncorrect} out of {gap.totalQuestions} questions {gap.severity === 'strong' ? 'correct' : 'incorrect'}
+                        {gap.totalQuestions > 0 
+                          ? `${gap.questionsIncorrect} out of ${gap.totalQuestions} questions ${gap.severity === 'strong' ? 'correct' : 'incorrect'}`
+                          : `No questions attempted yet - Review threshold: ${gap.masteryThreshold}%`
+                        }
                       </span>
                     </div>
                   </div>
