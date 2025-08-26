@@ -615,8 +615,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         limit: req.query.limit ? parseInt(req.query.limit as string) : undefined,
         offset: req.query.offset ? parseInt(req.query.offset as string) : undefined,
       };
-      const questions = await storage.getQuestions(filters);
-      res.json(questions);
+      const result = await storage.getQuestions(filters);
+      res.json(result);
     } catch (error) {
       res.status(500).json({ message: "Failed to get questions" });
     }

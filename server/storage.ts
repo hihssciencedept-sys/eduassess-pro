@@ -49,7 +49,7 @@ export interface IStorage {
     search?: string;
     limit?: number;
     offset?: number;
-  }): Promise<Question[]>;
+  }): Promise<{ questions: Question[]; totalCount: number }>;
   getQuestion(id: string): Promise<Question | undefined>;
   createQuestion(question: InsertQuestion): Promise<Question>;
   updateQuestion(id: string, question: Partial<Question>): Promise<Question>;
@@ -229,9 +229,8 @@ export class DatabaseStorage implements IStorage {
     search?: string;
     limit?: number;
     offset?: number;
-  }): Promise<Question[]> {
-    let query = db.select().from(questions);
-    
+  }): Promise<{ questions: Question[]; totalCount: number }> {
+    // Build conditions for filtering
     const conditions = [];
     if (filters?.subjectId) {
       conditions.push(eq(questions.subjectId, filters.subjectId));
@@ -249,20 +248,33 @@ export class DatabaseStorage implements IStorage {
       conditions.push(like(questions.questionStem, `%${filters.search}%`));
     }
 
+    // Get total count without pagination
+    let countQuery = db.select({ count: sql<number>`count(*)` }).from(questions);
     if (conditions.length > 0) {
-      query = query.where(and(...conditions));
+      countQuery = countQuery.where(and(...conditions));
     }
+    const [{ count: totalCount }] = await countQuery;
 
-    query = query.orderBy(desc(questions.createdAt));
+    // Get paginated questions
+    let questionsQuery = db.select().from(questions);
+    if (conditions.length > 0) {
+      questionsQuery = questionsQuery.where(and(...conditions));
+    }
+    questionsQuery = questionsQuery.orderBy(desc(questions.createdAt));
 
     if (filters?.limit) {
-      query = query.limit(filters.limit);
+      questionsQuery = questionsQuery.limit(filters.limit);
     }
     if (filters?.offset) {
-      query = query.offset(filters.offset);
+      questionsQuery = questionsQuery.offset(filters.offset);
     }
 
-    return await query;
+    const questionsList = await questionsQuery;
+
+    return {
+      questions: questionsList,
+      totalCount: totalCount
+    };
   }
 
   async getQuestion(id: string): Promise<Question | undefined> {
@@ -545,7 +557,7 @@ export class DatabaseStorage implements IStorage {
       chapterId: quiz.chapterId || undefined,
     };
     
-    const availableQuestions = await this.getQuestions(filters);
+    const { questions: availableQuestions } = await this.getQuestions(filters);
     
     if (availableQuestions.length === 0) {
       throw new Error('No questions available for the specified criteria');

@@ -39,9 +39,12 @@ export default function QuestionBank() {
   queryString.set('limit', filters.limit.toString());
   queryString.set('offset', filters.offset.toString());
   
-  const { data: questions = [], isLoading } = useQuery<Question[]>({
+  const { data: questionsData, isLoading } = useQuery<{ questions: Question[]; totalCount: number }>({
     queryKey: [`/api/questions?${queryString.toString()}`],
   });
+
+  const questions = questionsData?.questions || [];
+  const totalCount = questionsData?.totalCount || 0;
 
   const { data: subjects = [] } = useQuery<Array<{ id: string; name: string }>>({
     queryKey: ["/api/subjects"],
@@ -395,9 +398,9 @@ export default function QuestionBank() {
           {questions.length > 0 && (
             <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
               <div className="text-sm text-muted" data-testid="text-pagination-info">
-                Showing {filters.offset + 1} to {Math.min(filters.offset + filters.limit, filters.offset + questions.length)} of {questions.length} questions
+                Showing {filters.offset + 1} to {Math.min(filters.offset + filters.limit, totalCount)} of {totalCount} questions
               </div>
-              <div className="flex space-x-2">
+              <div className="flex items-center space-x-2">
                 <Button 
                   variant="outline" 
                   size="sm" 
@@ -408,11 +411,77 @@ export default function QuestionBank() {
                   <ChevronLeft className="h-4 w-4" />
                   Previous
                 </Button>
+                
+                {/* Page Numbers */}
+                <div className="flex space-x-1">
+                  {(() => {
+                    const currentPage = Math.floor(filters.offset / filters.limit) + 1;
+                    const totalPages = Math.ceil(totalCount / filters.limit);
+                    const startPage = Math.max(1, currentPage - 2);
+                    const endPage = Math.min(totalPages, currentPage + 2);
+                    
+                    const pageButtons = [];
+                    
+                    // First page
+                    if (startPage > 1) {
+                      pageButtons.push(
+                        <Button
+                          key={1}
+                          variant={currentPage === 1 ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => setFilters(prev => ({ ...prev, offset: 0 }))}
+                          className="w-8 h-8 p-0"
+                        >
+                          1
+                        </Button>
+                      );
+                      if (startPage > 2) {
+                        pageButtons.push(<span key="ellipsis1" className="px-1">...</span>);
+                      }
+                    }
+                    
+                    // Page range
+                    for (let page = startPage; page <= endPage; page++) {
+                      pageButtons.push(
+                        <Button
+                          key={page}
+                          variant={currentPage === page ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => setFilters(prev => ({ ...prev, offset: (page - 1) * filters.limit }))}
+                          className="w-8 h-8 p-0"
+                        >
+                          {page}
+                        </Button>
+                      );
+                    }
+                    
+                    // Last page
+                    if (endPage < totalPages) {
+                      if (endPage < totalPages - 1) {
+                        pageButtons.push(<span key="ellipsis2" className="px-1">...</span>);
+                      }
+                      pageButtons.push(
+                        <Button
+                          key={totalPages}
+                          variant={currentPage === totalPages ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => setFilters(prev => ({ ...prev, offset: (totalPages - 1) * filters.limit }))}
+                          className="w-8 h-8 p-0"
+                        >
+                          {totalPages}
+                        </Button>
+                      );
+                    }
+                    
+                    return pageButtons;
+                  })()}
+                </div>
+                
                 <Button 
                   variant="outline" 
                   size="sm" 
                   onClick={nextPage}
-                  disabled={questions.length < filters.limit}
+                  disabled={filters.offset + filters.limit >= totalCount}
                   data-testid="button-next-page"
                 >
                   Next
