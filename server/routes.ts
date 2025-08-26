@@ -773,9 +773,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           // Update image URLs to reference local files if they exist in the ZIP
           parsedQuestions.forEach(question => {
-            if (question.imageUrl && imageFiles.has(question.imageUrl)) {
-              // For now, keep the original reference - could be enhanced to upload to object storage
-              console.log(`Found image in ZIP: ${question.imageUrl}`);
+            if (question.imageUrl) {
+              // Try exact match first
+              if (imageFiles.has(question.imageUrl)) {
+                question.imageUrl = imageFiles.get(question.imageUrl);
+                console.log(`Mapped image: ${question.imageUrl.substring(0, 50)}...`);
+              } else {
+                // Try with assets/ prefix
+                const assetPath = `assets/${question.imageUrl}`;
+                if (imageFiles.has(assetPath)) {
+                  question.imageUrl = imageFiles.get(assetPath);
+                  console.log(`Mapped image with assets/ prefix: ${assetPath}`);
+                } else {
+                  // Try finding by filename only
+                  const filename = question.imageUrl.split('/').pop();
+                  for (const [imagePath, imageData] of imageFiles.entries()) {
+                    if (imagePath.endsWith(filename)) {
+                      question.imageUrl = imageData;
+                      console.log(`Mapped image by filename: ${filename} -> ${imagePath}`);
+                      break;
+                    }
+                  }
+                }
+              }
             }
           });
           
