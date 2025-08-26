@@ -306,7 +306,23 @@ export class DatabaseStorage implements IStorage {
       .from(questions)
       .where(sql`${questions.createdAt} >= ${afterDate}`);
     
-    // Then delete them
+    if (questionsToDelete.length === 0) {
+      return [];
+    }
+
+    const questionIds = questionsToDelete.map(q => q.id);
+    
+    // Delete quiz questions relationships first
+    await db.delete(quizQuestions).where(
+      inArray(quizQuestions.questionId, questionIds)
+    );
+
+    // Delete student answers for these questions
+    await db.delete(studentAnswers).where(
+      inArray(studentAnswers.questionId, questionIds)
+    );
+    
+    // Finally delete the questions
     await db.delete(questions).where(sql`${questions.createdAt} >= ${afterDate}`);
     
     return questionsToDelete;
