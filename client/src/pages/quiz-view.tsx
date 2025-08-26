@@ -95,7 +95,7 @@ export default function QuizView() {
         </div>
         
         <div className="mt-4 sm:mt-0 flex space-x-3">
-          <Link href={`/quiz-generator?edit=${quiz.id}`}>
+          <Link href={`/quiz-edit/${quiz.id}`}>
             <Button data-testid="button-edit-quiz">
               <Edit3 className="w-4 h-4 mr-2" />
               Edit Quiz
