@@ -569,7 +569,7 @@ export default function QuizTaking() {
                 <div key={index} className="flex items-center space-x-2">
                   <RadioGroupItem value={option} id={`option-${index}`} />
                   <Label htmlFor={`option-${index}`} className="flex-1 cursor-pointer">
-                    {option}
+                    <span dangerouslySetInnerHTML={{ __html: option }} />
                   </Label>
                 </div>
               ))}

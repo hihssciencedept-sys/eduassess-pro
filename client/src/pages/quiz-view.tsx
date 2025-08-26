@@ -258,9 +258,10 @@ export default function QuizView() {
                               <span className="font-medium text-gray-600">
                                 {String.fromCharCode(65 + optionIndex)}.
                               </span>
-                              <span className={option === item.question.correctAnswer ? 'text-green-800 font-medium' : 'text-gray-900'}>
-                                {option}
-                              </span>
+                              <span 
+                                className={option === item.question.correctAnswer ? 'text-green-800 font-medium' : 'text-gray-900'}
+                                dangerouslySetInnerHTML={{ __html: option }}
+                              />
                               {option === item.question.correctAnswer && (
                                 <CheckCircle className="w-4 h-4 text-green-600 ml-auto" />
                               )}
