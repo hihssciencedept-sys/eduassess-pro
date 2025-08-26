@@ -284,8 +284,16 @@ export default function QuestionBank() {
                     <tr key={question.id} className="hover:bg-gray-50" data-testid={`row-question-${question.id}`}>
                       <td className="px-6 py-4">
                         <div className="text-sm font-medium text-gray-900">
-                          {/* Extract plain text from rich HTML content */}
-                          {((question as any).questionStem || question.content || '').replace(/<[^>]*>/g, '').substring(0, 100)}
+                          {/* Preserve basic formatting in preview */}
+                          <span 
+                            dangerouslySetInnerHTML={{ 
+                              __html: ((question as any).questionStem || question.content || '')
+                                .replace(/<\/?(div|p|span|blockquote)[^>]*>/gi, ' ') // Remove block elements but keep content
+                                .replace(/<br\s*\/?>/gi, ' ') // Replace br with spaces
+                                .replace(/<(?!\/?(?:sup|sub|strong|b|i|em)\b)[^>]*>/gi, '') // Keep only formatting tags
+                                .substring(0, 100)
+                            }}
+                          />
                           {((question as any).questionStem || question.content || '').length > 100 && '...'}
                         </div>
                         <div className="text-xs text-muted mt-1">
