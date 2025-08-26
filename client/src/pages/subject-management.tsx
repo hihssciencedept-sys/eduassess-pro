@@ -187,16 +187,34 @@ export default function SubjectManagement() {
   // Unified import mutation
   const unifiedImportMutation = useMutation({
     mutationFn: async (formData: FormData) => {
+      console.log("Starting curriculum import...");
       const response = await fetch("/api/curriculum/import", {
         method: "POST",
         body: formData,
       });
+      console.log("Response status:", response.status);
+      
+      const responseText = await response.text();
+      console.log("Response text:", responseText);
+      
       if (!response.ok) {
-        throw new Error("Failed to import curriculum data");
+        let errorMessage = "Failed to import curriculum data";
+        try {
+          const errorData = JSON.parse(responseText);
+          errorMessage = errorData.message || errorMessage;
+          if (errorData.details) {
+            errorMessage += ` - ${errorData.details}`;
+          }
+        } catch (e) {
+          errorMessage = responseText || errorMessage;
+        }
+        throw new Error(errorMessage);
       }
-      return response.json();
+      
+      return JSON.parse(responseText);
     },
     onSuccess: (data) => {
+      console.log("Import successful:", data);
       queryClient.invalidateQueries({ queryKey: ["/api/subjects"] });
       queryClient.invalidateQueries({ queryKey: ["/api/chapters"] });
       queryClient.invalidateQueries({ queryKey: ["/api/objectives"] });
@@ -204,8 +222,18 @@ export default function SubjectManagement() {
         title: "Import Successful", 
         description: `Successfully imported ${data.subjectCount || 0} subjects, ${data.chapterCount || 0} chapters, and ${data.objectiveCount || 0} learning objectives`,
       });
+      
+      if (data.errors && data.errors.length > 0) {
+        console.warn("Import had errors:", data.errors);
+        toast({
+          title: "Import completed with warnings",
+          description: `${data.errors.length} rows had issues. Check console for details.`,
+          variant: "destructive",
+        });
+      }
     },
     onError: (error: Error) => {
+      console.error("Import failed:", error);
       toast({
         title: "Import Failed",
         description: error.message,
@@ -268,8 +296,16 @@ export default function SubjectManagement() {
   };
 
   const handleUnifiedImport = (file: File) => {
+    console.log("Handling file upload:", file.name, file.size, "bytes");
     const formData = new FormData();
     formData.append("file", file);
+    
+    // Show a loading toast
+    toast({
+      title: "Processing Upload",
+      description: `Processing ${file.name}...`,
+    });
+    
     unifiedImportMutation.mutate(formData);
   };
 
