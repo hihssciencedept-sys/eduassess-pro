@@ -1461,7 +1461,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/quizzes", async (req, res) => {
     try {
-      const quizData = insertQuizSchema.parse(req.body);
+      // Add createdBy from authenticated user session
+      const userId = (req.session as any).userId;
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+      
+      const requestWithUser = {
+        ...req.body,
+        createdBy: userId
+      };
+      
+      const quizData = insertQuizSchema.parse(requestWithUser);
       
       // Validate difficulty distribution adds up to 100%
       const { easyPercentage = 0, mediumPercentage = 0, hardPercentage = 0 } = quizData;
