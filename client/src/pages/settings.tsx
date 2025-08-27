@@ -8,8 +8,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Settings as SettingsIcon, User, Lock } from "lucide-react";
 
-import TopNavigation from "@/components/TopNavigation";
-
 export default function Settings() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -106,8 +104,7 @@ export default function Settings() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <TopNavigation />
+    <div className="bg-gray-50 dark:bg-gray-900">
       <div className="container mx-auto px-4 py-8 max-w-4xl">
       <div className="flex items-center gap-3 mb-8">
         <SettingsIcon className="h-8 w-8 text-blue-600" />

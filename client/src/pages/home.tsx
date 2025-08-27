@@ -2,8 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BookOpen, Users, FileText, BarChart3, GraduationCap, Clock } from "lucide-react";
 import { Link } from "wouter";
-import TopNavigation from "@/components/TopNavigation";
-
 export default function Home() {
   // Fetch dashboard statistics
   const { data: stats, isLoading: statsLoading } = useQuery({
@@ -15,8 +13,7 @@ export default function Home() {
   });
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <TopNavigation />
+    <div className="bg-gray-50 dark:bg-gray-900">
 
       {/* Main Content */}
       <main className="container mx-auto px-4 py-8">

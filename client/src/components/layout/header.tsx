@@ -1,7 +1,15 @@
 import { Link, useLocation } from "wouter";
-import { Bell, GraduationCap } from "lucide-react";
+import { Bell, GraduationCap, LogOut, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuTrigger, 
+  DropdownMenuItem 
+} from "@/components/ui/dropdown-menu";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 const navigation = [
   { name: "Dashboard", href: "/dashboard", id: "dashboard" },
@@ -15,16 +23,30 @@ const navigation = [
 
 export default function Header() {
   const [location] = useLocation();
+  const { toast } = useToast();
+
+  const handleLogout = async () => {
+    try {
+      await apiRequest("POST", "/api/auth/logout");
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      toast({
+        title: "Success",
+        description: "Logged out successfully!",
+      });
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
+  };
 
   return (
     <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           <div className="flex items-center space-x-4">
-            <Link href="/" className="flex items-center space-x-2" data-testid="link-home">
+            <div className="flex items-center space-x-2" data-testid="logo">
               <GraduationCap className="h-8 w-8 text-primary" />
               <h1 className="text-xl font-bold text-gray-900">EduAssess Pro</h1>
-            </Link>
+            </div>
             <nav className="hidden md:flex space-x-8">
               {navigation.map((item) => {
                 const isActive = location === item.href || (item.href === "/dashboard" && location === "/");
@@ -49,15 +71,36 @@ export default function Header() {
             <Button variant="ghost" size="icon" data-testid="button-notifications">
               <Bell className="h-5 w-5" />
             </Button>
-            <div className="flex items-center space-x-2">
-              <span className="hidden sm:block text-sm text-gray-700" data-testid="text-user-name">
-                Mr. Desmond Chan
-              </span>
-              <Badge variant="secondary" data-testid="badge-role">Teacher</Badge>
-              <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
-                <span className="text-xs font-medium text-gray-600">DC</span>
-              </div>
-            </div>
+            {/* User Menu Dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="flex items-center space-x-2 hover:bg-gray-100" data-testid="button-user-menu">
+                  <span className="hidden sm:block text-sm text-gray-700" data-testid="text-user-name">
+                    Mr. Desmond Chan
+                  </span>
+                  <Badge variant="secondary" data-testid="badge-role">Teacher</Badge>
+                  <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
+                    <span className="text-xs font-medium text-gray-600">DC</span>
+                  </div>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <Link href="/settings">
+                  <DropdownMenuItem className="cursor-pointer" data-testid="menu-settings">
+                    <Settings className="h-4 w-4 mr-2" />
+                    Account Settings
+                  </DropdownMenuItem>
+                </Link>
+                <DropdownMenuItem 
+                  onClick={handleLogout}
+                  className="cursor-pointer text-red-600 dark:text-red-400"
+                  data-testid="menu-logout"
+                >
+                  <LogOut className="h-4 w-4 mr-2" />
+                  Sign Out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </div>
