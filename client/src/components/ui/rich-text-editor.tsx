@@ -3,12 +3,133 @@ import StarterKit from '@tiptap/starter-kit';
 import Superscript from '@tiptap/extension-superscript';
 import Subscript from '@tiptap/extension-subscript';
 import Image from '@tiptap/extension-image';
+import { Node, mergeAttributes } from '@tiptap/core';
 import { Button } from '@/components/ui/button';
 import { 
   Bold, Italic, Strikethrough, Code, List, ListOrdered,
   Quote, Undo, Redo, Superscript as SuperIcon, Subscript as SubIcon,
   ImageIcon, Trash2
 } from 'lucide-react';
+
+// Custom ResizableImage extension
+const ResizableImage = Node.create({
+  name: 'resizableImage',
+  
+  group: 'block',
+  
+  atom: true,
+  
+  addAttributes() {
+    return {
+      src: {
+        default: null,
+      },
+      alt: {
+        default: null,
+      },
+      width: {
+        default: null,
+      },
+      height: {
+        default: null,
+      },
+    }
+  },
+
+  parseHTML() {
+    return [
+      {
+        tag: 'img[src]',
+      },
+    ]
+  },
+
+  renderHTML({ HTMLAttributes }) {
+    return ['img', mergeAttributes(HTMLAttributes, {
+      class: 'resizable-image max-w-full h-auto rounded-lg cursor-pointer',
+      draggable: false,
+      style: HTMLAttributes.width ? `width: ${HTMLAttributes.width}px; height: auto;` : '',
+    })]
+  },
+
+  addNodeView() {
+    return ({ node, updateAttributes, editor }) => {
+      const container = document.createElement('div');
+      container.className = 'image-wrapper relative inline-block group';
+      
+      const img = document.createElement('img');
+      img.src = node.attrs.src;
+      img.alt = node.attrs.alt || '';
+      img.className = 'resizable-image max-w-full h-auto rounded-lg';
+      img.draggable = false;
+      
+      if (node.attrs.width) {
+        img.style.width = `${node.attrs.width}px`;
+        img.style.height = 'auto';
+      }
+
+      // Create resize handles
+      const resizeHandle = document.createElement('div');
+      resizeHandle.className = 'resize-handle absolute bottom-0 right-0 w-4 h-4 bg-blue-500 cursor-se-resize opacity-0 group-hover:opacity-100 transition-opacity';
+      resizeHandle.innerHTML = '↘';
+      resizeHandle.style.fontSize = '10px';
+      resizeHandle.style.color = 'white';
+      resizeHandle.style.textAlign = 'center';
+      resizeHandle.style.lineHeight = '16px';
+
+      let isResizing = false;
+      let startX = 0;
+      let startWidth = 0;
+
+      resizeHandle.addEventListener('mousedown', (e) => {
+        isResizing = true;
+        startX = e.clientX;
+        startWidth = img.offsetWidth;
+        e.preventDefault();
+        document.body.style.cursor = 'se-resize';
+      });
+
+      document.addEventListener('mousemove', (e) => {
+        if (!isResizing) return;
+        
+        const deltaX = e.clientX - startX;
+        const newWidth = Math.max(100, Math.min(800, startWidth + deltaX));
+        
+        img.style.width = `${newWidth}px`;
+        img.style.height = 'auto';
+        
+        updateAttributes({
+          width: newWidth,
+        });
+      });
+
+      document.addEventListener('mouseup', () => {
+        if (isResizing) {
+          isResizing = false;
+          document.body.style.cursor = 'default';
+        }
+      });
+
+      container.appendChild(img);
+      container.appendChild(resizeHandle);
+      
+      return {
+        dom: container,
+      };
+    }
+  },
+
+  addCommands() {
+    return {
+      setResizableImage: (options) => ({ commands }) => {
+        return commands.insertContent({
+          type: this.name,
+          attrs: options,
+        })
+      },
+    }
+  },
+});
 
 interface RichTextEditorProps {
   content: string;
@@ -28,11 +149,7 @@ export function RichTextEditor({
       StarterKit,
       Superscript,
       Subscript,
-      Image.configure({
-        HTMLAttributes: {
-          class: 'max-w-full h-auto rounded-lg',
-        },
-      }),
+      ResizableImage,
     ],
     content,
     onUpdate: ({ editor }) => {
@@ -53,7 +170,7 @@ export function RichTextEditor({
       
       try {
         const imageUrl = await onImageUpload(file);
-        editor.chain().focus().setImage({ src: imageUrl }).run();
+        editor.chain().focus().setResizableImage({ src: imageUrl }).run();
       } catch (error) {
         console.error('Image upload failed:', error);
       }
