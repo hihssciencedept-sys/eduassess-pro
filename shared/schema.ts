@@ -69,7 +69,7 @@ export const questions = pgTable("questions", {
   points: integer("points").default(1),
   timeLimit: integer("time_limit"), // in seconds
   imageUrl: text("image_url"), // Path to uploaded image
-  subjectId: uuid("subject_id").references(() => subjects.id).notNull(),
+  subjectId: uuid("subject_id").references(() => subjects.id), // Made optional for bulk imports
   chapterId: uuid("chapter_id").references(() => chapters.id),
   learningObjectiveId: uuid("learning_objective_id").references(() => learningObjectives.id),
   bloomLevel: text("bloom_level").notNull(),
