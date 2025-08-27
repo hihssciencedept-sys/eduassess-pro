@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { 
   Filter, Plus, Search, Edit, Copy, Trash2,
@@ -21,8 +23,11 @@ export default function QuestionBank() {
   const [filters, setFilters] = useState({
     search: "",
     subjectId: "",
+    chapterId: "",
+    learningObjectiveId: "",
     difficulty: "",
     bloomLevel: "",
+    showIncomplete: false,
     limit: 10,
     offset: 0
   });
@@ -34,8 +39,11 @@ export default function QuestionBank() {
   const queryString = new URLSearchParams();
   if (filters.search) queryString.set('search', filters.search);
   if (filters.subjectId) queryString.set('subjectId', filters.subjectId);
+  if (filters.chapterId) queryString.set('chapterId', filters.chapterId);
+  if (filters.learningObjectiveId) queryString.set('learningObjectiveId', filters.learningObjectiveId);
   if (filters.difficulty) queryString.set('difficulty', filters.difficulty);
   if (filters.bloomLevel) queryString.set('bloomLevel', filters.bloomLevel);
+  if (filters.showIncomplete) queryString.set('showIncomplete', 'true');
   queryString.set('limit', filters.limit.toString());
   queryString.set('offset', filters.offset.toString());
   
@@ -48,6 +56,16 @@ export default function QuestionBank() {
 
   const { data: subjects = [] } = useQuery<Array<{ id: string; name: string }>>({
     queryKey: ["/api/subjects"],
+  });
+
+  const { data: chapters = [] } = useQuery<Array<{ id: string; name: string; subjectId: string }>>({
+    queryKey: ['/api/subjects', filters.subjectId, 'chapters'],
+    enabled: !!filters.subjectId,
+  });
+
+  const { data: learningObjectives = [] } = useQuery<Array<{ id: string; name: string; chapterId: string }>>({
+    queryKey: ['/api/chapters', filters.chapterId, 'objectives'],
+    enabled: !!filters.chapterId,
   });
 
   // Delete question mutation
@@ -165,12 +183,36 @@ export default function QuestionBank() {
     setFilters({
       search: "",
       subjectId: "",
+      chapterId: "",
+      learningObjectiveId: "",
       difficulty: "",
       bloomLevel: "",
+      showIncomplete: false,
       limit: 10,
       offset: 0
     });
     queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
+  };
+
+  // Helper function to determine if a question is incomplete
+  const isIncomplete = (question: Question) => {
+    const hasAnswer = question.correctAnswer || (question.options && question.options.length > 0);
+    const hasSubject = !!question.subjectId;
+    const hasChapter = !!question.chapterId;
+    const hasLearningObjective = !!question.learningObjectiveId;
+    return !hasAnswer || !hasSubject || !hasChapter || !hasLearningObjective;
+  };
+
+  // Helper function to get incomplete indicators
+  const getIncompleteIndicators = (question: Question) => {
+    const indicators = [];
+    if (!question.correctAnswer && (!question.options || question.options.length === 0)) {
+      indicators.push('No Answer');
+    }
+    if (!question.subjectId) indicators.push('No Subject');
+    if (!question.chapterId) indicators.push('No Chapter');
+    if (!question.learningObjectiveId) indicators.push('No Learning Objective');
+    return indicators;
   };
 
   // Auto-reset to page 1 if no results and offset > 0
@@ -219,9 +261,15 @@ export default function QuestionBank() {
                 />
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Select value={filters.subjectId} onValueChange={(value) => handleFilterChange('subjectId', value)}>
-                <SelectTrigger className="w-[180px]" data-testid="select-subject">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+              <Select value={filters.subjectId} onValueChange={(value) => {
+                handleFilterChange('subjectId', value);
+                if (value === '' || value === 'all') {
+                  handleFilterChange('chapterId', '');
+                  handleFilterChange('learningObjectiveId', '');
+                }
+              }}>
+                <SelectTrigger data-testid="select-subject">
                   <SelectValue placeholder="All Subjects" />
                 </SelectTrigger>
                 <SelectContent>
@@ -233,9 +281,42 @@ export default function QuestionBank() {
                   ))}
                 </SelectContent>
               </Select>
+
+              <Select value={filters.chapterId} onValueChange={(value) => {
+                handleFilterChange('chapterId', value);
+                if (value === '' || value === 'all') {
+                  handleFilterChange('learningObjectiveId', '');
+                }
+              }} disabled={!filters.subjectId}>
+                <SelectTrigger data-testid="select-chapter">
+                  <SelectValue placeholder="All Chapters" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Chapters</SelectItem>
+                  {chapters.map((chapter) => (
+                    <SelectItem key={chapter.id} value={chapter.id}>
+                      {chapter.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={filters.learningObjectiveId} onValueChange={(value) => handleFilterChange('learningObjectiveId', value)} disabled={!filters.chapterId}>
+                <SelectTrigger data-testid="select-learning-objective">
+                  <SelectValue placeholder="All Learning Objectives" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Learning Objectives</SelectItem>
+                  {learningObjectives.map((objective) => (
+                    <SelectItem key={objective.id} value={objective.id}>
+                      {objective.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               
               <Select value={filters.difficulty} onValueChange={(value) => handleFilterChange('difficulty', value)}>
-                <SelectTrigger className="w-[150px]" data-testid="select-difficulty">
+                <SelectTrigger data-testid="select-difficulty">
                   <SelectValue placeholder="All Difficulties" />
                 </SelectTrigger>
                 <SelectContent>
@@ -247,7 +328,7 @@ export default function QuestionBank() {
               </Select>
               
               <Select value={filters.bloomLevel} onValueChange={(value) => handleFilterChange('bloomLevel', value)}>
-                <SelectTrigger className="w-[150px]" data-testid="select-bloom-level">
+                <SelectTrigger data-testid="select-bloom-level">
                   <SelectValue placeholder="All Bloom Levels" />
                 </SelectTrigger>
                 <SelectContent>
@@ -257,6 +338,18 @@ export default function QuestionBank() {
                   <SelectItem value="apply">Apply</SelectItem>
                 </SelectContent>
               </Select>
+
+              <div className="flex items-center space-x-2 px-3 py-2 border rounded-md">
+                <Checkbox 
+                  id="show-incomplete" 
+                  checked={filters.showIncomplete}
+                  onCheckedChange={(checked) => setFilters(prev => ({ ...prev, showIncomplete: !!checked, offset: 0 }))}
+                  data-testid="checkbox-show-incomplete"
+                />
+                <Label htmlFor="show-incomplete" className="text-sm cursor-pointer">
+                  Show incomplete only
+                </Label>
+              </div>
             </div>
           </div>
         </div>
@@ -332,7 +425,7 @@ export default function QuestionBank() {
                         </div>
                       </td>
                       <td className="px-6 py-4">
-                        <div className="flex flex-wrap gap-1">
+                        <div className="flex flex-wrap gap-1 mb-2">
                           {question.concepts?.map((concept, index) => (
                             <Badge key={index} variant="secondary" className="text-xs">
                               {concept}
@@ -342,6 +435,15 @@ export default function QuestionBank() {
                             {question.bloomLevel}
                           </Badge>
                         </div>
+                        {isIncomplete(question) && (
+                          <div className="flex flex-wrap gap-1">
+                            {getIncompleteIndicators(question).map((indicator, index) => (
+                              <Badge key={index} variant="destructive" className="text-xs">
+                                ⚠️ {indicator}
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
                       </td>
                       <td className="px-6 py-4">
                         <Badge className={`text-xs ${difficultyColors[question.difficulty as keyof typeof difficultyColors] || 'bg-gray-100 text-gray-800'}`}>

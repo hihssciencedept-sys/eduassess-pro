@@ -15,7 +15,7 @@ import type { Quiz, Subject, Chapter, LearningObjective } from "@shared/schema";
 interface QuizConfig {
   title: string;
   subjectId: string;
-  chapterId: string;
+  selectedChapters: string[];
   selectedObjectives: string[];
   questionCount: number | string;
   timeLimit: number | string;
@@ -31,7 +31,7 @@ export default function QuizGenerator() {
   const [config, setConfig] = useState<QuizConfig>({
     title: "",
     subjectId: "",
-    chapterId: "",
+    selectedChapters: [],
     selectedObjectives: [],
     questionCount: 10,
     timeLimit: 30,
@@ -66,22 +66,49 @@ export default function QuizGenerator() {
   });
 
   const { data: objectives = [] } = useQuery<LearningObjective[]>({
-    queryKey: ["/api/chapters", config.chapterId, "objectives"],
-    enabled: !!config.chapterId,
-    retry: false, // Don't retry on failure
-    onError: (error) => {
-      console.error('Failed to fetch objectives:', error);
-    }
+    queryKey: ["/api/chapters", config.selectedChapters, "objectives"],
+    queryFn: async () => {
+      if (config.selectedChapters.length === 0) return [];
+      
+      const allObjectives = [];
+      for (const chapterId of config.selectedChapters) {
+        const response = await fetch(`/api/chapters/${chapterId}/objectives`);
+        if (response.ok) {
+          const chapterObjectives = await response.json();
+          allObjectives.push(...chapterObjectives);
+        }
+      }
+      return allObjectives;
+    },
+    enabled: config.selectedChapters.length > 0,
+    retry: false,
   });
 
   // Query to get available questions count for preview
   const { data: availableQuestions = [] } = useQuery({
-    queryKey: ["/api/questions", config.subjectId, config.chapterId],
+    queryKey: ["/api/questions", config.subjectId, config.selectedChapters],
     queryFn: async () => {
       try {
         const params = new URLSearchParams();
         if (config.subjectId) params.append('subjectId', config.subjectId);
-        if (config.chapterId) params.append('chapterId', config.chapterId);
+        
+        // If specific chapters selected, filter by those
+        if (config.selectedChapters.length > 0) {
+          const allQuestions = [];
+          for (const chapterId of config.selectedChapters) {
+            const chapterParams = new URLSearchParams();
+            if (config.subjectId) chapterParams.append('subjectId', config.subjectId);
+            chapterParams.append('chapterId', chapterId);
+            
+            const response = await fetch(`/api/questions?${chapterParams}`);
+            if (response.ok) {
+              const data = await response.json();
+              const questions = Array.isArray(data.questions) ? data.questions : data;
+              allQuestions.push(...questions);
+            }
+          }
+          return allQuestions;
+        }
         
         let response = await fetch(`/api/questions?${params}`);
         if (!response.ok) {
@@ -92,8 +119,7 @@ export default function QuizGenerator() {
         let questions = Array.isArray(data.questions) ? data.questions : data;
         
         // If no questions found with subject filter, try getting unassigned questions
-        // This handles bulk-imported questions that don't have subjects assigned yet
-        if (questions.length === 0 && config.subjectId && !config.chapterId) {
+        if (questions.length === 0 && config.subjectId && config.selectedChapters.length === 0) {
           console.log('No questions found for subject, checking unassigned questions...');
           response = await fetch('/api/questions'); // Get all questions
           if (response.ok) {
@@ -130,7 +156,7 @@ export default function QuizGenerator() {
       setConfig({
         title: "",
         subjectId: "",
-        chapterId: "",
+        selectedChapters: [],
         selectedObjectives: [],
         questionCount: 10,
         timeLimit: 30,
@@ -200,12 +226,42 @@ export default function QuizGenerator() {
     });
   };
 
+  const handleChapterToggle = (chapterId: string, checked: boolean) => {
+    const newChapters = checked
+      ? [...config.selectedChapters, chapterId]
+      : config.selectedChapters.filter(id => id !== chapterId);
+    
+    updateConfig('selectedChapters', newChapters);
+    
+    // Clear selected objectives when chapters change
+    if (!checked) {
+      // Remove objectives that belong to this chapter
+      const objectivesToRemove = objectives
+        .filter(obj => obj.chapterId === chapterId)
+        .map(obj => obj.id);
+      const updatedObjectives = config.selectedObjectives.filter(
+        id => !objectivesToRemove.includes(id)
+      );
+      updateConfig('selectedObjectives', updatedObjectives);
+    }
+  };
+
   const handleObjectiveToggle = (objectiveId: string, checked: boolean) => {
     const newObjectives = checked
       ? [...config.selectedObjectives, objectiveId]
       : config.selectedObjectives.filter(id => id !== objectiveId);
     
     updateConfig('selectedObjectives', newObjectives);
+  };
+
+  const handleSelectAllObjectives = () => {
+    if (config.selectedObjectives.length === objectives.length) {
+      // Deselect all
+      updateConfig('selectedObjectives', []);
+    } else {
+      // Select all
+      updateConfig('selectedObjectives', objectives.map(obj => obj.id));
+    }
   };
 
   const handlePercentageChange = (field: 'easyPercentage' | 'mediumPercentage' | 'hardPercentage', value: number) => {
@@ -278,7 +334,7 @@ export default function QuizGenerator() {
       title: config.title,
       description: `Generated quiz for ${config.questionCount} questions`,
       subjectId: config.subjectId,
-      chapterId: config.chapterId || null,
+      chapterId: config.selectedChapters.length === 1 ? config.selectedChapters[0] : null, // Only set if single chapter
       timeLimit: config.timeLimit,
       totalPoints: config.questionCount,
       passingScore: 60,
@@ -330,48 +386,77 @@ export default function QuizGenerator() {
 
               <div>
                 <Label className="text-sm font-medium text-gray-700 mb-2 block">
-                  Subject & Chapter
+                  Subject
                 </Label>
-                <div className="grid grid-cols-2 gap-3">
-                  <Select value={config.subjectId} onValueChange={(value) => updateConfig('subjectId', value)}>
-                    <SelectTrigger data-testid="select-subject">
-                      <SelectValue placeholder="Select Subject" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {subjects.map((subject: Subject) => (
-                        <SelectItem key={subject.id} value={subject.id}>
-                          {subject.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  
-                  <Select 
-                    value={config.chapterId} 
-                    onValueChange={(value) => updateConfig('chapterId', value)}
-                    disabled={!config.subjectId}
-                  >
-                    <SelectTrigger data-testid="select-chapter">
-                      <SelectValue placeholder="Select Chapter" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {chapters.map((chapter: Chapter) => (
-                        <SelectItem key={chapter.id} value={chapter.id}>
-                          {chapter.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                <Select value={config.subjectId} onValueChange={(value) => {
+                  updateConfig('subjectId', value);
+                  updateConfig('selectedChapters', []); // Clear chapters when subject changes
+                  updateConfig('selectedObjectives', []); // Clear objectives when subject changes
+                }}>
+                  <SelectTrigger data-testid="select-subject">
+                    <SelectValue placeholder="Select Subject" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {subjects.map((subject: Subject) => (
+                      <SelectItem key={subject.id} value={subject.id}>
+                        {subject.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div>
                 <Label className="text-sm font-medium text-gray-700 mb-2 block">
-                  Learning Objectives
+                  Chapters
                 </Label>
+                <div className="space-y-2 max-h-40 overflow-y-auto border border-gray-200 rounded-lg p-3">
+                  {chapters.length === 0 ? (
+                    <p className="text-sm text-muted">Select a subject to see chapters</p>
+                  ) : (
+                    chapters.map((chapter: Chapter) => (
+                      <div key={chapter.id} className="flex items-center space-x-2">
+                        <Checkbox
+                          id={chapter.id}
+                          checked={config.selectedChapters.includes(chapter.id)}
+                          onCheckedChange={(checked) => handleChapterToggle(chapter.id, !!checked)}
+                          data-testid={`checkbox-chapter-${chapter.id}`}
+                        />
+                        <Label htmlFor={chapter.id} className="text-sm text-gray-700 cursor-pointer">
+                          {chapter.name}
+                        </Label>
+                      </div>
+                    ))
+                  )}
+                </div>
+                {config.selectedChapters.length > 0 && (
+                  <div className="text-xs text-blue-600 mt-1">
+                    {config.selectedChapters.length} chapter{config.selectedChapters.length !== 1 ? 's' : ''} selected
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <Label className="text-sm font-medium text-gray-700">
+                    Learning Objectives
+                  </Label>
+                  {objectives.length > 0 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleSelectAllObjectives}
+                      className="text-xs px-2 py-1 h-6"
+                      data-testid="button-select-all-objectives"
+                    >
+                      {config.selectedObjectives.length === objectives.length ? 'Clear All' : 'Select All'}
+                    </Button>
+                  )}
+                </div>
                 <div className="space-y-2 max-h-32 overflow-y-auto border border-gray-200 rounded-lg p-3">
                   {objectives.length === 0 ? (
-                    <p className="text-sm text-muted">Select a chapter to see learning objectives</p>
+                    <p className="text-sm text-muted">Select chapters to see learning objectives</p>
                   ) : (
                     objectives.map((objective: LearningObjective) => (
                       <div key={objective.id} className="flex items-center space-x-2">
@@ -388,6 +473,11 @@ export default function QuizGenerator() {
                     ))
                   )}
                 </div>
+                {config.selectedObjectives.length > 0 && (
+                  <div className="text-xs text-green-600 mt-1">
+                    {config.selectedObjectives.length} objective{config.selectedObjectives.length !== 1 ? 's' : ''} selected
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">

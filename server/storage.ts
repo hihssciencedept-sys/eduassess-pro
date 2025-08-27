@@ -46,9 +46,11 @@ export interface IStorage {
   getQuestions(filters?: {
     subjectId?: string;
     chapterId?: string;
+    learningObjectiveId?: string;
     difficulty?: string;
     bloomLevel?: string;
     search?: string;
+    showIncomplete?: boolean;
     limit?: number;
     offset?: number;
   }): Promise<{ questions: Question[]; totalCount: number }>;
@@ -249,9 +251,11 @@ export class DatabaseStorage implements IStorage {
   async getQuestions(filters?: {
     subjectId?: string;
     chapterId?: string;
+    learningObjectiveId?: string;
     difficulty?: string;
     bloomLevel?: string;
     search?: string;
+    showIncomplete?: boolean;
     limit?: number;
     offset?: number;
   }): Promise<{ questions: Question[]; totalCount: number }> {
@@ -263,6 +267,9 @@ export class DatabaseStorage implements IStorage {
     if (filters?.chapterId) {
       conditions.push(eq(questions.chapterId, filters.chapterId));
     }
+    if (filters?.learningObjectiveId) {
+      conditions.push(eq(questions.learningObjectiveId, filters.learningObjectiveId));
+    }
     if (filters?.difficulty) {
       conditions.push(eq(questions.difficulty, filters.difficulty));
     }
@@ -271,6 +278,17 @@ export class DatabaseStorage implements IStorage {
     }
     if (filters?.search) {
       conditions.push(like(questions.questionStem, `%${filters.search}%`));
+    }
+    if (filters?.showIncomplete) {
+      // Show only questions that are missing answer, subject, chapter, or learning objective
+      conditions.push(
+        sql`(
+          ${questions.correctAnswer} IS NULL OR 
+          ${questions.subjectId} IS NULL OR 
+          ${questions.chapterId} IS NULL OR 
+          ${questions.learningObjectiveId} IS NULL
+        )`
+      );
     }
 
     // Get total count without pagination
