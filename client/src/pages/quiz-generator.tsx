@@ -83,20 +83,36 @@ export default function QuizGenerator() {
         if (config.subjectId) params.append('subjectId', config.subjectId);
         if (config.chapterId) params.append('chapterId', config.chapterId);
         
-        const response = await fetch(`/api/questions?${params}`);
+        let response = await fetch(`/api/questions?${params}`);
         if (!response.ok) {
           console.error('Questions API failed:', response.status, response.statusText);
-          return []; // Return empty array instead of throwing
+          return []; 
         }
-        const data = await response.json();
-        return Array.isArray(data.questions) ? data.questions : data; // Handle both response formats
+        let data = await response.json();
+        let questions = Array.isArray(data.questions) ? data.questions : data;
+        
+        // If no questions found with subject filter, try getting unassigned questions
+        // This handles bulk-imported questions that don't have subjects assigned yet
+        if (questions.length === 0 && config.subjectId && !config.chapterId) {
+          console.log('No questions found for subject, checking unassigned questions...');
+          response = await fetch('/api/questions'); // Get all questions
+          if (response.ok) {
+            data = await response.json();
+            const allQuestions = Array.isArray(data.questions) ? data.questions : data;
+            // Filter to only show unassigned questions (subjectId is null)
+            questions = allQuestions.filter((q: any) => !q.subjectId);
+            console.log(`Found ${questions.length} unassigned questions`);
+          }
+        }
+        
+        return questions;
       } catch (error) {
         console.error('Error fetching questions:', error);
-        return []; // Return empty array on error
+        return []; 
       }
     },
     enabled: !!config.subjectId,
-    retry: false, // Don't retry on failure
+    retry: false,
   });
 
   const createQuizMutation = useMutation({
@@ -553,9 +569,16 @@ export default function QuizGenerator() {
                       </span>
                     </div>
                     {preview.totalQuestions === 0 && (
-                      <div className="bg-red-50 border border-red-200 rounded-md p-3 mb-3">
-                        <p className="text-sm text-red-700">
-                          ⚠️ No questions found for your selection. Please select different criteria or add questions to the question bank.
+                      <div className="bg-yellow-50 border border-yellow-200 rounded-md p-3 mb-3">
+                        <p className="text-sm text-yellow-700">
+                          💡 No questions assigned to this subject yet. Import questions and assign them to subjects, or check the Question Bank for unassigned questions.
+                        </p>
+                      </div>
+                    )}
+                    {availableQuestions.length > 0 && availableQuestions.some((q: any) => !q.subjectId) && (
+                      <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-3">
+                        <p className="text-sm text-blue-700">
+                          ℹ️ Showing {availableQuestions.filter((q: any) => !q.subjectId).length} unassigned questions. You can use these or assign them to subjects first.
                         </p>
                       </div>
                     )}
