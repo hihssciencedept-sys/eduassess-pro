@@ -438,7 +438,7 @@ export default function QuestionBank() {
                         {isIncomplete(question) && (
                           <div className="flex flex-wrap gap-1">
                             {getIncompleteIndicators(question).map((indicator, index) => (
-                              <Badge key={index} variant="destructive" className="text-xs">
+                              <Badge key={index} variant="destructive" className="text-[10px] px-1 py-0.5 h-4 leading-none">
                                 ⚠️ {indicator}
                               </Badge>
                             ))}

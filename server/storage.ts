@@ -279,7 +279,7 @@ export class DatabaseStorage implements IStorage {
     if (filters?.search) {
       conditions.push(like(questions.questionStem, `%${filters.search}%`));
     }
-    if (filters?.showIncomplete) {
+    if (filters?.showIncomplete === true) {
       // Show only questions that are missing answer, subject, chapter, or learning objective
       conditions.push(
         sql`(
