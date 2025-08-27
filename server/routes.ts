@@ -802,25 +802,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "No file uploaded" });
       }
 
-      const { subjectId } = req.body;
+      const { subjectId } = req.body; // Optional for bulk imports
       // Use the authenticated user's ID instead of the one from request body
       const userId = (req.session as any).userId;
       const createdBy = userId;
       
-      // Validate subjectId is provided
-      if (!subjectId) {
-        return res.status(400).json({ 
-          message: "Subject ID is required. Please select a subject before importing questions." 
-        });
-      }
-      
-      // Verify the subject exists and belongs to the user
-      const existingSubjects = await storage.getSubjects();
-      const subject = existingSubjects.find(s => s.id === subjectId && s.createdBy === createdBy);
-      if (!subject) {
-        return res.status(400).json({ 
-          message: "Invalid subject ID or subject not found. Please select a valid subject." 
-        });
+      // For bulk imports, subjectId is optional - questions can be organized later
+      let validatedSubjectId = null;
+      if (subjectId) {
+        // If subjectId is provided, verify it exists and belongs to the user
+        const existingSubjects = await storage.getSubjects();
+        const subject = existingSubjects.find(s => s.id === subjectId && s.createdBy === createdBy);
+        if (subject) {
+          validatedSubjectId = subjectId;
+        } else {
+          console.warn(`Invalid subject ID provided: ${subjectId}, importing without subject assignment`);
+        }
       }
       const fileContent = req.file.buffer.toString('utf-8');
       const questions = [];
@@ -979,9 +976,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             correctAnswer: parsedQ.correctAnswer || '',
             difficulty: 'medium', // Default - can be edited later
             bloomLevel: 'understand', // Default - can be edited later
-            subjectId: subjectId,
-            chapterId: null, // Will be added manually later
-            learningObjectiveId: null, // Will be added manually later
+            subjectId: validatedSubjectId, // Optional - can be null for bulk imports
+            chapterId: null, // Will be assigned manually later
+            learningObjectiveId: null, // Will be assigned manually later
             concepts: [],
             createdBy: createdBy,
             imageUrl: parsedQ.imageUrl || null, // Support for question images
