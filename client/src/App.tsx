@@ -18,8 +18,9 @@ import ParentDashboard from "@/pages/parent-dashboard";
 import SubjectManagement from "@/pages/subject-management";
 import ClassManagement from "@/pages/class-management";
 import Header from "@/components/layout/header";
-import Landing from "@/pages/landing";
+import Login from "@/pages/login";
 import Home from "@/pages/home";
+import Settings from "@/pages/settings";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -39,7 +40,7 @@ function Router() {
     <div className="min-h-screen bg-background">
       <Switch>
         {isLoading || !isAuthenticated ? (
-          <Route path="/" component={Landing} />
+          <Route path="/" component={Login} />
         ) : (
           <>
             {/* Quiz taking route with no navigation - isolated for students */}
@@ -62,6 +63,7 @@ function Router() {
                   <Route path="/parent-dashboard" component={ParentDashboard} />
                   <Route path="/subject-management" component={SubjectManagement} />
                   <Route path="/classes" component={ClassManagement} />
+                  <Route path="/settings" component={Settings} />
                   <Route component={NotFound} />
                 </Switch>
               </main>

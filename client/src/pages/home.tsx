@@ -1,14 +1,26 @@
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { BookOpen, Users, FileText, Settings, LogOut } from "lucide-react";
+import { BookOpen, Users, FileText, Settings, LogOut, BarChart3 } from "lucide-react";
 import { Link } from "wouter";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Home() {
   const { user } = useAuth();
+  const { toast } = useToast();
 
-  const handleLogout = () => {
-    window.location.href = "/api/logout";
+  const handleLogout = async () => {
+    try {
+      await apiRequest("/api/auth/logout", { method: "POST" });
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      toast({
+        title: "Success",
+        description: "Logged out successfully!",
+      });
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
   };
 
   return (
@@ -107,12 +119,26 @@ export default function Home() {
           <Link href="/analytics">
             <Card className="hover:shadow-lg transition-shadow cursor-pointer" data-testid="card-analytics">
               <CardHeader>
-                <Settings className="h-8 w-8 text-red-600 mb-2" />
+                <BarChart3 className="h-8 w-8 text-red-600 mb-2" />
                 <CardTitle>Analytics</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-gray-600 dark:text-gray-300">
                   View detailed analytics and student performance reports.
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
+
+          <Link href="/settings">
+            <Card className="hover:shadow-lg transition-shadow cursor-pointer" data-testid="card-settings">
+              <CardHeader>
+                <Settings className="h-8 w-8 text-gray-600 mb-2" />
+                <CardTitle>Settings</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-gray-600 dark:text-gray-300">
+                  Update your profile, change password, and manage account settings.
                 </p>
               </CardContent>
             </Card>
