@@ -592,112 +592,90 @@ export class DatabaseStorage implements IStorage {
     const mediumPercentage = quiz.mediumPercentage || 50;
     const hardPercentage = quiz.hardPercentage || 20;
     
-    // Calculate target counts for each difficulty
-    const easyCount = Math.round((questionCount * easyPercentage) / 100);
-    const mediumCount = Math.round((questionCount * mediumPercentage) / 100);
-    const hardCount = Math.round((questionCount * hardPercentage) / 100);
-    
-    // Build comprehensive filters - handle multiple chapters and learning objectives
-    const baseFilters = {
-      subjectId: quiz.subjectId,
-      limit: 1000 // Get more questions to work with
-    };
-
-    // Try multiple query strategies to find enough questions
+    // Single efficient query: Get ALL questions for the subject first
     let availableQuestions: Question[] = [];
-    let queryStrategy = '';
+    
+    // Get all questions for the subject (including unassigned)
+    const { questions: allQuestions } = await this.getQuestions({ 
+      subjectId: quiz.subjectId,
+      limit: 1000 
+    });
+    
+    // If not enough, include unassigned questions
+    if (allQuestions.length < questionCount) {
+      const { questions: unassignedQuestions } = await this.getQuestions({ limit: 1000 });
+      const unassigned = unassignedQuestions.filter(q => !q.subjectId);
+      availableQuestions = [...allQuestions, ...unassigned];
+    } else {
+      availableQuestions = allQuestions;
+    }
 
-    // Strategy 1: Use selected chapters and objectives if provided
-    if (quiz.selectedChapters?.length && quiz.selectedObjectives?.length) {
-      queryStrategy = 'chapters + objectives';
-      // Query each combination of chapter and objective
-      for (const chapterId of quiz.selectedChapters) {
-        for (const learningObjectiveId of quiz.selectedObjectives) {
-          const { questions: chapterObjectiveQuestions } = await this.getQuestions({
-            ...baseFilters,
-            chapterId,
-            learningObjectiveId
-          });
-          availableQuestions.push(...chapterObjectiveQuestions);
-        }
-      }
+    // Filter by chapters and objectives in memory (much faster)
+    let filteredQuestions = availableQuestions;
+    
+    if (quiz.selectedChapters?.length) {
+      filteredQuestions = filteredQuestions.filter(q => 
+        quiz.selectedChapters!.includes(q.chapterId!) || !q.chapterId // Include unassigned
+      );
     }
     
-    // Strategy 2: If not enough, try just chapters
-    if (availableQuestions.length < questionCount && quiz.selectedChapters?.length) {
-      queryStrategy += (queryStrategy ? ' -> ' : '') + 'chapters only';
-      for (const chapterId of quiz.selectedChapters) {
-        const { questions: chapterQuestions } = await this.getQuestions({
-          ...baseFilters,
-          chapterId
-        });
-        availableQuestions.push(...chapterQuestions);
-      }
+    if (quiz.selectedObjectives?.length) {
+      filteredQuestions = filteredQuestions.filter(q => 
+        quiz.selectedObjectives!.includes(q.learningObjectiveId!) || !q.learningObjectiveId // Include unassigned
+      );
     }
 
-    // Strategy 3: Fall back to all subject questions (including unassigned)
-    if (availableQuestions.length < questionCount) {
-      queryStrategy += (queryStrategy ? ' -> ' : '') + 'all subject questions';
-      const { questions: subjectQuestions } = await this.getQuestions(baseFilters);
-      availableQuestions.push(...subjectQuestions);
-      
-      // Include unassigned questions if still not enough
-      if (subjectQuestions.length < questionCount) {
-        queryStrategy += ' + unassigned';
-        const { questions: unassignedQuestions } = await this.getQuestions({ limit: 1000 });
-        availableQuestions.push(...unassignedQuestions.filter(q => !q.subjectId));
-      }
+    // If still not enough after filtering, use all available questions
+    if (filteredQuestions.length < questionCount) {
+      filteredQuestions = availableQuestions;
     }
 
-    // Remove duplicates
-    const uniqueQuestions = availableQuestions.filter((q, index, arr) => 
-      arr.findIndex(item => item.id === q.id) === index
-    );
-
-    if (uniqueQuestions.length === 0) {
+    if (filteredQuestions.length === 0) {
       throw new Error('No questions available for the specified criteria');
     }
     
     // Separate questions by difficulty
-    const easyQuestions = uniqueQuestions.filter(q => q.difficulty === 'easy');
-    const mediumQuestions = uniqueQuestions.filter(q => q.difficulty === 'medium');
-    const hardQuestions = uniqueQuestions.filter(q => q.difficulty === 'hard');
+    const easyQuestions = filteredQuestions.filter(q => q.difficulty === 'easy');
+    const mediumQuestions = filteredQuestions.filter(q => q.difficulty === 'medium');
+    const hardQuestions = filteredQuestions.filter(q => q.difficulty === 'hard');
     
-    // Check if we have enough for requested distribution
     const availableByDifficulty = {
       easy: easyQuestions.length,
       medium: mediumQuestions.length,
       hard: hardQuestions.length,
-      total: uniqueQuestions.length
+      total: filteredQuestions.length
     };
 
-    if (uniqueQuestions.length < questionCount) {
+    if (filteredQuestions.length < questionCount) {
       throw new Error(
-        `Not enough questions available. Requested: ${questionCount}, Available: ${uniqueQuestions.length}. ` +
+        `Not enough questions available. Requested: ${questionCount}, Available: ${filteredQuestions.length}. ` +
         `Breakdown: ${availableByDifficulty.easy} easy, ${availableByDifficulty.medium} medium, ${availableByDifficulty.hard} hard. ` +
-        `Query strategy: ${queryStrategy}. Consider assigning more questions to chapters/objectives.`
+        `Consider adding more questions or reducing the quiz size.`
       );
     }
     
-    // Select questions for each difficulty level
+    // Calculate target counts for each difficulty - but be flexible
+    const easyCount = Math.round((questionCount * easyPercentage) / 100);
+    const mediumCount = Math.round((questionCount * mediumPercentage) / 100);
+    const hardCount = Math.round((questionCount * hardPercentage) / 100);
+    
+    // Select questions - be flexible with difficulty distribution
     const selectedQuestionIds: string[] = [];
     
-    // Select easy questions
+    // Try to get desired distribution, but fill with available questions if needed
     const selectedEasy = easyQuestions.slice(0, Math.min(easyCount, easyQuestions.length));
     selectedQuestionIds.push(...selectedEasy.map(q => q.id));
     
-    // Select medium questions
     const selectedMedium = mediumQuestions.slice(0, Math.min(mediumCount, mediumQuestions.length));
     selectedQuestionIds.push(...selectedMedium.map(q => q.id));
     
-    // Select hard questions
     const selectedHard = hardQuestions.slice(0, Math.min(hardCount, hardQuestions.length));
     selectedQuestionIds.push(...selectedHard.map(q => q.id));
     
-    // If we don't have enough questions of specific difficulties, fill with any available
+    // Fill remaining slots with any available questions
     const remaining = questionCount - selectedQuestionIds.length;
     if (remaining > 0) {
-      const unusedQuestions = uniqueQuestions.filter(q => !selectedQuestionIds.includes(q.id));
+      const unusedQuestions = filteredQuestions.filter(q => !selectedQuestionIds.includes(q.id));
       const additionalQuestions = unusedQuestions.slice(0, remaining);
       selectedQuestionIds.push(...additionalQuestions.map(q => q.id));
     }
