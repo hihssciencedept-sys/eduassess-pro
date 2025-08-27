@@ -101,12 +101,6 @@ export default function Login() {
           </CardContent>
         </Card>
 
-        {/* Default Credentials Note */}
-        <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg text-sm text-blue-700 dark:text-blue-300">
-          <p className="font-medium mb-1">Default Credentials:</p>
-          <p>Username: desmond</p>
-          <p>Password: 12345</p>
-        </div>
       </div>
     </div>
   );

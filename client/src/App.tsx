@@ -39,11 +39,8 @@ function Router() {
   return (
     <div className="min-h-screen bg-background">
       <Switch>
-        {isLoading || !isAuthenticated ? (
-          <>
-            <Route path="/" component={Login} />
-            <Route component={Login} />
-          </>
+        {!isAuthenticated ? (
+          <Route component={Login} />
         ) : (
           <>
             {/* Quiz taking route with no navigation - isolated for students */}
