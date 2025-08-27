@@ -1472,22 +1472,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
+      // Include selectedChapters and selectedObjectives from request body
+      const extendedQuizData = {
+        ...quizData,
+        selectedChapters: req.body.selectedChapters,
+        selectedObjectives: req.body.selectedObjectives
+      };
+      
       // Use the new method that creates quiz with questions
-      const quiz = await storage.createQuizWithQuestions(quizData);
+      const quiz = await storage.createQuizWithQuestions(extendedQuizData);
       res.status(201).json(quiz);
     } catch (error) {
       console.error("Quiz creation error:", error);
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       
-      if (errorMessage.includes('No questions available')) {
+      if (errorMessage.includes('Not enough questions') || errorMessage.includes('No questions available')) {
         return res.status(400).json({ 
-          message: "No questions available for the specified criteria. Please add questions or change your selection.",
-          error: errorMessage
+          message: errorMessage.includes('Not enough questions') ? errorMessage : "No questions available for the specified criteria. Please add questions or change your selection.",
+          error: errorMessage,
+          suggestion: "Try selecting fewer questions, different chapters, or assign more questions to your selected chapters and learning objectives."
         });
       }
       
       res.status(400).json({ 
-        message: "Invalid quiz data",
+        message: "Failed to create quiz. Please try again.",
         error: errorMessage
       });
     }

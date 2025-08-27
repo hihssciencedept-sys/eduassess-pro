@@ -340,7 +340,9 @@ export default function QuizGenerator() {
       easyPercentage: config.easyPercentage,
       mediumPercentage: config.mediumPercentage,
       hardPercentage: config.hardPercentage,
-      createdBy: "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a" // Default teacher ID
+      createdBy: "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a", // Default teacher ID
+      selectedChapters: config.selectedChapters,
+      selectedObjectives: config.selectedObjectives
     };
 
     createQuizMutation.mutate(quizData);

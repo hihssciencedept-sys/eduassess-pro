@@ -577,7 +577,10 @@ export class DatabaseStorage implements IStorage {
     return newQuiz;
   }
 
-  async createQuizWithQuestions(quiz: InsertQuiz): Promise<Quiz> {
+  async createQuizWithQuestions(quiz: InsertQuiz & { 
+    selectedChapters?: string[]; 
+    selectedObjectives?: string[]; 
+  }): Promise<Quiz> {
     // Create the quiz first
     const newQuiz = await this.createQuiz(quiz);
     
@@ -594,22 +597,87 @@ export class DatabaseStorage implements IStorage {
     const mediumCount = Math.round((questionCount * mediumPercentage) / 100);
     const hardCount = Math.round((questionCount * hardPercentage) / 100);
     
-    // Fetch available questions with filters
-    const filters = {
+    // Build comprehensive filters - handle multiple chapters and learning objectives
+    const baseFilters = {
       subjectId: quiz.subjectId,
-      chapterId: quiz.chapterId || undefined,
+      limit: 1000 // Get more questions to work with
     };
+
+    // Try multiple query strategies to find enough questions
+    let availableQuestions: Question[] = [];
+    let queryStrategy = '';
+
+    // Strategy 1: Use selected chapters and objectives if provided
+    if (quiz.selectedChapters?.length && quiz.selectedObjectives?.length) {
+      queryStrategy = 'chapters + objectives';
+      // Query each combination of chapter and objective
+      for (const chapterId of quiz.selectedChapters) {
+        for (const learningObjectiveId of quiz.selectedObjectives) {
+          const { questions: chapterObjectiveQuestions } = await this.getQuestions({
+            ...baseFilters,
+            chapterId,
+            learningObjectiveId
+          });
+          availableQuestions.push(...chapterObjectiveQuestions);
+        }
+      }
+    }
     
-    const { questions: availableQuestions } = await this.getQuestions(filters);
-    
-    if (availableQuestions.length === 0) {
+    // Strategy 2: If not enough, try just chapters
+    if (availableQuestions.length < questionCount && quiz.selectedChapters?.length) {
+      queryStrategy += (queryStrategy ? ' -> ' : '') + 'chapters only';
+      for (const chapterId of quiz.selectedChapters) {
+        const { questions: chapterQuestions } = await this.getQuestions({
+          ...baseFilters,
+          chapterId
+        });
+        availableQuestions.push(...chapterQuestions);
+      }
+    }
+
+    // Strategy 3: Fall back to all subject questions (including unassigned)
+    if (availableQuestions.length < questionCount) {
+      queryStrategy += (queryStrategy ? ' -> ' : '') + 'all subject questions';
+      const { questions: subjectQuestions } = await this.getQuestions(baseFilters);
+      availableQuestions.push(...subjectQuestions);
+      
+      // Include unassigned questions if still not enough
+      if (subjectQuestions.length < questionCount) {
+        queryStrategy += ' + unassigned';
+        const { questions: unassignedQuestions } = await this.getQuestions({ limit: 1000 });
+        availableQuestions.push(...unassignedQuestions.filter(q => !q.subjectId));
+      }
+    }
+
+    // Remove duplicates
+    const uniqueQuestions = availableQuestions.filter((q, index, arr) => 
+      arr.findIndex(item => item.id === q.id) === index
+    );
+
+    if (uniqueQuestions.length === 0) {
       throw new Error('No questions available for the specified criteria');
     }
     
     // Separate questions by difficulty
-    const easyQuestions = availableQuestions.filter(q => q.difficulty === 'easy');
-    const mediumQuestions = availableQuestions.filter(q => q.difficulty === 'medium');
-    const hardQuestions = availableQuestions.filter(q => q.difficulty === 'hard');
+    const easyQuestions = uniqueQuestions.filter(q => q.difficulty === 'easy');
+    const mediumQuestions = uniqueQuestions.filter(q => q.difficulty === 'medium');
+    const hardQuestions = uniqueQuestions.filter(q => q.difficulty === 'hard');
+    
+    // Check if we have enough for requested distribution
+    const availableByDifficulty = {
+      easy: easyQuestions.length,
+      medium: mediumQuestions.length,
+      hard: hardQuestions.length,
+      total: uniqueQuestions.length
+    };
+
+    if (uniqueQuestions.length < questionCount) {
+      throw new Error(
+        `Not enough questions available. Requested: ${questionCount}, Available: ${uniqueQuestions.length}. ` +
+        `Breakdown: ${availableByDifficulty.easy} easy, ${availableByDifficulty.medium} medium, ${availableByDifficulty.hard} hard. ` +
+        `Query strategy: ${queryStrategy}. Consider assigning more questions to chapters/objectives.`
+      );
+    }
     
     // Select questions for each difficulty level
     const selectedQuestionIds: string[] = [];
@@ -629,7 +697,7 @@ export class DatabaseStorage implements IStorage {
     // If we don't have enough questions of specific difficulties, fill with any available
     const remaining = questionCount - selectedQuestionIds.length;
     if (remaining > 0) {
-      const unusedQuestions = availableQuestions.filter(q => !selectedQuestionIds.includes(q.id));
+      const unusedQuestions = uniqueQuestions.filter(q => !selectedQuestionIds.includes(q.id));
       const additionalQuestions = unusedQuestions.slice(0, remaining);
       selectedQuestionIds.push(...additionalQuestions.map(q => q.id));
     }
