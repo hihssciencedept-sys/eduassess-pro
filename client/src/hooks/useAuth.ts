@@ -6,8 +6,9 @@ export function useAuth() {
     retry: false,
   });
 
-  // Consider user as not authenticated if there's a 401 error
-  const isAuthenticated = !!user && !error;
+  // User is authenticated if we have user data
+  // If data is null (401 error), user is not authenticated
+  const isAuthenticated = !!user;
 
   return {
     user,
