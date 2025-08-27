@@ -5,7 +5,7 @@ import { setupAuth, isAuthenticated, loginUser } from "./simpleAuth";
 import bcrypt from "bcrypt";
 import { 
   insertUserSchema, insertSubjectSchema, insertChapterSchema, insertLearningObjectiveSchema,
-  insertQuestionSchema, insertQuizSchema, insertStudentQuizAttemptSchema, insertStudentAnswerSchema,
+  insertQuestionSchema, updateQuestionSchema, insertQuizSchema, insertStudentQuizAttemptSchema, insertStudentAnswerSchema,
   insertClassSchema
 } from "@shared/schema";
 import multer from "multer";
@@ -763,11 +763,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         createdBy: userId
       };
       
-      const questionData = insertQuestionSchema.parse(questionDataWithUser);
+      // Use the more flexible update schema that allows partial updates
+      const questionData = updateQuestionSchema.parse(questionDataWithUser);
       const question = await storage.updateQuestion(req.params.id, questionData);
       res.json(question);
     } catch (error) {
       console.error("Question update error:", error);
+      console.error("Request body:", req.body);
+      console.error("Validation error details:", error instanceof Error ? error.message : error);
       res.status(400).json({ 
         message: "Invalid question data",
         error: error instanceof Error ? error.message : 'Unknown error'

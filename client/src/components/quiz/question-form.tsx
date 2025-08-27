@@ -97,12 +97,28 @@ export default function QuestionForm({ question, onSave, onCancel }: QuestionFor
       queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
       onSave?.(updatedQuestion);
     },
-    onError: () => {
+    onError: (error: any) => {
+      // Extract more specific error message from API response
+      let errorMessage = "Failed to update question. Please try again.";
+      if (error?.message) {
+        errorMessage = error.message;
+      } else if (error?.response) {
+        try {
+          const responseData = JSON.parse(error.response);
+          if (responseData?.error) {
+            errorMessage = responseData.error;
+          }
+        } catch (e) {
+          // Ignore parsing errors
+        }
+      }
+      
       toast({
         title: "Error",
-        description: "Failed to update question. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
+      console.error("Question update error:", error);
     }
   });
 

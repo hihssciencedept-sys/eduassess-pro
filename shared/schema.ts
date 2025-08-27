@@ -373,6 +373,30 @@ export const insertQuestionSchema = createInsertSchema(questions).omit({
   return data;
 });
 
+// More flexible schema for updates - allows partial data and null subjectId
+export const updateQuestionSchema = createInsertSchema(questions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  usageCount: true,
+  averageScore: true,
+}).extend({
+  // Legacy support - map old fields to new schema
+  title: z.string().optional(),
+  content: z.string().optional(),
+  // Allow subjectId to be null for bulk imported questions
+  subjectId: z.string().nullable().optional(),
+}).partial().transform((data) => {
+  // Transform legacy fields to new schema
+  if (data.title || data.content) {
+    data.questionStem = data.content || data.title || data.questionStem;
+  }
+  // Remove legacy fields
+  delete data.title;
+  delete data.content;
+  return data;
+});
+
 export const insertQuizSchema = createInsertSchema(quizzes).omit({
   id: true,
   createdAt: true,
