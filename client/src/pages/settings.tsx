@@ -79,6 +79,9 @@ export default function Settings() {
         newPassword: passwordData.newPassword
       });
       
+      // Refresh user data to maintain authentication state
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      
       setPasswordData({
         currentPassword: "",
         newPassword: "",
