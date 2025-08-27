@@ -35,11 +35,15 @@ export async function setupAuth(app: Express) {
 
 async function initializeDefaultUser() {
   try {
-    const existingUser = await storage.getUserByEmail("desmond@eduassess.com");
+    // Check for both old and new email formats
+    let existingUser = await storage.getUserByEmail("desmond");
+    if (!existingUser) {
+      existingUser = await storage.getUserByEmail("desmond@eduassess.com");
+    }
     if (!existingUser) {
       const hashedPassword = await bcrypt.hash("12345", 10);
       await storage.createUser({
-        email: "desmond@eduassess.com",
+        email: "desmond",
         name: "desmond",
         password: hashedPassword,
         role: "teacher"

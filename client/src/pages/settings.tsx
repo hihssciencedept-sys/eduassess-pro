@@ -131,15 +131,18 @@ export default function Settings() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">Username/Email</Label>
                 <Input
                   id="email"
-                  type="email"
+                  type="text"
                   value={profile.email}
                   onChange={(e) => setProfile({ ...profile, email: e.target.value })}
                   required
                   data-testid="input-profile-email"
                 />
+                <p className="text-xs text-gray-500">
+                  For contact: desmondchan78@gmail.com
+                </p>
               </div>
               <Button 
                 type="submit" 

@@ -8,7 +8,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { BookOpen } from "lucide-react";
 
 export default function Login() {
-  const [email, setEmail] = useState("desmond@eduassess.com");
+  const [email, setEmail] = useState("desmond");
   const [password, setPassword] = useState("12345");
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
@@ -68,10 +68,10 @@ export default function Login() {
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">Username</Label>
                 <Input
                   id="email"
-                  type="email"
+                  type="text"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -104,7 +104,7 @@ export default function Login() {
         {/* Default Credentials Note */}
         <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg text-sm text-blue-700 dark:text-blue-300">
           <p className="font-medium mb-1">Default Credentials:</p>
-          <p>Email: desmond@eduassess.com</p>
+          <p>Username: desmond</p>
           <p>Password: 12345</p>
         </div>
       </div>
