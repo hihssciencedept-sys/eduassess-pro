@@ -1956,18 +1956,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Create students
       let successCount = 0;
+      let duplicateCount = 0;
       for (const studentData of students) {
         try {
           await storage.createStudent(studentData);
           successCount++;
-        } catch (error) {
-          console.error("Error creating student:", error);
+        } catch (error: any) {
+          if (error?.code === '23505' && error?.constraint === 'users_email_unique') {
+            duplicateCount++;
+            console.log(`Skipped duplicate email: ${studentData.email}`);
+          } else {
+            console.error("Error creating student:", error);
+            errors.push(`Failed to create student ${studentData.name}: ${error.message}`);
+          }
         }
       }
 
+      const totalProcessed = successCount + duplicateCount;
+      let message = `Successfully imported ${successCount} students`;
+      if (duplicateCount > 0) {
+        message += `, ${duplicateCount} already existed (skipped)`;
+      }
+      
       res.status(201).json({ 
-        message: `Successfully imported ${successCount} students`, 
-        studentCount: successCount 
+        message,
+        studentCount: successCount,
+        duplicateCount,
+        totalProcessed
       });
 
     } catch (error) {
