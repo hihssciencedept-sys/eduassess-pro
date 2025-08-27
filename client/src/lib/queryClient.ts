@@ -29,13 +29,7 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
-    // Construct URL properly: first element is base, rest are path segments
-    const [basePath, ...segments] = queryKey as string[];
-    const url = segments.length > 0 
-      ? `${basePath}/${segments.join("/")}`
-      : basePath;
-    
-    const res = await fetch(url, {
+    const res = await fetch(queryKey.join("/") as string, {
       credentials: "include",
     });
 
