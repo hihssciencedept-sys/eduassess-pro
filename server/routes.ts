@@ -806,6 +806,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Use the authenticated user's ID instead of the one from request body
       const userId = (req.session as any).userId;
       const createdBy = userId;
+      
+      // Validate subjectId is provided
+      if (!subjectId) {
+        return res.status(400).json({ 
+          message: "Subject ID is required. Please select a subject before importing questions." 
+        });
+      }
+      
+      // Verify the subject exists and belongs to the user
+      const existingSubjects = await storage.getSubjects();
+      const subject = existingSubjects.find(s => s.id === subjectId && s.createdBy === createdBy);
+      if (!subject) {
+        return res.status(400).json({ 
+          message: "Invalid subject ID or subject not found. Please select a valid subject." 
+        });
+      }
       const fileContent = req.file.buffer.toString('utf-8');
       const questions = [];
       const errors = [];
@@ -975,6 +991,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const question = await storage.createQuestion(questionData);
           questions.push(question);
         } catch (error) {
+          console.error(`Question ${i + 1} creation failed:`, error);
           errors.push(`Question ${i + 1}: ${error.message}`);
         }
       }

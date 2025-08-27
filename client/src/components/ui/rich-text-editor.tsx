@@ -53,7 +53,7 @@ const ResizableImage = Node.create({
   },
 
   addNodeView() {
-    return ({ node, updateAttributes, editor }) => {
+    return ({ node, updateAttributes }) => {
       const container = document.createElement('div');
       container.className = 'image-wrapper relative inline-block group';
       
@@ -121,7 +121,7 @@ const ResizableImage = Node.create({
 
   addCommands() {
     return {
-      setResizableImage: (options) => ({ commands }) => {
+      setResizableImage: (options: { src: string; alt?: string; width?: number }) => ({ commands }: any) => {
         return commands.insertContent({
           type: this.name,
           attrs: options,
@@ -170,7 +170,7 @@ export function RichTextEditor({
       
       try {
         const imageUrl = await onImageUpload(file);
-        editor.chain().focus().setResizableImage({ src: imageUrl }).run();
+        (editor.chain().focus() as any).setResizableImage({ src: imageUrl }).run();
       } catch (error) {
         console.error('Image upload failed:', error);
       }
