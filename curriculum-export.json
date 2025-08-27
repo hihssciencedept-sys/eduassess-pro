@@ -1,0 +1,1750 @@
+{
+  "rawData": {
+    "subjects": [
+      {
+        "id": "4f2195d9-5ecf-492c-b489-e3c69c4e59c5",
+        "name": "Science Physics",
+        "createdBy": "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a",
+        "createdAt": "2025-08-26T16:57:54.837Z"
+      },
+      {
+        "id": "ac2ca830-abbc-4d81-a76c-4fbbda780d02",
+        "name": "Mathematics",
+        "createdBy": "7cef1a38-9b08-41cf-9b9a-2d7c2e9a1271",
+        "createdAt": "2025-08-27T03:32:46.132Z"
+      },
+      {
+        "id": "dd667d7f-1261-44c7-8fab-d6431eb7cd90",
+        "name": "Science",
+        "createdBy": "7cef1a38-9b08-41cf-9b9a-2d7c2e9a1271",
+        "createdAt": "2025-08-27T03:32:46.252Z"
+      },
+      {
+        "id": "e0166480-dccd-4f38-b22e-084933085087",
+        "name": "English",
+        "createdBy": "7cef1a38-9b08-41cf-9b9a-2d7c2e9a1271",
+        "createdAt": "2025-08-27T03:32:46.369Z"
+      }
+    ],
+    "chapters": [
+      {
+        "id": "f78b4174-9461-42e4-b665-6078bc2a8e58",
+        "name": "Chp 1 Units and Measurement",
+        "subjectId": "4f2195d9-5ecf-492c-b489-e3c69c4e59c5",
+        "orderIndex": 1,
+        "createdAt": "2025-08-26T16:57:54.958Z"
+      },
+      {
+        "id": "ba8c8a36-bc5d-4234-ad04-e3af589ecc5b",
+        "name": "Chp 2 Kinematics",
+        "subjectId": "4f2195d9-5ecf-492c-b489-e3c69c4e59c5",
+        "orderIndex": 2,
+        "createdAt": "2025-08-26T16:57:55.441Z"
+      },
+      {
+        "id": "2dc917ee-de2c-4ec9-900c-85343e953c9d",
+        "name": "Chp 3 Force and Pressure",
+        "subjectId": "4f2195d9-5ecf-492c-b489-e3c69c4e59c5",
+        "orderIndex": 3,
+        "createdAt": "2025-08-26T16:57:56.107Z"
+      },
+      {
+        "id": "26256250-8b18-449f-aed2-95b4acf40f45",
+        "name": "Chp 4 Dynamics",
+        "subjectId": "4f2195d9-5ecf-492c-b489-e3c69c4e59c5",
+        "orderIndex": 4,
+        "createdAt": "2025-08-26T16:57:56.769Z"
+      },
+      {
+        "id": "b3dc80fd-56af-43db-80ce-c5c06f7963a9",
+        "name": "Chp 5 Turning Effect of Forces",
+        "subjectId": "4f2195d9-5ecf-492c-b489-e3c69c4e59c5",
+        "orderIndex": 5,
+        "createdAt": "2025-08-26T16:57:57.128Z"
+      },
+      {
+        "id": "842c9fde-2483-40e5-8d6a-7c645da300aa",
+        "name": "Chp 6 Energy",
+        "subjectId": "4f2195d9-5ecf-492c-b489-e3c69c4e59c5",
+        "orderIndex": 6,
+        "createdAt": "2025-08-26T16:57:57.548Z"
+      },
+      {
+        "id": "0582c13a-c46c-4d93-a674-03bdbc6b14be",
+        "name": "Chp 7 Kinetic Particles Model of Matter",
+        "subjectId": "4f2195d9-5ecf-492c-b489-e3c69c4e59c5",
+        "orderIndex": 7,
+        "createdAt": "2025-08-26T16:57:57.969Z"
+      },
+      {
+        "id": "dc60b2b7-fd6d-4bc9-9665-daa1b27f0c5f",
+        "name": "Chp 8 Thermal Processes",
+        "subjectId": "4f2195d9-5ecf-492c-b489-e3c69c4e59c5",
+        "orderIndex": 8,
+        "createdAt": "2025-08-26T16:57:58.404Z"
+      },
+      {
+        "id": "27d6b764-8bd1-47ae-accc-46ad1436803a",
+        "name": "Algebra",
+        "subjectId": "ac2ca830-abbc-4d81-a76c-4fbbda780d02",
+        "orderIndex": 1,
+        "createdAt": "2025-08-27T03:32:46.491Z"
+      },
+      {
+        "id": "20ffea62-3e99-4f14-9be6-832a3aa6d530",
+        "name": "Geometry",
+        "subjectId": "ac2ca830-abbc-4d81-a76c-4fbbda780d02",
+        "orderIndex": 2,
+        "createdAt": "2025-08-27T03:32:46.613Z"
+      },
+      {
+        "id": "66f4cf7c-028e-4a1f-9bcb-aed22a9b8e33",
+        "name": "Statistics",
+        "subjectId": "ac2ca830-abbc-4d81-a76c-4fbbda780d02",
+        "orderIndex": 3,
+        "createdAt": "2025-08-27T03:32:46.731Z"
+      },
+      {
+        "id": "930fc823-4598-4566-9a98-1c184e399508",
+        "name": "Biology",
+        "subjectId": "dd667d7f-1261-44c7-8fab-d6431eb7cd90",
+        "orderIndex": 1,
+        "createdAt": "2025-08-27T03:32:46.849Z"
+      },
+      {
+        "id": "3e8f135d-a26d-4b90-afdf-329a44e00307",
+        "name": "Physics",
+        "subjectId": "dd667d7f-1261-44c7-8fab-d6431eb7cd90",
+        "orderIndex": 2,
+        "createdAt": "2025-08-27T03:32:46.967Z"
+      },
+      {
+        "id": "811a6d7c-45e0-4bdf-9176-f0df9cde1edd",
+        "name": "Chemistry",
+        "subjectId": "dd667d7f-1261-44c7-8fab-d6431eb7cd90",
+        "orderIndex": 3,
+        "createdAt": "2025-08-27T03:32:47.084Z"
+      },
+      {
+        "id": "59346458-8354-455f-93e8-ea90025670b6",
+        "name": "Grammar",
+        "subjectId": "e0166480-dccd-4f38-b22e-084933085087",
+        "orderIndex": 1,
+        "createdAt": "2025-08-27T03:32:47.201Z"
+      },
+      {
+        "id": "ef19ed6b-3eb8-4f6a-a179-405b1201e240",
+        "name": "Literature",
+        "subjectId": "e0166480-dccd-4f38-b22e-084933085087",
+        "orderIndex": 2,
+        "createdAt": "2025-08-27T03:32:47.319Z"
+      }
+    ],
+    "learningObjectives": [
+      {
+        "id": "8091ac55-3072-4a87-96d2-5f65391cdeb9",
+        "name": "understanding that physical quantities typically consist of a numerical magnitude and a unit",
+        "description": null,
+        "chapterId": "f78b4174-9461-42e4-b665-6078bc2a8e58",
+        "bloomLevel": "understanding",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:55.021Z"
+      },
+      {
+        "id": "aefc297f-fa6b-4aed-bcca-258482cfe9d5",
+        "name": "recall the following base quantities and their units",
+        "description": null,
+        "chapterId": "f78b4174-9461-42e4-b665-6078bc2a8e58",
+        "bloomLevel": "recall",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:55.081Z"
+      },
+      {
+        "id": "9276526a-56ef-4cdc-ac24-94c0429098f6",
+        "name": "use prefixes and their symbols to indicate decimal sub-multiples and multiples of the SI units",
+        "description": null,
+        "chapterId": "f78b4174-9461-42e4-b665-6078bc2a8e58",
+        "bloomLevel": "understanding",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:55.142Z"
+      },
+      {
+        "id": "4de66d26-7e95-4d4c-8c88-9b991196e457",
+        "name": "understanding of the orders of magnitude of the sizes of common objects",
+        "description": null,
+        "chapterId": "f78b4174-9461-42e4-b665-6078bc2a8e58",
+        "bloomLevel": "understanding",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:55.203Z"
+      },
+      {
+        "id": "7c9a6a5d-ea83-416d-9b7d-5979fe66a774",
+        "name": "select and explain the use of appropriate measuring instruments to measure or determine physical quantities",
+        "description": null,
+        "chapterId": "f78b4174-9461-42e4-b665-6078bc2a8e58",
+        "bloomLevel": "apply",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:55.263Z"
+      },
+      {
+        "id": "84e01075-b9b1-4bdb-a823-9af0c65515ed",
+        "name": "state what is meant by scalar and vector quantities and give common examples of each",
+        "description": null,
+        "chapterId": "f78b4174-9461-42e4-b665-6078bc2a8e58",
+        "bloomLevel": "recall",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:55.323Z"
+      },
+      {
+        "id": "d149933a-08a4-4ba1-a766-3232bf3ed87a",
+        "name": "state what is meant by speed and velocity",
+        "description": null,
+        "chapterId": "ba8c8a36-bc5d-4234-ad04-e3af589ecc5b",
+        "bloomLevel": "recall",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:55.501Z"
+      },
+      {
+        "id": "4b8892d0-8e1b-42fa-ac5a-c4617570d26f",
+        "name": "calculate average speed = distance travelled / time taken",
+        "description": null,
+        "chapterId": "ba8c8a36-bc5d-4234-ad04-e3af589ecc5b",
+        "bloomLevel": "apply",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:55.560Z"
+      },
+      {
+        "id": "f5a5ad55-ada6-4ed2-a300-1dbb0edafa6a",
+        "name": "state what is meant by uniform acceleration and calculate the value of acceleration using change in velocity / time taken",
+        "description": null,
+        "chapterId": "ba8c8a36-bc5d-4234-ad04-e3af589ecc5b",
+        "bloomLevel": "apply",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:55.620Z"
+      },
+      {
+        "id": "f9edf9da-5156-48f4-8274-388f563f2f1d",
+        "name": "interpret given examples of non-uniform acceleration",
+        "description": null,
+        "chapterId": "ba8c8a36-bc5d-4234-ad04-e3af589ecc5b",
+        "bloomLevel": "understanding",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:55.681Z"
+      },
+      {
+        "id": "121ccc16-9a67-4730-8b56-1e377912a839",
+        "name": "plot and interpret a distance-time graph and a speed-time graph for motion in one direction",
+        "description": null,
+        "chapterId": "ba8c8a36-bc5d-4234-ad04-e3af589ecc5b",
+        "bloomLevel": "apply",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:55.742Z"
+      },
+      {
+        "id": "47c05a0e-5cbe-46c8-b604-522122ffc019",
+        "name": "deduce from the shape of a distance-time graph when a body travelling in one direction",
+        "description": null,
+        "chapterId": "ba8c8a36-bc5d-4234-ad04-e3af589ecc5b",
+        "bloomLevel": "understanding",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:55.802Z"
+      },
+      {
+        "id": "1c52f6c5-561c-4e56-883c-c353a41ec611",
+        "name": "deduce from the shape of a speed-time graph when a body travelling in one direction",
+        "description": null,
+        "chapterId": "ba8c8a36-bc5d-4234-ad04-e3af589ecc5b",
+        "bloomLevel": "understanding",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:55.862Z"
+      },
+      {
+        "id": "10ec1983-7cfa-4697-b526-246f92e83c10",
+        "name": "calculate the area under a speed-time graph to determine the distance travelled for motion in one direction with uniform speed or uniform acceleration",
+        "description": null,
+        "chapterId": "ba8c8a36-bc5d-4234-ad04-e3af589ecc5b",
+        "bloomLevel": "apply",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:55.922Z"
+      },
+      {
+        "id": "3a994177-5d54-470e-b11d-55768865831d",
+        "name": "identify and distinguish between contact forces",
+        "description": null,
+        "chapterId": "2dc917ee-de2c-4ec9-900c-85343e953c9d",
+        "bloomLevel": "recall",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:56.168Z"
+      },
+      {
+        "id": "e22241ea-236f-42c3-abf6-79778f976be6",
+        "name": "state that mass is a measure of the amount of matter in a body",
+        "description": null,
+        "chapterId": "2dc917ee-de2c-4ec9-900c-85343e953c9d",
+        "bloomLevel": "recall",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:56.228Z"
+      },
+      {
+        "id": "de2cf624-edc6-48c4-9a5b-d1915cd91186",
+        "name": "state that a gravitational field is a region in which a mass experiences a force due to gravitational attraction",
+        "description": null,
+        "chapterId": "2dc917ee-de2c-4ec9-900c-85343e953c9d",
+        "bloomLevel": "recall",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:56.289Z"
+      },
+      {
+        "id": "585ec406-a16b-401a-ad00-2c24f4f434a9",
+        "name": "define gravitational field strength, g, as gravitational force per unit mass placed at that poin",
+        "description": null,
+        "chapterId": "2dc917ee-de2c-4ec9-900c-85343e953c9d",
+        "bloomLevel": "recall",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:56.349Z"
+      },
+      {
+        "id": "9e4a9b45-3263-4c41-ac34-4a0203ad1549",
+        "name": "distinguish between mass and weight",
+        "description": null,
+        "chapterId": "2dc917ee-de2c-4ec9-900c-85343e953c9d",
+        "bloomLevel": "recall",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:56.469Z"
+      },
+      {
+        "id": "9baae0f9-e626-405f-9ea2-1af979b1bed0",
+        "name": "recall and apply the relationship density = mass / volume to new situations or to solve related problems",
+        "description": null,
+        "chapterId": "2dc917ee-de2c-4ec9-900c-85343e953c9d",
+        "bloomLevel": "apply",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:56.529Z"
+      },
+      {
+        "id": "25735518-f2c9-4f2a-9341-20d5483a8080",
+        "name": "define pressure in terms of force and area",
+        "description": null,
+        "chapterId": "2dc917ee-de2c-4ec9-900c-85343e953c9d",
+        "bloomLevel": "recall",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:56.589Z"
+      },
+      {
+        "id": "5a27279d-6140-44c0-b823-d3a0966fb0f4",
+        "name": "recall and apply the relationship pressure = force / area to new situations or to solve related problems",
+        "description": null,
+        "chapterId": "2dc917ee-de2c-4ec9-900c-85343e953c9d",
+        "bloomLevel": "apply",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:56.649Z"
+      },
+      {
+        "id": "e54a88cc-d680-4b7c-9aeb-0e7c5ec4956a",
+        "name": "apply Newton's Laws to",
+        "description": null,
+        "chapterId": "26256250-8b18-449f-aed2-95b4acf40f45",
+        "bloomLevel": "apply",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:56.829Z"
+      },
+      {
+        "id": "24d6b919-f350-4ab4-96e2-b824b3f2415c",
+        "name": "identify forces acting on a body and draw free body diagram(s)",
+        "description": null,
+        "chapterId": "26256250-8b18-449f-aed2-95b4acf40f45",
+        "bloomLevel": "understanding",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:56.889Z"
+      },
+      {
+        "id": "c90844c2-5d2f-4dd8-ad67-d46942ac55ca",
+        "name": "explain the effects of friction on the motion of a body",
+        "description": null,
+        "chapterId": "26256250-8b18-449f-aed2-95b4acf40f45",
+        "bloomLevel": "understanding",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:57.008Z"
+      },
+      {
+        "id": "f6bd101a-55ee-4e78-9b23-de1b0e7d09fd",
+        "name": "describe the moment of a force about a pivot in terms of its turning effect and relate this to everyday examples",
+        "description": null,
+        "chapterId": "b3dc80fd-56af-43db-80ce-c5c06f7963a9",
+        "bloomLevel": "understanding",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:57.188Z"
+      },
+      {
+        "id": "28f39bef-6329-477c-950a-e1313a461187",
+        "name": "state the principle of moments for a body in equilibrium",
+        "description": null,
+        "chapterId": "b3dc80fd-56af-43db-80ce-c5c06f7963a9",
+        "bloomLevel": "recall",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:57.309Z"
+      },
+      {
+        "id": "acf32f66-d316-4cfd-8357-5d4771abf12b",
+        "name": "apply the principle of moments to new situations or to solve related problems",
+        "description": null,
+        "chapterId": "b3dc80fd-56af-43db-80ce-c5c06f7963a9",
+        "bloomLevel": "apply",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:57.369Z"
+      },
+      {
+        "id": "1f2d0e8e-21e6-49d5-865a-ef205533442e",
+        "name": "show an understanding that the weight of a body may be taken as acting at a single point known as its centre of gravity",
+        "description": null,
+        "chapterId": "b3dc80fd-56af-43db-80ce-c5c06f7963a9",
+        "bloomLevel": "understanding",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:57.429Z"
+      },
+      {
+        "id": "34a00f7a-1355-4e5c-a663-ee58661d2bfa",
+        "name": "show an understanding that there are energy stores,",
+        "description": null,
+        "chapterId": "842c9fde-2483-40e5-8d6a-7c645da300aa",
+        "bloomLevel": "understanding",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:57.608Z"
+      },
+      {
+        "id": "c46ed944-cf54-4cd3-a05d-480fb99dc943",
+        "name": "<p>state that the acceleration of free fall for a body near to the Earth is constant and is approximately 10m/s<sup>2</sup></p>",
+        "description": null,
+        "chapterId": "ba8c8a36-bc5d-4234-ad04-e3af589ecc5b",
+        "bloomLevel": "recall",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:55.987Z"
+      },
+      {
+        "id": "f6f19135-e19e-4985-9a92-86fecc5e41c9",
+        "name": "<p>recall and apply the relationship weight = mass x gravitational field strength to new situations or to solve related problems</p>",
+        "description": null,
+        "chapterId": "2dc917ee-de2c-4ec9-900c-85343e953c9d",
+        "bloomLevel": "apply",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:56.409Z"
+      },
+      {
+        "id": "55e6d7b0-43bd-4550-b589-a2f52522f470",
+        "name": "<p>recall and apply the relationship resultant force = mass x acceleration to new situations or to solve related problems</p>",
+        "description": null,
+        "chapterId": "26256250-8b18-449f-aed2-95b4acf40f45",
+        "bloomLevel": "apply",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:56.949Z"
+      },
+      {
+        "id": "e9d6083a-7ab7-4315-97f0-b6f803bddb1c",
+        "name": "<p>recall and apply the relationship moment of a force (or torque) = force x perpendicular distance from the pivot to new situations or to solve related problems</p>",
+        "description": null,
+        "chapterId": "b3dc80fd-56af-43db-80ce-c5c06f7963a9",
+        "bloomLevel": "apply",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:57.249Z"
+      },
+      {
+        "id": "4a03d278-2e4a-40ce-a844-4a8fac4fc594",
+        "name": "state the principle of the conservation of energy and apply the principle to new situations or to solve related problems",
+        "description": null,
+        "chapterId": "842c9fde-2483-40e5-8d6a-7c645da300aa",
+        "bloomLevel": "recall",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:57.728Z"
+      },
+      {
+        "id": "8cbd8f77-ef79-40f6-871e-d65aec2c5dd7",
+        "name": "recall and apply the relationship power = energy transfer / time taken to new situations or to solve related problems",
+        "description": null,
+        "chapterId": "842c9fde-2483-40e5-8d6a-7c645da300aa",
+        "bloomLevel": "apply",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:57.850Z"
+      },
+      {
+        "id": "1fc2e8a0-4d7b-4026-931c-2b3bf895967f",
+        "name": "compare the physical properties of solids, liquids and gases",
+        "description": null,
+        "chapterId": "0582c13a-c46c-4d93-a674-03bdbc6b14be",
+        "bloomLevel": "understanding",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:58.032Z"
+      },
+      {
+        "id": "0d690307-f284-4748-bf8b-04e89586f2b3",
+        "name": "use the kinetic particle model to describe the different states of matter",
+        "description": null,
+        "chapterId": "0582c13a-c46c-4d93-a674-03bdbc6b14be",
+        "bloomLevel": "understanding",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:58.092Z"
+      },
+      {
+        "id": "215b90d6-36d1-4b83-8d60-2124c2adc171",
+        "name": "relate the rise in temperature of a body to the increase in average kinetic energy of all the particles in the body",
+        "description": null,
+        "chapterId": "0582c13a-c46c-4d93-a674-03bdbc6b14be",
+        "bloomLevel": "understanding",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:58.153Z"
+      },
+      {
+        "id": "325e58fc-2779-4e6a-a1fd-4f3afa5d06c6",
+        "name": "describe internal energy as an energy store that is made up of the total kinetic energy",
+        "description": null,
+        "chapterId": "0582c13a-c46c-4d93-a674-03bdbc6b14be",
+        "bloomLevel": "understanding",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:58.223Z"
+      },
+      {
+        "id": "74581622-ab6b-4ab5-a925-2f0cf30f4bb1",
+        "name": "describe melting/solidification and boiling/condensation as processes of energy transfer without a change in temperature",
+        "description": null,
+        "chapterId": "0582c13a-c46c-4d93-a674-03bdbc6b14be",
+        "bloomLevel": "understanding",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:58.283Z"
+      },
+      {
+        "id": "211eaa21-8e04-4834-ac2f-6c821815b799",
+        "name": "show an understanding that energy is transferred (by heating) from a region of higher temperature to a region of lower temperature until thermal equilibrium is achieved between the two regions",
+        "description": null,
+        "chapterId": "dc60b2b7-fd6d-4bc9-9665-daa1b27f0c5f",
+        "bloomLevel": "understanding",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:58.464Z"
+      },
+      {
+        "id": "e213eccf-4d61-4272-bbe4-4e65146f4d6c",
+        "name": "describe, in microscopic terms, how conduction occurs in solids",
+        "description": null,
+        "chapterId": "dc60b2b7-fd6d-4bc9-9665-daa1b27f0c5f",
+        "bloomLevel": "understanding",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:58.523Z"
+      },
+      {
+        "id": "5b10a255-0faa-4a85-8e57-a4e7a65aea10",
+        "name": "describe, in terms of density changes, how convection occurs in fluids",
+        "description": null,
+        "chapterId": "dc60b2b7-fd6d-4bc9-9665-daa1b27f0c5f",
+        "bloomLevel": "understanding",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:58.582Z"
+      },
+      {
+        "id": "837e8fdc-897c-4e77-b7a8-0fdefced865f",
+        "name": "explain that energy transfer by electromagnetic radiation does not require a material medium and that this rate of energy transfer to/from a body is affected by its: surface colour and texture, surface temperature and surface area",
+        "description": null,
+        "chapterId": "dc60b2b7-fd6d-4bc9-9665-daa1b27f0c5f",
+        "bloomLevel": "understanding",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:58.642Z"
+      },
+      {
+        "id": "2b9deeed-1ae4-4150-8d53-4be3bdd0fb22",
+        "name": "apply the concepts of conduction, convection and radiation in everyday examples.",
+        "description": null,
+        "chapterId": "dc60b2b7-fd6d-4bc9-9665-daa1b27f0c5f",
+        "bloomLevel": "apply",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:58.703Z"
+      },
+      {
+        "id": "3006c4b6-e6c2-4d26-989f-b4ff29f0f8b6",
+        "name": "<p>recall and apply the relationships for kinetic energy (Ek = 1/2 mv<sup>2</sup>) and gravitational potential energy near the Earth's surface (Ep = m g h) to new situations or to solve related problems</p>",
+        "description": null,
+        "chapterId": "842c9fde-2483-40e5-8d6a-7c645da300aa",
+        "bloomLevel": "apply",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:57.668Z"
+      },
+      {
+        "id": "f02caff7-2e44-4555-a694-c3e226461175",
+        "name": "<p>recall and apply the relationship work done = force x distance moved in the direction of the force to new situations or to solve related problems</p>",
+        "description": null,
+        "chapterId": "842c9fde-2483-40e5-8d6a-7c645da300aa",
+        "bloomLevel": "understanding",
+        "gapDescription": null,
+        "gapRecommendations": null,
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-26T16:57:57.789Z"
+      },
+      {
+        "id": "5ccb5dc5-fcd6-4495-b10d-29af4a851f64",
+        "name": "Solve linear equations",
+        "description": "Students can solve single-variable linear equations",
+        "chapterId": "27d6b764-8bd1-47ae-accc-46ad1436803a",
+        "bloomLevel": "apply",
+        "gapDescription": "Struggles with solving linear equations and isolating variables",
+        "gapRecommendations": [
+          "Practice isolating variables step-by-step",
+          "Review basic arithmetic operations",
+          "Work through guided examples of equation solving",
+          "Focus on identifying like terms and constants"
+        ],
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-27T03:32:47.444Z"
+      },
+      {
+        "id": "d067d0b7-a65a-400b-b819-8680938a93bd",
+        "name": "Identify algebraic expressions",
+        "description": "Students can recognize and classify algebraic expressions",
+        "chapterId": "27d6b764-8bd1-47ae-accc-46ad1436803a",
+        "bloomLevel": "recall",
+        "gapDescription": "Difficulty recognizing and classifying algebraic expressions and terms",
+        "gapRecommendations": [
+          "Study vocabulary of algebraic terms (variable, coefficient, constant)",
+          "Practice identifying different types of expressions",
+          "Use visual aids to distinguish between terms",
+          "Complete classification exercises with immediate feedback"
+        ],
+        "masteryThreshold": 70,
+        "createdAt": "2025-08-27T03:32:47.444Z"
+      },
+      {
+        "id": "0a521679-8166-453f-8b3a-f8b50f0557c9",
+        "name": "Simplify algebraic expressions",
+        "description": "Students can combine like terms and simplify expressions",
+        "chapterId": "27d6b764-8bd1-47ae-accc-46ad1436803a",
+        "bloomLevel": "understanding",
+        "gapDescription": "Challenges with combining like terms and simplifying complex expressions",
+        "gapRecommendations": [
+          "Practice identifying like terms systematically",
+          "Work on distributive property applications",
+          "Use color-coding to group similar terms",
+          "Start with simpler expressions before advancing"
+        ],
+        "masteryThreshold": 65,
+        "createdAt": "2025-08-27T03:32:47.444Z"
+      },
+      {
+        "id": "216b94f1-52c2-48cb-9a6f-d2d18cc3f0da",
+        "name": "Calculate area and perimeter",
+        "description": "Students can find area and perimeter of basic shapes",
+        "chapterId": "20ffea62-3e99-4f14-9be6-832a3aa6d530",
+        "bloomLevel": "apply",
+        "gapDescription": "Difficulty applying area and perimeter formulas to geometric shapes",
+        "gapRecommendations": [
+          "Review and memorize basic area and perimeter formulas",
+          "Practice with real-world measurement problems",
+          "Use visual diagrams to understand shape properties",
+          "Work through step-by-step calculation examples"
+        ],
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-27T03:32:47.565Z"
+      },
+      {
+        "id": "269d1d65-5641-4c98-a1f1-4744a525bf6f",
+        "name": "Identify geometric shapes",
+        "description": "Students can name and classify 2D and 3D shapes",
+        "chapterId": "20ffea62-3e99-4f14-9be6-832a3aa6d530",
+        "bloomLevel": "recall",
+        "gapDescription": "Struggles with recognizing and naming geometric shapes accurately",
+        "gapRecommendations": [
+          "Study shape properties and characteristics",
+          "Use flashcards for shape identification practice",
+          "Compare and contrast similar shapes",
+          "Practice with interactive geometry tools"
+        ],
+        "masteryThreshold": 75,
+        "createdAt": "2025-08-27T03:32:47.565Z"
+      },
+      {
+        "id": "863e780c-f465-41fa-ac30-fdd4787a0d40",
+        "name": "Understand angle relationships",
+        "description": "Students can explain relationships between different types of angles",
+        "chapterId": "20ffea62-3e99-4f14-9be6-832a3aa6d530",
+        "bloomLevel": "understanding",
+        "gapDescription": "Confusion about angle relationships and geometric properties",
+        "gapRecommendations": [
+          "Learn angle types and their definitions",
+          "Practice measuring angles with protractors",
+          "Study complementary and supplementary angle pairs",
+          "Use visual diagrams to understand angle relationships"
+        ],
+        "masteryThreshold": 65,
+        "createdAt": "2025-08-27T03:32:47.565Z"
+      },
+      {
+        "id": "1744bfe3-2f44-450e-a267-f9cc287aec82",
+        "name": "Identify cell parts",
+        "description": "Students can name and locate major cell organelles",
+        "chapterId": "930fc823-4598-4566-9a98-1c184e399508",
+        "bloomLevel": "recall",
+        "gapDescription": "Difficulty identifying and locating major cell organelles",
+        "gapRecommendations": [
+          "Study labeled cell diagrams and microscopy images",
+          "Use interactive cell models and simulations",
+          "Create flashcards for organelle names and functions",
+          "Practice with cell labeling exercises"
+        ],
+        "masteryThreshold": 70,
+        "createdAt": "2025-08-27T03:32:47.681Z"
+      },
+      {
+        "id": "f8d1e0b4-db5e-4dc6-8ed6-8525838d3d09",
+        "name": "Explain photosynthesis process",
+        "description": "Students can describe how plants make food from sunlight",
+        "chapterId": "930fc823-4598-4566-9a98-1c184e399508",
+        "bloomLevel": "understanding",
+        "gapDescription": "Struggles with understanding the photosynthesis process and its components",
+        "gapRecommendations": [
+          "Review the photosynthesis equation and reactants/products",
+          "Study the role of chloroplasts and chlorophyll",
+          "Use visual diagrams to understand energy conversion",
+          "Practice explaining the process in your own words"
+        ],
+        "masteryThreshold": 65,
+        "createdAt": "2025-08-27T03:32:47.681Z"
+      },
+      {
+        "id": "ac3f53bf-b45c-46c0-9513-5e32b57c7d99",
+        "name": "Compare plant and animal cells",
+        "description": "Students can analyze similarities and differences between cell types",
+        "chapterId": "930fc823-4598-4566-9a98-1c184e399508",
+        "bloomLevel": "apply",
+        "gapDescription": "Challenges comparing and contrasting plant and animal cell structures",
+        "gapRecommendations": [
+          "Create comparison charts of plant vs animal cells",
+          "Focus on unique organelles in each cell type",
+          "Study the reasons for structural differences",
+          "Practice identifying cell types from microscope images"
+        ],
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-27T03:32:47.681Z"
+      },
+      {
+        "id": "d7224940-e7fa-4df4-a2d8-3f63485f5ed6",
+        "name": "Identify parts of speech",
+        "description": "Students can classify words as nouns, verbs, adjectives, etc.",
+        "chapterId": "59346458-8354-455f-93e8-ea90025670b6",
+        "bloomLevel": "recall",
+        "gapDescription": "Difficulty identifying and classifying different parts of speech",
+        "gapRecommendations": [
+          "Study definitions and examples of each part of speech",
+          "Practice with word classification exercises",
+          "Use mnemonic devices to remember part-of-speech rules",
+          "Analyze sentences to identify word functions"
+        ],
+        "masteryThreshold": 75,
+        "createdAt": "2025-08-27T03:32:47.803Z"
+      },
+      {
+        "id": "e429ed01-45e7-40ce-9db9-a1e1690b5780",
+        "name": "Construct complete sentences",
+        "description": "Students can write grammatically correct sentences",
+        "chapterId": "59346458-8354-455f-93e8-ea90025670b6",
+        "bloomLevel": "apply",
+        "gapDescription": "Struggles with writing grammatically correct and complete sentences",
+        "gapRecommendations": [
+          "Review basic sentence structure (subject + predicate)",
+          "Practice identifying and correcting sentence fragments",
+          "Study proper punctuation and capitalization rules",
+          "Write and revise sentences with teacher feedback"
+        ],
+        "masteryThreshold": 60,
+        "createdAt": "2025-08-27T03:32:47.803Z"
+      },
+      {
+        "id": "8f55a2f8-dded-4447-9234-8f1340dbfbad",
+        "name": "Understand sentence structure",
+        "description": "Students can explain subject-predicate relationships",
+        "chapterId": "59346458-8354-455f-93e8-ea90025670b6",
+        "bloomLevel": "understanding",
+        "gapDescription": "Confusion about sentence structure and subject-predicate relationships",
+        "gapRecommendations": [
+          "Learn to identify subjects and predicates in sentences",
+          "Practice diagramming simple sentences",
+          "Study different sentence types and patterns",
+          "Analyze complex sentences to understand structure"
+        ],
+        "masteryThreshold": 65,
+        "createdAt": "2025-08-27T03:32:47.803Z"
+      }
+    ],
+    "exportDate": "2025-08-27T03:36:09.624Z"
+  },
+  "organized": [
+    {
+      "subject": {
+        "id": "4f2195d9-5ecf-492c-b489-e3c69c4e59c5",
+        "name": "Science Physics",
+        "createdBy": "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a",
+        "createdAt": "2025-08-26T16:57:54.837Z"
+      },
+      "chapters": [
+        {
+          "id": "f78b4174-9461-42e4-b665-6078bc2a8e58",
+          "name": "Chp 1 Units and Measurement",
+          "subjectId": "4f2195d9-5ecf-492c-b489-e3c69c4e59c5",
+          "orderIndex": 1,
+          "createdAt": "2025-08-26T16:57:54.958Z"
+        },
+        {
+          "id": "ba8c8a36-bc5d-4234-ad04-e3af589ecc5b",
+          "name": "Chp 2 Kinematics",
+          "subjectId": "4f2195d9-5ecf-492c-b489-e3c69c4e59c5",
+          "orderIndex": 2,
+          "createdAt": "2025-08-26T16:57:55.441Z"
+        },
+        {
+          "id": "2dc917ee-de2c-4ec9-900c-85343e953c9d",
+          "name": "Chp 3 Force and Pressure",
+          "subjectId": "4f2195d9-5ecf-492c-b489-e3c69c4e59c5",
+          "orderIndex": 3,
+          "createdAt": "2025-08-26T16:57:56.107Z"
+        },
+        {
+          "id": "26256250-8b18-449f-aed2-95b4acf40f45",
+          "name": "Chp 4 Dynamics",
+          "subjectId": "4f2195d9-5ecf-492c-b489-e3c69c4e59c5",
+          "orderIndex": 4,
+          "createdAt": "2025-08-26T16:57:56.769Z"
+        },
+        {
+          "id": "b3dc80fd-56af-43db-80ce-c5c06f7963a9",
+          "name": "Chp 5 Turning Effect of Forces",
+          "subjectId": "4f2195d9-5ecf-492c-b489-e3c69c4e59c5",
+          "orderIndex": 5,
+          "createdAt": "2025-08-26T16:57:57.128Z"
+        },
+        {
+          "id": "842c9fde-2483-40e5-8d6a-7c645da300aa",
+          "name": "Chp 6 Energy",
+          "subjectId": "4f2195d9-5ecf-492c-b489-e3c69c4e59c5",
+          "orderIndex": 6,
+          "createdAt": "2025-08-26T16:57:57.548Z"
+        },
+        {
+          "id": "0582c13a-c46c-4d93-a674-03bdbc6b14be",
+          "name": "Chp 7 Kinetic Particles Model of Matter",
+          "subjectId": "4f2195d9-5ecf-492c-b489-e3c69c4e59c5",
+          "orderIndex": 7,
+          "createdAt": "2025-08-26T16:57:57.969Z"
+        },
+        {
+          "id": "dc60b2b7-fd6d-4bc9-9665-daa1b27f0c5f",
+          "name": "Chp 8 Thermal Processes",
+          "subjectId": "4f2195d9-5ecf-492c-b489-e3c69c4e59c5",
+          "orderIndex": 8,
+          "createdAt": "2025-08-26T16:57:58.404Z"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "8091ac55-3072-4a87-96d2-5f65391cdeb9",
+          "name": "understanding that physical quantities typically consist of a numerical magnitude and a unit",
+          "description": null,
+          "chapterId": "f78b4174-9461-42e4-b665-6078bc2a8e58",
+          "bloomLevel": "understanding",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:55.021Z"
+        },
+        {
+          "id": "aefc297f-fa6b-4aed-bcca-258482cfe9d5",
+          "name": "recall the following base quantities and their units",
+          "description": null,
+          "chapterId": "f78b4174-9461-42e4-b665-6078bc2a8e58",
+          "bloomLevel": "recall",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:55.081Z"
+        },
+        {
+          "id": "9276526a-56ef-4cdc-ac24-94c0429098f6",
+          "name": "use prefixes and their symbols to indicate decimal sub-multiples and multiples of the SI units",
+          "description": null,
+          "chapterId": "f78b4174-9461-42e4-b665-6078bc2a8e58",
+          "bloomLevel": "understanding",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:55.142Z"
+        },
+        {
+          "id": "4de66d26-7e95-4d4c-8c88-9b991196e457",
+          "name": "understanding of the orders of magnitude of the sizes of common objects",
+          "description": null,
+          "chapterId": "f78b4174-9461-42e4-b665-6078bc2a8e58",
+          "bloomLevel": "understanding",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:55.203Z"
+        },
+        {
+          "id": "7c9a6a5d-ea83-416d-9b7d-5979fe66a774",
+          "name": "select and explain the use of appropriate measuring instruments to measure or determine physical quantities",
+          "description": null,
+          "chapterId": "f78b4174-9461-42e4-b665-6078bc2a8e58",
+          "bloomLevel": "apply",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:55.263Z"
+        },
+        {
+          "id": "84e01075-b9b1-4bdb-a823-9af0c65515ed",
+          "name": "state what is meant by scalar and vector quantities and give common examples of each",
+          "description": null,
+          "chapterId": "f78b4174-9461-42e4-b665-6078bc2a8e58",
+          "bloomLevel": "recall",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:55.323Z"
+        },
+        {
+          "id": "d149933a-08a4-4ba1-a766-3232bf3ed87a",
+          "name": "state what is meant by speed and velocity",
+          "description": null,
+          "chapterId": "ba8c8a36-bc5d-4234-ad04-e3af589ecc5b",
+          "bloomLevel": "recall",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:55.501Z"
+        },
+        {
+          "id": "4b8892d0-8e1b-42fa-ac5a-c4617570d26f",
+          "name": "calculate average speed = distance travelled / time taken",
+          "description": null,
+          "chapterId": "ba8c8a36-bc5d-4234-ad04-e3af589ecc5b",
+          "bloomLevel": "apply",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:55.560Z"
+        },
+        {
+          "id": "f5a5ad55-ada6-4ed2-a300-1dbb0edafa6a",
+          "name": "state what is meant by uniform acceleration and calculate the value of acceleration using change in velocity / time taken",
+          "description": null,
+          "chapterId": "ba8c8a36-bc5d-4234-ad04-e3af589ecc5b",
+          "bloomLevel": "apply",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:55.620Z"
+        },
+        {
+          "id": "f9edf9da-5156-48f4-8274-388f563f2f1d",
+          "name": "interpret given examples of non-uniform acceleration",
+          "description": null,
+          "chapterId": "ba8c8a36-bc5d-4234-ad04-e3af589ecc5b",
+          "bloomLevel": "understanding",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:55.681Z"
+        },
+        {
+          "id": "121ccc16-9a67-4730-8b56-1e377912a839",
+          "name": "plot and interpret a distance-time graph and a speed-time graph for motion in one direction",
+          "description": null,
+          "chapterId": "ba8c8a36-bc5d-4234-ad04-e3af589ecc5b",
+          "bloomLevel": "apply",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:55.742Z"
+        },
+        {
+          "id": "47c05a0e-5cbe-46c8-b604-522122ffc019",
+          "name": "deduce from the shape of a distance-time graph when a body travelling in one direction",
+          "description": null,
+          "chapterId": "ba8c8a36-bc5d-4234-ad04-e3af589ecc5b",
+          "bloomLevel": "understanding",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:55.802Z"
+        },
+        {
+          "id": "1c52f6c5-561c-4e56-883c-c353a41ec611",
+          "name": "deduce from the shape of a speed-time graph when a body travelling in one direction",
+          "description": null,
+          "chapterId": "ba8c8a36-bc5d-4234-ad04-e3af589ecc5b",
+          "bloomLevel": "understanding",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:55.862Z"
+        },
+        {
+          "id": "10ec1983-7cfa-4697-b526-246f92e83c10",
+          "name": "calculate the area under a speed-time graph to determine the distance travelled for motion in one direction with uniform speed or uniform acceleration",
+          "description": null,
+          "chapterId": "ba8c8a36-bc5d-4234-ad04-e3af589ecc5b",
+          "bloomLevel": "apply",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:55.922Z"
+        },
+        {
+          "id": "3a994177-5d54-470e-b11d-55768865831d",
+          "name": "identify and distinguish between contact forces",
+          "description": null,
+          "chapterId": "2dc917ee-de2c-4ec9-900c-85343e953c9d",
+          "bloomLevel": "recall",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:56.168Z"
+        },
+        {
+          "id": "e22241ea-236f-42c3-abf6-79778f976be6",
+          "name": "state that mass is a measure of the amount of matter in a body",
+          "description": null,
+          "chapterId": "2dc917ee-de2c-4ec9-900c-85343e953c9d",
+          "bloomLevel": "recall",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:56.228Z"
+        },
+        {
+          "id": "de2cf624-edc6-48c4-9a5b-d1915cd91186",
+          "name": "state that a gravitational field is a region in which a mass experiences a force due to gravitational attraction",
+          "description": null,
+          "chapterId": "2dc917ee-de2c-4ec9-900c-85343e953c9d",
+          "bloomLevel": "recall",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:56.289Z"
+        },
+        {
+          "id": "585ec406-a16b-401a-ad00-2c24f4f434a9",
+          "name": "define gravitational field strength, g, as gravitational force per unit mass placed at that poin",
+          "description": null,
+          "chapterId": "2dc917ee-de2c-4ec9-900c-85343e953c9d",
+          "bloomLevel": "recall",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:56.349Z"
+        },
+        {
+          "id": "9e4a9b45-3263-4c41-ac34-4a0203ad1549",
+          "name": "distinguish between mass and weight",
+          "description": null,
+          "chapterId": "2dc917ee-de2c-4ec9-900c-85343e953c9d",
+          "bloomLevel": "recall",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:56.469Z"
+        },
+        {
+          "id": "9baae0f9-e626-405f-9ea2-1af979b1bed0",
+          "name": "recall and apply the relationship density = mass / volume to new situations or to solve related problems",
+          "description": null,
+          "chapterId": "2dc917ee-de2c-4ec9-900c-85343e953c9d",
+          "bloomLevel": "apply",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:56.529Z"
+        },
+        {
+          "id": "25735518-f2c9-4f2a-9341-20d5483a8080",
+          "name": "define pressure in terms of force and area",
+          "description": null,
+          "chapterId": "2dc917ee-de2c-4ec9-900c-85343e953c9d",
+          "bloomLevel": "recall",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:56.589Z"
+        },
+        {
+          "id": "5a27279d-6140-44c0-b823-d3a0966fb0f4",
+          "name": "recall and apply the relationship pressure = force / area to new situations or to solve related problems",
+          "description": null,
+          "chapterId": "2dc917ee-de2c-4ec9-900c-85343e953c9d",
+          "bloomLevel": "apply",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:56.649Z"
+        },
+        {
+          "id": "e54a88cc-d680-4b7c-9aeb-0e7c5ec4956a",
+          "name": "apply Newton's Laws to",
+          "description": null,
+          "chapterId": "26256250-8b18-449f-aed2-95b4acf40f45",
+          "bloomLevel": "apply",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:56.829Z"
+        },
+        {
+          "id": "24d6b919-f350-4ab4-96e2-b824b3f2415c",
+          "name": "identify forces acting on a body and draw free body diagram(s)",
+          "description": null,
+          "chapterId": "26256250-8b18-449f-aed2-95b4acf40f45",
+          "bloomLevel": "understanding",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:56.889Z"
+        },
+        {
+          "id": "c90844c2-5d2f-4dd8-ad67-d46942ac55ca",
+          "name": "explain the effects of friction on the motion of a body",
+          "description": null,
+          "chapterId": "26256250-8b18-449f-aed2-95b4acf40f45",
+          "bloomLevel": "understanding",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:57.008Z"
+        },
+        {
+          "id": "f6bd101a-55ee-4e78-9b23-de1b0e7d09fd",
+          "name": "describe the moment of a force about a pivot in terms of its turning effect and relate this to everyday examples",
+          "description": null,
+          "chapterId": "b3dc80fd-56af-43db-80ce-c5c06f7963a9",
+          "bloomLevel": "understanding",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:57.188Z"
+        },
+        {
+          "id": "28f39bef-6329-477c-950a-e1313a461187",
+          "name": "state the principle of moments for a body in equilibrium",
+          "description": null,
+          "chapterId": "b3dc80fd-56af-43db-80ce-c5c06f7963a9",
+          "bloomLevel": "recall",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:57.309Z"
+        },
+        {
+          "id": "acf32f66-d316-4cfd-8357-5d4771abf12b",
+          "name": "apply the principle of moments to new situations or to solve related problems",
+          "description": null,
+          "chapterId": "b3dc80fd-56af-43db-80ce-c5c06f7963a9",
+          "bloomLevel": "apply",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:57.369Z"
+        },
+        {
+          "id": "1f2d0e8e-21e6-49d5-865a-ef205533442e",
+          "name": "show an understanding that the weight of a body may be taken as acting at a single point known as its centre of gravity",
+          "description": null,
+          "chapterId": "b3dc80fd-56af-43db-80ce-c5c06f7963a9",
+          "bloomLevel": "understanding",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:57.429Z"
+        },
+        {
+          "id": "34a00f7a-1355-4e5c-a663-ee58661d2bfa",
+          "name": "show an understanding that there are energy stores,",
+          "description": null,
+          "chapterId": "842c9fde-2483-40e5-8d6a-7c645da300aa",
+          "bloomLevel": "understanding",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:57.608Z"
+        },
+        {
+          "id": "c46ed944-cf54-4cd3-a05d-480fb99dc943",
+          "name": "<p>state that the acceleration of free fall for a body near to the Earth is constant and is approximately 10m/s<sup>2</sup></p>",
+          "description": null,
+          "chapterId": "ba8c8a36-bc5d-4234-ad04-e3af589ecc5b",
+          "bloomLevel": "recall",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:55.987Z"
+        },
+        {
+          "id": "f6f19135-e19e-4985-9a92-86fecc5e41c9",
+          "name": "<p>recall and apply the relationship weight = mass x gravitational field strength to new situations or to solve related problems</p>",
+          "description": null,
+          "chapterId": "2dc917ee-de2c-4ec9-900c-85343e953c9d",
+          "bloomLevel": "apply",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:56.409Z"
+        },
+        {
+          "id": "55e6d7b0-43bd-4550-b589-a2f52522f470",
+          "name": "<p>recall and apply the relationship resultant force = mass x acceleration to new situations or to solve related problems</p>",
+          "description": null,
+          "chapterId": "26256250-8b18-449f-aed2-95b4acf40f45",
+          "bloomLevel": "apply",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:56.949Z"
+        },
+        {
+          "id": "e9d6083a-7ab7-4315-97f0-b6f803bddb1c",
+          "name": "<p>recall and apply the relationship moment of a force (or torque) = force x perpendicular distance from the pivot to new situations or to solve related problems</p>",
+          "description": null,
+          "chapterId": "b3dc80fd-56af-43db-80ce-c5c06f7963a9",
+          "bloomLevel": "apply",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:57.249Z"
+        },
+        {
+          "id": "4a03d278-2e4a-40ce-a844-4a8fac4fc594",
+          "name": "state the principle of the conservation of energy and apply the principle to new situations or to solve related problems",
+          "description": null,
+          "chapterId": "842c9fde-2483-40e5-8d6a-7c645da300aa",
+          "bloomLevel": "recall",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:57.728Z"
+        },
+        {
+          "id": "8cbd8f77-ef79-40f6-871e-d65aec2c5dd7",
+          "name": "recall and apply the relationship power = energy transfer / time taken to new situations or to solve related problems",
+          "description": null,
+          "chapterId": "842c9fde-2483-40e5-8d6a-7c645da300aa",
+          "bloomLevel": "apply",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:57.850Z"
+        },
+        {
+          "id": "1fc2e8a0-4d7b-4026-931c-2b3bf895967f",
+          "name": "compare the physical properties of solids, liquids and gases",
+          "description": null,
+          "chapterId": "0582c13a-c46c-4d93-a674-03bdbc6b14be",
+          "bloomLevel": "understanding",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:58.032Z"
+        },
+        {
+          "id": "0d690307-f284-4748-bf8b-04e89586f2b3",
+          "name": "use the kinetic particle model to describe the different states of matter",
+          "description": null,
+          "chapterId": "0582c13a-c46c-4d93-a674-03bdbc6b14be",
+          "bloomLevel": "understanding",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:58.092Z"
+        },
+        {
+          "id": "215b90d6-36d1-4b83-8d60-2124c2adc171",
+          "name": "relate the rise in temperature of a body to the increase in average kinetic energy of all the particles in the body",
+          "description": null,
+          "chapterId": "0582c13a-c46c-4d93-a674-03bdbc6b14be",
+          "bloomLevel": "understanding",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:58.153Z"
+        },
+        {
+          "id": "325e58fc-2779-4e6a-a1fd-4f3afa5d06c6",
+          "name": "describe internal energy as an energy store that is made up of the total kinetic energy",
+          "description": null,
+          "chapterId": "0582c13a-c46c-4d93-a674-03bdbc6b14be",
+          "bloomLevel": "understanding",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:58.223Z"
+        },
+        {
+          "id": "74581622-ab6b-4ab5-a925-2f0cf30f4bb1",
+          "name": "describe melting/solidification and boiling/condensation as processes of energy transfer without a change in temperature",
+          "description": null,
+          "chapterId": "0582c13a-c46c-4d93-a674-03bdbc6b14be",
+          "bloomLevel": "understanding",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:58.283Z"
+        },
+        {
+          "id": "211eaa21-8e04-4834-ac2f-6c821815b799",
+          "name": "show an understanding that energy is transferred (by heating) from a region of higher temperature to a region of lower temperature until thermal equilibrium is achieved between the two regions",
+          "description": null,
+          "chapterId": "dc60b2b7-fd6d-4bc9-9665-daa1b27f0c5f",
+          "bloomLevel": "understanding",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:58.464Z"
+        },
+        {
+          "id": "e213eccf-4d61-4272-bbe4-4e65146f4d6c",
+          "name": "describe, in microscopic terms, how conduction occurs in solids",
+          "description": null,
+          "chapterId": "dc60b2b7-fd6d-4bc9-9665-daa1b27f0c5f",
+          "bloomLevel": "understanding",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:58.523Z"
+        },
+        {
+          "id": "5b10a255-0faa-4a85-8e57-a4e7a65aea10",
+          "name": "describe, in terms of density changes, how convection occurs in fluids",
+          "description": null,
+          "chapterId": "dc60b2b7-fd6d-4bc9-9665-daa1b27f0c5f",
+          "bloomLevel": "understanding",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:58.582Z"
+        },
+        {
+          "id": "837e8fdc-897c-4e77-b7a8-0fdefced865f",
+          "name": "explain that energy transfer by electromagnetic radiation does not require a material medium and that this rate of energy transfer to/from a body is affected by its: surface colour and texture, surface temperature and surface area",
+          "description": null,
+          "chapterId": "dc60b2b7-fd6d-4bc9-9665-daa1b27f0c5f",
+          "bloomLevel": "understanding",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:58.642Z"
+        },
+        {
+          "id": "2b9deeed-1ae4-4150-8d53-4be3bdd0fb22",
+          "name": "apply the concepts of conduction, convection and radiation in everyday examples.",
+          "description": null,
+          "chapterId": "dc60b2b7-fd6d-4bc9-9665-daa1b27f0c5f",
+          "bloomLevel": "apply",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:58.703Z"
+        },
+        {
+          "id": "3006c4b6-e6c2-4d26-989f-b4ff29f0f8b6",
+          "name": "<p>recall and apply the relationships for kinetic energy (Ek = 1/2 mv<sup>2</sup>) and gravitational potential energy near the Earth's surface (Ep = m g h) to new situations or to solve related problems</p>",
+          "description": null,
+          "chapterId": "842c9fde-2483-40e5-8d6a-7c645da300aa",
+          "bloomLevel": "apply",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:57.668Z"
+        },
+        {
+          "id": "f02caff7-2e44-4555-a694-c3e226461175",
+          "name": "<p>recall and apply the relationship work done = force x distance moved in the direction of the force to new situations or to solve related problems</p>",
+          "description": null,
+          "chapterId": "842c9fde-2483-40e5-8d6a-7c645da300aa",
+          "bloomLevel": "understanding",
+          "gapDescription": null,
+          "gapRecommendations": null,
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-26T16:57:57.789Z"
+        }
+      ]
+    },
+    {
+      "subject": {
+        "id": "ac2ca830-abbc-4d81-a76c-4fbbda780d02",
+        "name": "Mathematics",
+        "createdBy": "7cef1a38-9b08-41cf-9b9a-2d7c2e9a1271",
+        "createdAt": "2025-08-27T03:32:46.132Z"
+      },
+      "chapters": [
+        {
+          "id": "27d6b764-8bd1-47ae-accc-46ad1436803a",
+          "name": "Algebra",
+          "subjectId": "ac2ca830-abbc-4d81-a76c-4fbbda780d02",
+          "orderIndex": 1,
+          "createdAt": "2025-08-27T03:32:46.491Z"
+        },
+        {
+          "id": "20ffea62-3e99-4f14-9be6-832a3aa6d530",
+          "name": "Geometry",
+          "subjectId": "ac2ca830-abbc-4d81-a76c-4fbbda780d02",
+          "orderIndex": 2,
+          "createdAt": "2025-08-27T03:32:46.613Z"
+        },
+        {
+          "id": "66f4cf7c-028e-4a1f-9bcb-aed22a9b8e33",
+          "name": "Statistics",
+          "subjectId": "ac2ca830-abbc-4d81-a76c-4fbbda780d02",
+          "orderIndex": 3,
+          "createdAt": "2025-08-27T03:32:46.731Z"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "5ccb5dc5-fcd6-4495-b10d-29af4a851f64",
+          "name": "Solve linear equations",
+          "description": "Students can solve single-variable linear equations",
+          "chapterId": "27d6b764-8bd1-47ae-accc-46ad1436803a",
+          "bloomLevel": "apply",
+          "gapDescription": "Struggles with solving linear equations and isolating variables",
+          "gapRecommendations": [
+            "Practice isolating variables step-by-step",
+            "Review basic arithmetic operations",
+            "Work through guided examples of equation solving",
+            "Focus on identifying like terms and constants"
+          ],
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-27T03:32:47.444Z"
+        },
+        {
+          "id": "d067d0b7-a65a-400b-b819-8680938a93bd",
+          "name": "Identify algebraic expressions",
+          "description": "Students can recognize and classify algebraic expressions",
+          "chapterId": "27d6b764-8bd1-47ae-accc-46ad1436803a",
+          "bloomLevel": "recall",
+          "gapDescription": "Difficulty recognizing and classifying algebraic expressions and terms",
+          "gapRecommendations": [
+            "Study vocabulary of algebraic terms (variable, coefficient, constant)",
+            "Practice identifying different types of expressions",
+            "Use visual aids to distinguish between terms",
+            "Complete classification exercises with immediate feedback"
+          ],
+          "masteryThreshold": 70,
+          "createdAt": "2025-08-27T03:32:47.444Z"
+        },
+        {
+          "id": "0a521679-8166-453f-8b3a-f8b50f0557c9",
+          "name": "Simplify algebraic expressions",
+          "description": "Students can combine like terms and simplify expressions",
+          "chapterId": "27d6b764-8bd1-47ae-accc-46ad1436803a",
+          "bloomLevel": "understanding",
+          "gapDescription": "Challenges with combining like terms and simplifying complex expressions",
+          "gapRecommendations": [
+            "Practice identifying like terms systematically",
+            "Work on distributive property applications",
+            "Use color-coding to group similar terms",
+            "Start with simpler expressions before advancing"
+          ],
+          "masteryThreshold": 65,
+          "createdAt": "2025-08-27T03:32:47.444Z"
+        },
+        {
+          "id": "216b94f1-52c2-48cb-9a6f-d2d18cc3f0da",
+          "name": "Calculate area and perimeter",
+          "description": "Students can find area and perimeter of basic shapes",
+          "chapterId": "20ffea62-3e99-4f14-9be6-832a3aa6d530",
+          "bloomLevel": "apply",
+          "gapDescription": "Difficulty applying area and perimeter formulas to geometric shapes",
+          "gapRecommendations": [
+            "Review and memorize basic area and perimeter formulas",
+            "Practice with real-world measurement problems",
+            "Use visual diagrams to understand shape properties",
+            "Work through step-by-step calculation examples"
+          ],
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-27T03:32:47.565Z"
+        },
+        {
+          "id": "269d1d65-5641-4c98-a1f1-4744a525bf6f",
+          "name": "Identify geometric shapes",
+          "description": "Students can name and classify 2D and 3D shapes",
+          "chapterId": "20ffea62-3e99-4f14-9be6-832a3aa6d530",
+          "bloomLevel": "recall",
+          "gapDescription": "Struggles with recognizing and naming geometric shapes accurately",
+          "gapRecommendations": [
+            "Study shape properties and characteristics",
+            "Use flashcards for shape identification practice",
+            "Compare and contrast similar shapes",
+            "Practice with interactive geometry tools"
+          ],
+          "masteryThreshold": 75,
+          "createdAt": "2025-08-27T03:32:47.565Z"
+        },
+        {
+          "id": "863e780c-f465-41fa-ac30-fdd4787a0d40",
+          "name": "Understand angle relationships",
+          "description": "Students can explain relationships between different types of angles",
+          "chapterId": "20ffea62-3e99-4f14-9be6-832a3aa6d530",
+          "bloomLevel": "understanding",
+          "gapDescription": "Confusion about angle relationships and geometric properties",
+          "gapRecommendations": [
+            "Learn angle types and their definitions",
+            "Practice measuring angles with protractors",
+            "Study complementary and supplementary angle pairs",
+            "Use visual diagrams to understand angle relationships"
+          ],
+          "masteryThreshold": 65,
+          "createdAt": "2025-08-27T03:32:47.565Z"
+        }
+      ]
+    },
+    {
+      "subject": {
+        "id": "dd667d7f-1261-44c7-8fab-d6431eb7cd90",
+        "name": "Science",
+        "createdBy": "7cef1a38-9b08-41cf-9b9a-2d7c2e9a1271",
+        "createdAt": "2025-08-27T03:32:46.252Z"
+      },
+      "chapters": [
+        {
+          "id": "930fc823-4598-4566-9a98-1c184e399508",
+          "name": "Biology",
+          "subjectId": "dd667d7f-1261-44c7-8fab-d6431eb7cd90",
+          "orderIndex": 1,
+          "createdAt": "2025-08-27T03:32:46.849Z"
+        },
+        {
+          "id": "3e8f135d-a26d-4b90-afdf-329a44e00307",
+          "name": "Physics",
+          "subjectId": "dd667d7f-1261-44c7-8fab-d6431eb7cd90",
+          "orderIndex": 2,
+          "createdAt": "2025-08-27T03:32:46.967Z"
+        },
+        {
+          "id": "811a6d7c-45e0-4bdf-9176-f0df9cde1edd",
+          "name": "Chemistry",
+          "subjectId": "dd667d7f-1261-44c7-8fab-d6431eb7cd90",
+          "orderIndex": 3,
+          "createdAt": "2025-08-27T03:32:47.084Z"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "1744bfe3-2f44-450e-a267-f9cc287aec82",
+          "name": "Identify cell parts",
+          "description": "Students can name and locate major cell organelles",
+          "chapterId": "930fc823-4598-4566-9a98-1c184e399508",
+          "bloomLevel": "recall",
+          "gapDescription": "Difficulty identifying and locating major cell organelles",
+          "gapRecommendations": [
+            "Study labeled cell diagrams and microscopy images",
+            "Use interactive cell models and simulations",
+            "Create flashcards for organelle names and functions",
+            "Practice with cell labeling exercises"
+          ],
+          "masteryThreshold": 70,
+          "createdAt": "2025-08-27T03:32:47.681Z"
+        },
+        {
+          "id": "f8d1e0b4-db5e-4dc6-8ed6-8525838d3d09",
+          "name": "Explain photosynthesis process",
+          "description": "Students can describe how plants make food from sunlight",
+          "chapterId": "930fc823-4598-4566-9a98-1c184e399508",
+          "bloomLevel": "understanding",
+          "gapDescription": "Struggles with understanding the photosynthesis process and its components",
+          "gapRecommendations": [
+            "Review the photosynthesis equation and reactants/products",
+            "Study the role of chloroplasts and chlorophyll",
+            "Use visual diagrams to understand energy conversion",
+            "Practice explaining the process in your own words"
+          ],
+          "masteryThreshold": 65,
+          "createdAt": "2025-08-27T03:32:47.681Z"
+        },
+        {
+          "id": "ac3f53bf-b45c-46c0-9513-5e32b57c7d99",
+          "name": "Compare plant and animal cells",
+          "description": "Students can analyze similarities and differences between cell types",
+          "chapterId": "930fc823-4598-4566-9a98-1c184e399508",
+          "bloomLevel": "apply",
+          "gapDescription": "Challenges comparing and contrasting plant and animal cell structures",
+          "gapRecommendations": [
+            "Create comparison charts of plant vs animal cells",
+            "Focus on unique organelles in each cell type",
+            "Study the reasons for structural differences",
+            "Practice identifying cell types from microscope images"
+          ],
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-27T03:32:47.681Z"
+        }
+      ]
+    },
+    {
+      "subject": {
+        "id": "e0166480-dccd-4f38-b22e-084933085087",
+        "name": "English",
+        "createdBy": "7cef1a38-9b08-41cf-9b9a-2d7c2e9a1271",
+        "createdAt": "2025-08-27T03:32:46.369Z"
+      },
+      "chapters": [
+        {
+          "id": "59346458-8354-455f-93e8-ea90025670b6",
+          "name": "Grammar",
+          "subjectId": "e0166480-dccd-4f38-b22e-084933085087",
+          "orderIndex": 1,
+          "createdAt": "2025-08-27T03:32:47.201Z"
+        },
+        {
+          "id": "ef19ed6b-3eb8-4f6a-a179-405b1201e240",
+          "name": "Literature",
+          "subjectId": "e0166480-dccd-4f38-b22e-084933085087",
+          "orderIndex": 2,
+          "createdAt": "2025-08-27T03:32:47.319Z"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "d7224940-e7fa-4df4-a2d8-3f63485f5ed6",
+          "name": "Identify parts of speech",
+          "description": "Students can classify words as nouns, verbs, adjectives, etc.",
+          "chapterId": "59346458-8354-455f-93e8-ea90025670b6",
+          "bloomLevel": "recall",
+          "gapDescription": "Difficulty identifying and classifying different parts of speech",
+          "gapRecommendations": [
+            "Study definitions and examples of each part of speech",
+            "Practice with word classification exercises",
+            "Use mnemonic devices to remember part-of-speech rules",
+            "Analyze sentences to identify word functions"
+          ],
+          "masteryThreshold": 75,
+          "createdAt": "2025-08-27T03:32:47.803Z"
+        },
+        {
+          "id": "e429ed01-45e7-40ce-9db9-a1e1690b5780",
+          "name": "Construct complete sentences",
+          "description": "Students can write grammatically correct sentences",
+          "chapterId": "59346458-8354-455f-93e8-ea90025670b6",
+          "bloomLevel": "apply",
+          "gapDescription": "Struggles with writing grammatically correct and complete sentences",
+          "gapRecommendations": [
+            "Review basic sentence structure (subject + predicate)",
+            "Practice identifying and correcting sentence fragments",
+            "Study proper punctuation and capitalization rules",
+            "Write and revise sentences with teacher feedback"
+          ],
+          "masteryThreshold": 60,
+          "createdAt": "2025-08-27T03:32:47.803Z"
+        },
+        {
+          "id": "8f55a2f8-dded-4447-9234-8f1340dbfbad",
+          "name": "Understand sentence structure",
+          "description": "Students can explain subject-predicate relationships",
+          "chapterId": "59346458-8354-455f-93e8-ea90025670b6",
+          "bloomLevel": "understanding",
+          "gapDescription": "Confusion about sentence structure and subject-predicate relationships",
+          "gapRecommendations": [
+            "Learn to identify subjects and predicates in sentences",
+            "Practice diagramming simple sentences",
+            "Study different sentence types and patterns",
+            "Analyze complex sentences to understand structure"
+          ],
+          "masteryThreshold": 65,
+          "createdAt": "2025-08-27T03:32:47.803Z"
+        }
+      ]
+    }
+  ],
+  "exportDate": "2025-08-27T03:36:09.625Z"
+}

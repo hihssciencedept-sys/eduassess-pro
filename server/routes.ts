@@ -1667,18 +1667,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Database seeding endpoint (protected)
+  // Database seeding endpoint (protected) - Uses real curriculum data
   app.post('/api/admin/seed-database', isAuthenticated, async (req: any, res) => {
     try {
-      // Import seed function
-      const { seedDatabase } = await import("./seed");
+      // Import real curriculum seed function
+      const { seedRealCurriculum, cleanMockData } = await import("./seed-real-curriculum");
       
-      // Run seeding
-      await seedDatabase();
+      // Clean mock data first, then seed real curriculum
+      await cleanMockData();
+      await seedRealCurriculum();
       
       res.json({ 
         success: true, 
-        message: "Database seeded successfully with educational content" 
+        message: "Database seeded successfully with your real Science Physics curriculum" 
       });
     } catch (error) {
       console.error("Database seeding error:", error);
