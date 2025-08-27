@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
 import { 
   insertUserSchema, insertSubjectSchema, insertChapterSchema, insertLearningObjectiveSchema,
   insertQuestionSchema, insertQuizSchema, insertStudentQuizAttemptSchema, insertStudentAnswerSchema,
@@ -17,6 +18,21 @@ const upload = multer({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
   // Object storage routes
   app.get("/objects/:objectPath(*)", async (req, res) => {
     const objectStorageService = new ObjectStorageService();
@@ -64,8 +80,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // User routes
-  app.get("/api/users/:id", async (req, res) => {
+  // User routes (protected)
+  app.get("/api/users/:id", isAuthenticated, async (req, res) => {
     try {
       const user = await storage.getUser(req.params.id);
       if (!user) {
@@ -77,7 +93,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/users", async (req, res) => {
+  app.post("/api/users", isAuthenticated, async (req, res) => {
     try {
       const userData = insertUserSchema.parse(req.body);
       const user = await storage.createUser(userData);
@@ -87,8 +103,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Subject routes
-  app.get("/api/subjects", async (req, res) => {
+  // Subject routes (protected)
+  app.get("/api/subjects", isAuthenticated, async (req, res) => {
     try {
       const subjects = await storage.getSubjects();
       res.json(subjects);
@@ -97,7 +113,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/subjects/:id", async (req, res) => {
+  app.get("/api/subjects/:id", isAuthenticated, async (req, res) => {
     try {
       const subject = await storage.getSubject(req.params.id);
       if (!subject) {
@@ -109,7 +125,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/subjects", async (req, res) => {
+  app.post("/api/subjects", isAuthenticated, async (req, res) => {
     try {
       const subjectData = insertSubjectSchema.parse(req.body);
       const subject = await storage.createSubject(subjectData);
@@ -119,7 +135,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/subjects/:id", async (req, res) => {
+  app.put("/api/subjects/:id", isAuthenticated, async (req, res) => {
     try {
       const subject = await storage.updateSubject(req.params.id, req.body);
       res.json(subject);
@@ -128,7 +144,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete("/api/subjects/:id", async (req, res) => {
+  app.delete("/api/subjects/:id", isAuthenticated, async (req, res) => {
     try {
       await storage.deleteSubject(req.params.id);
       res.status(204).send();

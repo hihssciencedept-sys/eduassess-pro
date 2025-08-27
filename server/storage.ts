@@ -1,7 +1,7 @@
 import { 
   users, subjects, chapters, learningObjectives, questions, quizzes, quizQuestions,
   studentQuizAttempts, studentAnswers, studentProgress, classes, classEnrollments,
-  type User, type InsertUser, type Subject, type InsertSubject, type Chapter, type InsertChapter,
+  type User, type InsertUser, type UpsertUser, type Subject, type InsertSubject, type Chapter, type InsertChapter,
   type LearningObjective, type InsertLearningObjective, type Question, type InsertQuestion,
   type Quiz, type InsertQuiz, type QuizQuestion, type InsertQuizQuestion,
   type StudentQuizAttempt, type InsertStudentQuizAttempt, type StudentAnswer, type InsertStudentAnswer,
@@ -16,6 +16,7 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  upsertUser(user: UpsertUser): Promise<User>;
 
   // Subject operations
   getSubjects(): Promise<Subject[]>;
@@ -126,6 +127,21 @@ export class DatabaseStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const [user] = await db.insert(users).values(insertUser).returning();
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
     return user;
   }
 

@@ -1,9 +1,21 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, timestamp, jsonb, boolean, uuid, real } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, timestamp, jsonb, boolean, uuid, real, index } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// Session storage table for Replit Auth
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// Users table - keeping existing structure and adding auth fields
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
   email: text("email").notNull().unique(),
@@ -11,6 +23,11 @@ export const users = pgTable("users", {
   role: text("role").notNull().default("teacher"), // teacher, student, parent
   name: text("name").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
+  // Additional fields for Replit Auth (optional for backward compatibility)
+  firstName: text("first_name"),
+  lastName: text("last_name"), 
+  profileImageUrl: text("profile_image_url"),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const subjects = pgTable("subjects", {
@@ -309,10 +326,15 @@ export const studentProgressRelations = relations(studentProgress, ({ one }) => 
   }),
 }));
 
-// Insert schemas
+// Insert schemas for authentication
 export const insertUserSchema = createInsertSchema(users).omit({
-  id: true,
   createdAt: true,
+  updatedAt: true,
+});
+
+export const upsertUserSchema = createInsertSchema(users).omit({
+  createdAt: true,
+  updatedAt: true,
 });
 
 export const insertSubjectSchema = createInsertSchema(subjects).omit({
@@ -379,6 +401,7 @@ export const insertStudentProgressSchema = createInsertSchema(studentProgress).o
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
+export type UpsertUser = z.infer<typeof upsertUserSchema>;
 
 export type Subject = typeof subjects.$inferSelect;
 export type InsertSubject = z.infer<typeof insertSubjectSchema>;
