@@ -20,13 +20,14 @@ export function getSession() {
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production', // Auto-detect HTTPS in production
+      secure: !!(process.env.REPL_ID && process.env.REPLIT_DOMAINS), // Auto-detect Replit deployment
       maxAge: sessionTtl,
     },
   });
 }
 
 export async function setupAuth(app: Express) {
+  app.set("trust proxy", 1); // Required for secure cookies behind proxy
   app.use(getSession());
   
   // Initialize default user if not exists
