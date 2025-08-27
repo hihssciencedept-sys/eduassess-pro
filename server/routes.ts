@@ -218,7 +218,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/subjects/import", upload.single("file"), async (req, res) => {
+  app.post("/api/subjects/import", isAuthenticated, upload.single("file"), async (req: any, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No file uploaded" });
@@ -232,7 +232,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const subjects = [];
-      const createdBy = "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a"; // Default teacher ID
+      // Use the authenticated user's ID instead of hardcoded one
+      const userId = (req.session as any).userId;
+      const createdBy = userId;
       const errors = [];
 
       // Parse CSV properly handling quoted fields
@@ -794,13 +796,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Quiz import route
-  app.post("/api/questions/import", upload.single("file"), async (req, res) => {
+  app.post("/api/questions/import", isAuthenticated, upload.single("file"), async (req: any, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No file uploaded" });
       }
 
-      const { subjectId, createdBy } = req.body;
+      const { subjectId } = req.body;
+      // Use the authenticated user's ID instead of the one from request body
+      const userId = (req.session as any).userId;
+      const createdBy = userId;
       const fileContent = req.file.buffer.toString('utf-8');
       const questions = [];
       const errors = [];
