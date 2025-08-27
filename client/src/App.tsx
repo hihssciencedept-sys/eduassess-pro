@@ -40,7 +40,10 @@ function Router() {
     <div className="min-h-screen bg-background">
       <Switch>
         {isLoading || !isAuthenticated ? (
-          <Route path="/" component={Login} />
+          <>
+            <Route path="/" component={Login} />
+            <Route component={Login} />
+          </>
         ) : (
           <>
             {/* Quiz taking route with no navigation - isolated for students */}
@@ -70,7 +73,6 @@ function Router() {
             </Route>
           </>
         )}
-        <Route component={NotFound} />
       </Switch>
     </div>
   );
