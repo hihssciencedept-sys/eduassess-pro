@@ -1961,7 +1961,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     } catch (error) {
       console.error("Import students error:", error);
-      res.status(500).json({ message: "Failed to import students" });
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      res.status(500).json({ 
+        message: "Failed to import students", 
+        error: errorMessage,
+        details: "Check server logs for more information"
+      });
     }
   });
 
