@@ -60,9 +60,6 @@ export default function QuizGenerator() {
     queryKey: ["/api/subjects", config.subjectId, "chapters"],
     enabled: !!config.subjectId,
     retry: false, // Don't retry on failure
-    onError: (error) => {
-      console.error('Failed to fetch chapters:', error);
-    }
   });
 
   const { data: objectives = [] } = useQuery<LearningObjective[]>({

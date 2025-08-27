@@ -196,7 +196,7 @@ export default function QuestionBank() {
 
   // Helper function to determine if a question is incomplete
   const isIncomplete = (question: Question) => {
-    const hasAnswer = question.correctAnswer || (question.options && question.options.length > 0);
+    const hasAnswer = question.correctAnswer || (Array.isArray(question.options) && question.options.length > 0);
     const hasSubject = !!question.subjectId;
     const hasChapter = !!question.chapterId;
     const hasLearningObjective = !!question.learningObjectiveId;
@@ -205,8 +205,8 @@ export default function QuestionBank() {
 
   // Helper function to get incomplete indicators
   const getIncompleteIndicators = (question: Question) => {
-    const indicators = [];
-    if (!question.correctAnswer && (!question.options || question.options.length === 0)) {
+    const indicators: string[] = [];
+    if (!question.correctAnswer && (!Array.isArray(question.options) || question.options.length === 0)) {
       indicators.push('No Answer');
     }
     if (!question.subjectId) indicators.push('No Subject');
@@ -418,7 +418,7 @@ export default function QuestionBank() {
                                 .substring(0, 100)
                             }}
                           />
-                          {(question.questionStem || '').length > 100 && '...'}
+                          {(question.questionStem && question.questionStem.length > 100) && '...'}
                         </div>
                         <div className="text-xs text-muted mt-1">
                           {question.type.replace('_', ' ')} • {question.points} point{question.points !== 1 ? 's' : ''}
