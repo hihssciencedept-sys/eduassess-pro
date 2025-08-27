@@ -70,6 +70,14 @@ export default function ClassManagement() {
       toast({ title: "Success", description: "Class created successfully" });
       setNewClass({});
       setIsEditing(false);
+    },
+    onError: (error: any) => {
+      console.error('Create class error:', error);
+      toast({ 
+        title: "Failed to create class", 
+        description: error.message || "Please try again", 
+        variant: "destructive" 
+      });
     }
   });
 
@@ -84,6 +92,14 @@ export default function ClassManagement() {
       setEditingClass(null);
       setNewClass({});
       setIsEditing(false);
+    },
+    onError: (error: any) => {
+      console.error('Update class error:', error);
+      toast({ 
+        title: "Failed to update class", 
+        description: error.message || "Please try again", 
+        variant: "destructive" 
+      });
     }
   });
 
@@ -94,6 +110,14 @@ export default function ClassManagement() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/classes"] });
       toast({ title: "Success", description: "Class deleted successfully" });
+    },
+    onError: (error: any) => {
+      console.error('Delete class error:', error);
+      toast({ 
+        title: "Failed to delete class", 
+        description: error.message || "Please try again", 
+        variant: "destructive" 
+      });
     }
   });
 
