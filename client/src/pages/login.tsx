@@ -18,10 +18,8 @@ export default function Login() {
     setIsLoading(true);
 
     try {
-      const user = await apiRequest("/api/auth/login", {
-        method: "POST",
-        body: { email, password }
-      });
+      const response = await apiRequest("POST", "/api/auth/login", { email, password });
+      const user = await response.json();
       
       // Invalidate queries to refresh user data
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });

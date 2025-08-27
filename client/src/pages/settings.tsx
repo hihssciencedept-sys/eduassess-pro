@@ -40,10 +40,7 @@ export default function Settings() {
     setIsUpdatingProfile(true);
 
     try {
-      await apiRequest("/api/auth/user", {
-        method: "PUT",
-        body: profile
-      });
+      await apiRequest("PUT", "/api/auth/user", profile);
       
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       
@@ -77,12 +74,9 @@ export default function Settings() {
     setIsUpdatingPassword(true);
 
     try {
-      await apiRequest("/api/auth/user", {
-        method: "PUT",
-        body: {
-          password: passwordData.currentPassword,
-          newPassword: passwordData.newPassword
-        }
+      await apiRequest("PUT", "/api/auth/user", {
+        password: passwordData.currentPassword,
+        newPassword: passwordData.newPassword
       });
       
       setPasswordData({
