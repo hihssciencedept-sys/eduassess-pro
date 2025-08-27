@@ -418,7 +418,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Unified curriculum import route
-  app.post("/api/curriculum/import", upload.single("file"), async (req, res) => {
+  app.post("/api/curriculum/import", isAuthenticated, upload.single("file"), async (req: any, res) => {
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No file uploaded" });
@@ -441,7 +441,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const errors = [];
-      const createdBy = "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a"; // Default teacher ID
+      // Use the authenticated user's ID instead of hardcoded one
+      const userId = (req.session as any).userId;
+      const createdBy = userId;
       
       // Track what we create
       const createdSubjects = new Map();
