@@ -58,28 +58,45 @@ export default function QuizGenerator() {
 
   const { data: chapters = [] } = useQuery<Chapter[]>({
     queryKey: ["/api/subjects", config.subjectId, "chapters"],
-    enabled: !!config.subjectId
+    enabled: !!config.subjectId,
+    retry: false, // Don't retry on failure
+    onError: (error) => {
+      console.error('Failed to fetch chapters:', error);
+    }
   });
 
   const { data: objectives = [] } = useQuery<LearningObjective[]>({
     queryKey: ["/api/chapters", config.chapterId, "objectives"],
-    enabled: !!config.chapterId
+    enabled: !!config.chapterId,
+    retry: false, // Don't retry on failure
+    onError: (error) => {
+      console.error('Failed to fetch objectives:', error);
+    }
   });
 
   // Query to get available questions count for preview
   const { data: availableQuestions = [] } = useQuery({
     queryKey: ["/api/questions", config.subjectId, config.chapterId],
     queryFn: async () => {
-      const params = new URLSearchParams();
-      if (config.subjectId) params.append('subjectId', config.subjectId);
-      if (config.chapterId) params.append('chapterId', config.chapterId);
-      
-      const response = await fetch(`/api/questions?${params}`);
-      if (!response.ok) throw new Error('Failed to fetch questions');
-      return response.json();
+      try {
+        const params = new URLSearchParams();
+        if (config.subjectId) params.append('subjectId', config.subjectId);
+        if (config.chapterId) params.append('chapterId', config.chapterId);
+        
+        const response = await fetch(`/api/questions?${params}`);
+        if (!response.ok) {
+          console.error('Questions API failed:', response.status, response.statusText);
+          return []; // Return empty array instead of throwing
+        }
+        const data = await response.json();
+        return Array.isArray(data.questions) ? data.questions : data; // Handle both response formats
+      } catch (error) {
+        console.error('Error fetching questions:', error);
+        return []; // Return empty array on error
+      }
     },
     enabled: !!config.subjectId,
-    select: (data: any[]) => data // Return the actual questions array
+    retry: false, // Don't retry on failure
   });
 
   const createQuizMutation = useMutation({
