@@ -31,11 +31,9 @@ export default function TopNavigation() {
   return (
     <header className="bg-white dark:bg-gray-800 shadow-sm border-b sticky top-0 z-50">
       <div className="container mx-auto px-4 py-3 flex items-center justify-between">
-        <Link href="/">
-          <h1 className="text-2xl font-bold text-blue-600 dark:text-blue-400 cursor-pointer hover:text-blue-700 dark:hover:text-blue-300 transition-colors">
-            EduAssess Pro
-          </h1>
-        </Link>
+        <h1 className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+          EduAssess Pro
+        </h1>
         
         <div className="flex items-center gap-4">
           {/* User Menu Dropdown */}
