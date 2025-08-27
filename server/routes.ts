@@ -1667,6 +1667,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Database seeding endpoint (protected)
+  app.post('/api/admin/seed-database', isAuthenticated, async (req: any, res) => {
+    try {
+      // Import seed function
+      const { seedDatabase } = await import("./seed");
+      
+      // Run seeding
+      await seedDatabase();
+      
+      res.json({ 
+        success: true, 
+        message: "Database seeded successfully with educational content" 
+      });
+    } catch (error) {
+      console.error("Database seeding error:", error);
+      res.status(500).json({ 
+        success: false, 
+        message: "Failed to seed database", 
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Dashboard routes
   app.get("/api/dashboard/stats", async (req, res) => {
     try {

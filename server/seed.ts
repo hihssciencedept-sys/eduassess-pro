@@ -24,7 +24,6 @@ export async function seedDatabase() {
     if (!mathSubject) {
       [mathSubject] = await db.insert(subjects).values({
         name: "Mathematics",
-        description: "Core mathematics curriculum",
         createdBy: teacher.id
       }).returning();
     }
@@ -33,7 +32,6 @@ export async function seedDatabase() {
     if (!scienceSubject) {
       [scienceSubject] = await db.insert(subjects).values({
         name: "Science", 
-        description: "General science curriculum",
         createdBy: teacher.id
       }).returning();
     }
@@ -42,7 +40,6 @@ export async function seedDatabase() {
     if (!englishSubject) {
       [englishSubject] = await db.insert(subjects).values({
         name: "English",
-        description: "English language and literature",
         createdBy: teacher.id
       }).returning();
     }
@@ -52,7 +49,6 @@ export async function seedDatabase() {
     if (!algebraChapter) {
       [algebraChapter] = await db.insert(chapters).values({
         name: "Algebra",
-        description: "Basic algebraic concepts and operations",
         subjectId: mathSubject.id,
         orderIndex: 1
       }).returning();
@@ -62,7 +58,6 @@ export async function seedDatabase() {
     if (!geometryChapter) {
       [geometryChapter] = await db.insert(chapters).values({
         name: "Geometry", 
-        description: "Shapes, angles, and spatial relationships",
         subjectId: mathSubject.id,
         orderIndex: 2
       }).returning();
@@ -72,7 +67,6 @@ export async function seedDatabase() {
     if (!statisticsChapter) {
       [statisticsChapter] = await db.insert(chapters).values({
         name: "Statistics",
-        description: "Data analysis and probability",
         subjectId: mathSubject.id,
         orderIndex: 3
       }).returning();
@@ -83,7 +77,6 @@ export async function seedDatabase() {
     if (!biologyChapter) {
       [biologyChapter] = await db.insert(chapters).values({
         name: "Biology",
-        description: "Living organisms and life processes",
         subjectId: scienceSubject.id,
         orderIndex: 1
       }).returning();
@@ -93,7 +86,6 @@ export async function seedDatabase() {
     if (!physicsChapter) {
       [physicsChapter] = await db.insert(chapters).values({
         name: "Physics",
-        description: "Matter, energy, and motion",
         subjectId: scienceSubject.id,
         orderIndex: 2
       }).returning();
@@ -103,7 +95,6 @@ export async function seedDatabase() {
     if (!chemistryChapter) {
       [chemistryChapter] = await db.insert(chapters).values({
         name: "Chemistry",
-        description: "Chemical reactions and compounds",
         subjectId: scienceSubject.id,
         orderIndex: 3
       }).returning();
@@ -114,7 +105,6 @@ export async function seedDatabase() {
     if (!grammarChapter) {
       [grammarChapter] = await db.insert(chapters).values({
         name: "Grammar",
-        description: "Language structure and rules",
         subjectId: englishSubject.id,
         orderIndex: 1
       }).returning();
@@ -124,7 +114,6 @@ export async function seedDatabase() {
     if (!literatureChapter) {
       [literatureChapter] = await db.insert(chapters).values({
         name: "Literature",
-        description: "Reading and analyzing texts",
         subjectId: englishSubject.id,
         orderIndex: 2
       }).returning();
