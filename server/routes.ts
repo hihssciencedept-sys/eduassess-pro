@@ -733,9 +733,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/questions", async (req, res) => {
+  app.post("/api/questions", isAuthenticated, async (req: any, res) => {
     try {
-      const questionData = insertQuestionSchema.parse(req.body);
+      // Add the authenticated user's ID to the question data
+      const userId = (req.session as any).userId;
+      const questionDataWithUser = {
+        ...req.body,
+        createdBy: userId
+      };
+      
+      const questionData = insertQuestionSchema.parse(questionDataWithUser);
       const question = await storage.createQuestion(questionData);
       res.status(201).json(question);
     } catch (error) {
@@ -747,9 +754,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/questions/:id", async (req, res) => {
+  app.put("/api/questions/:id", isAuthenticated, async (req: any, res) => {
     try {
-      const questionData = insertQuestionSchema.parse(req.body);
+      // Add the authenticated user's ID to the question data (for update tracking)
+      const userId = (req.session as any).userId;
+      const questionDataWithUser = {
+        ...req.body,
+        createdBy: userId
+      };
+      
+      const questionData = insertQuestionSchema.parse(questionDataWithUser);
       const question = await storage.updateQuestion(req.params.id, questionData);
       res.json(question);
     } catch (error) {
