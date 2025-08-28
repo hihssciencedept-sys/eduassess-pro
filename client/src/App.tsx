@@ -80,12 +80,6 @@ function Router() {
             <Route path="/">
               <Header />
               <main>
-                <Home />
-              </main>
-            </Route>
-            <Route path="/dashboard">
-              <Header />
-              <main>
                 <Dashboard />
               </main>
             </Route>

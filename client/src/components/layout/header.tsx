@@ -12,7 +12,6 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 const navigation = [
-  { name: "Dashboard", href: "/dashboard", id: "dashboard" },
   { name: "Question Bank", href: "/question-bank", id: "question-bank" },
   { name: "Quiz Generator", href: "/quiz-generator", id: "quiz-generator" },
   { name: "Quiz Management", href: "/quiz-management", id: "quiz-management" },
@@ -49,7 +48,7 @@ export default function Header() {
             </div>
             <nav className="hidden md:flex space-x-8">
               {navigation.map((item) => {
-                const isActive = location === item.href || (item.href === "/dashboard" && location === "/");
+                const isActive = location === item.href;
                 return (
                   <Link
                     key={item.id}
