@@ -60,8 +60,12 @@ export default function ClassManagement() {
   const createClassMutation = useMutation({
     mutationFn: async (data: any) => {
       // Get current user info to use as teacher
-      const userResponse = await fetch("/api/auth/user");
-      const user = await userResponse.json();
+      const userResponse = await apiRequest("GET", "/api/auth/user");
+      const user = userResponse.json ? await userResponse.json() : userResponse;
+      
+      if (!user || !user.id) {
+        throw new Error("User not authenticated");
+      }
       
       const response = await apiRequest("POST", "/api/classes", {
         ...data,
