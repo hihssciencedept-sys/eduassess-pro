@@ -272,7 +272,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         } catch (error) {
           console.error(`Error processing line ${i + 1}:`, error);
-          errors.push(`Line ${i + 1}: ${error.message}`);
+          errors.push(`Line ${i + 1}: ${error instanceof Error ? error.message : 'Unknown error'}`);
         }
       }
 
@@ -284,7 +284,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json({ count: subjects.length, subjects, errors });
     } catch (error) {
       console.error("Subject import error:", error);
-      res.status(500).json({ message: "Failed to import subjects", error: error.message });
+      res.status(500).json({ message: "Failed to import subjects", error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 
@@ -403,7 +403,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         } catch (error) {
           console.error(`Error processing line ${i + 1}:`, error);
-          errors.push(`Line ${i + 1}: ${error.message}`);
+          errors.push(`Line ${i + 1}: ${error instanceof Error ? error.message : 'Unknown error'}`);
         }
       }
 
@@ -415,7 +415,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json({ count: chapters.length, chapters, errors });
     } catch (error) {
       console.error("Chapter import error:", error);
-      res.status(500).json({ message: "Failed to import chapters", error: error.message });
+      res.status(500).json({ message: "Failed to import chapters", error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 
@@ -530,7 +530,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         } catch (error) {
           console.error(`Error processing line ${i + 1}:`, error);
-          errors.push(`Line ${i + 1}: ${error.message}`);
+          errors.push(`Line ${i + 1}: ${error instanceof Error ? error.message : 'Unknown error'}`);
         }
       }
 
@@ -551,7 +551,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error("Unified curriculum import error:", error);
-      res.status(500).json({ message: "Failed to import curriculum data", error: error.message });
+      res.status(500).json({ message: "Failed to import curriculum data", error: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 

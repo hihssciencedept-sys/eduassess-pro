@@ -762,10 +762,10 @@ export class DatabaseStorage implements IStorage {
     });
 
     // For each student with multiple attempts, keep only the latest one
-    for (const [studentId, attempts] of studentGroups) {
+    for (const [studentId, attempts] of Array.from(studentGroups.entries())) {
       if (attempts.length > 1) {
         // Sort by startedAt date (latest first)
-        attempts.sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime());
+        attempts.sort((a: any, b: any) => new Date(b.startedAt || new Date()).getTime() - new Date(a.startedAt || new Date()).getTime());
         
         // Keep the first (latest) attempt, delete the rest
         const attemptsToDelete = attempts.slice(1);
@@ -841,7 +841,7 @@ export class DatabaseStorage implements IStorage {
     const attemptMap = new Map<string, StudentQuizAttempt>();
     attempts.forEach(attempt => {
       const existing = attemptMap.get(attempt.studentId);
-      if (!existing || new Date(attempt.startedAt) > new Date(existing.startedAt)) {
+      if (!existing || new Date(attempt.startedAt || new Date()) > new Date(existing.startedAt || new Date())) {
         attemptMap.set(attempt.studentId, attempt);
       }
     });
