@@ -1424,6 +1424,7 @@ export class DatabaseStorage implements IStorage {
     quizzesTaken: number;
     overallScore: number;
     improvement: number;
+    quizAttempts: any[];
     strengths: any[];
     learningGaps: any[];
   }> {
@@ -1482,6 +1483,43 @@ export class DatabaseStorage implements IStorage {
     const lastAssessment = sortedAttempts.length > 0 
       ? sortedAttempts[sortedAttempts.length - 1].completedAt?.toISOString() || ''
       : '';
+
+    // Get quiz attempts overview for the class
+    const quizAttemptsOverview = await Promise.all(
+      classQuizzes.map(async (quiz) => {
+        const quizAttempts = await db.select({
+          attempt: studentQuizAttempts,
+          student: users,
+        })
+        .from(studentQuizAttempts)
+        .innerJoin(users, eq(studentQuizAttempts.studentId, users.id))
+        .where(and(
+          eq(studentQuizAttempts.quizId, quiz.id),
+          eq(studentQuizAttempts.status, 'completed')
+        ));
+
+        // Get total students in class
+        const totalStudents = await this.getStudentsByClass(classId);
+        const submissionCount = quizAttempts.length;
+        const averageScore = quizAttempts.length > 0 
+          ? Math.round(quizAttempts.reduce((sum, qa) => sum + (qa.attempt.percentage || 0), 0) / quizAttempts.length)
+          : 0;
+
+        return {
+          quizId: quiz.id,
+          quizName: quiz.title,
+          dateAssigned: quiz.createdAt?.toISOString() || '',
+          submissionCount,
+          totalStudents: totalStudents.length,
+          averageScore
+        };
+      })
+    );
+
+    // Sort by date assigned (latest first)
+    quizAttemptsOverview.sort((a, b) => 
+      new Date(b.dateAssigned).getTime() - new Date(a.dateAssigned).getTime()
+    );
 
     // Calculate chapter-based performance from question-level data
     const chapterPerformance = new Map<string, { 
@@ -1585,6 +1623,7 @@ export class DatabaseStorage implements IStorage {
       quizzesTaken,
       overallScore,
       improvement,
+      quizAttempts: quizAttemptsOverview,
       strengths,
       learningGaps: gapsWithObjectives
     };

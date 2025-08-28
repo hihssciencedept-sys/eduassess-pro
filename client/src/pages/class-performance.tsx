@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { 
   Users, Clock, BookOpen, TrendingUp, AlertTriangle, 
-  CheckCircle, ChevronDown, ChevronRight, Target, Calendar
+  CheckCircle, ChevronDown, ChevronRight, Target, Calendar, ArrowLeft
 } from "lucide-react";
+import { useLocation } from "wouter";
 
 interface ClassPerformanceData {
   classId: string;
@@ -17,8 +18,18 @@ interface ClassPerformanceData {
   quizzesTaken: number;
   overallScore: number;
   improvement: number;
+  quizAttempts: QuizAttempt[];
   strengths: ChapterStrength[];
   learningGaps: LearningGap[];
+}
+
+interface QuizAttempt {
+  quizId: string;
+  quizName: string;
+  dateAssigned: string;
+  submissionCount: number;
+  totalStudents: number;
+  averageScore: number;
 }
 
 interface ChapterStrength {
@@ -56,6 +67,7 @@ interface LearningObjectiveGap {
 export default function ClassPerformance() {
   const [selectedClassId, setSelectedClassId] = useState<string>("");
   const [expandedGaps, setExpandedGaps] = useState<Set<string>>(new Set());
+  const [, setLocation] = useLocation();
 
 
   // Get all classes
@@ -142,6 +154,19 @@ export default function ClassPerformance() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      {/* Back Button */}
+      <div className="flex items-center gap-4 mb-6">
+        <Button
+          variant="ghost"
+          onClick={() => setLocation("/reports")}
+          className="flex items-center gap-2"
+          data-testid="button-back-to-reports"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to Reports
+        </Button>
+      </div>
+
       {/* Header with Class Filter */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
         <div>
@@ -209,6 +234,62 @@ export default function ClassPerformance() {
               </div>
             </div>
           </div>
+
+          {/* Quiz Attempts Overview */}
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle className="text-lg font-medium text-gray-900 flex items-center">
+                <BookOpen className="w-5 h-5 text-blue-600 mr-2" />
+                Quiz Attempts Overview
+              </CardTitle>
+              <p className="text-sm text-gray-600">All quizzes attempted by this class, sorted by latest first</p>
+            </CardHeader>
+            <CardContent>
+              {classPerformance.quizAttempts.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  <BookOpen className="w-8 h-8 mx-auto mb-2 text-gray-400" />
+                  <p>No quiz attempts found for this class.</p>
+                  <p className="text-sm mt-1">Quizzes will appear here once students start taking them.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {classPerformance.quizAttempts.map((quiz) => (
+                    <div key={quiz.quizId} className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1">
+                          <h5 className="font-medium text-gray-900" data-testid={`text-quiz-${quiz.quizId}`}>
+                            {quiz.quizName}
+                          </h5>
+                          <div className="flex items-center mt-1 text-sm text-gray-600">
+                            <Calendar className="w-4 h-4 mr-1" />
+                            <span>Assigned: {formatDate(quiz.dateAssigned)}</span>
+                          </div>
+                        </div>
+                        <div className="flex items-center space-x-4">
+                          <div className="text-center">
+                            <div className="text-sm font-medium text-gray-900" data-testid={`text-submissions-${quiz.quizId}`}>
+                              {quiz.submissionCount}/{quiz.totalStudents}
+                            </div>
+                            <div className="text-xs text-gray-500">Submissions</div>
+                          </div>
+                          <Badge 
+                            className={
+                              quiz.averageScore >= 70 ? "bg-green-200 text-green-800" : 
+                              quiz.averageScore >= 50 ? "bg-yellow-200 text-yellow-800" : 
+                              "bg-red-200 text-red-800"
+                            }
+                            data-testid={`badge-average-${quiz.quizId}`}
+                          >
+                            {quiz.averageScore}% avg
+                          </Badge>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Class Strengths */}
