@@ -1415,6 +1415,172 @@ export class DatabaseStorage implements IStorage {
 
     return students.map(s => s.student);
   }
+
+  // Class Performance Analytics methods
+  async getClassPerformance(classId: string): Promise<{
+    classId: string;
+    className: string;
+    lastAssessment: string;
+    quizzesTaken: number;
+    overallScore: number;
+    improvement: number;
+    strengths: any[];
+    learningGaps: any[];
+  }> {
+    // Get class info
+    const classInfo = await this.getClass(classId);
+    if (!classInfo) {
+      throw new Error('Class not found');
+    }
+
+    // Get all quizzes for this class
+    const classQuizzes = await db.select().from(quizzes).where(eq(quizzes.classId, classId));
+    
+    // Get all attempts for this class
+    const attempts = await db.select({
+      attempt: studentQuizAttempts,
+      quiz: quizzes,
+      student: users,
+      chapter: chapters,
+    })
+    .from(studentQuizAttempts)
+    .innerJoin(quizzes, eq(studentQuizAttempts.quizId, quizzes.id))
+    .innerJoin(users, eq(studentQuizAttempts.studentId, users.id))
+    .leftJoin(chapters, eq(quizzes.chapterId, chapters.id))
+    .where(and(
+      eq(quizzes.classId, classId),
+      eq(studentQuizAttempts.status, 'completed')
+    ));
+
+    // Calculate basic metrics
+    const completedAttempts = attempts.map(a => a.attempt);
+    const quizzesTaken = new Set(completedAttempts.map(a => a.quizId)).size;
+    const overallScore = completedAttempts.length > 0 
+      ? Math.round(completedAttempts.reduce((sum, attempt) => sum + attempt.percentage, 0) / completedAttempts.length)
+      : 0;
+
+    // Calculate improvement (last 3 vs previous attempts)
+    const sortedAttempts = completedAttempts.sort((a, b) => 
+      new Date(a.completedAt || '').getTime() - new Date(b.completedAt || '').getTime()
+    );
+    let improvement = 0;
+    if (sortedAttempts.length >= 6) {
+      const recent = sortedAttempts.slice(-3);
+      const older = sortedAttempts.slice(0, -3);
+      const recentAvg = recent.reduce((sum, attempt) => sum + attempt.percentage, 0) / recent.length;
+      const olderAvg = older.reduce((sum, attempt) => sum + attempt.percentage, 0) / older.length;
+      improvement = Math.round(recentAvg - olderAvg);
+    }
+
+    // Get last assessment date
+    const lastAssessment = sortedAttempts.length > 0 
+      ? sortedAttempts[sortedAttempts.length - 1].completedAt?.toISOString() || ''
+      : '';
+
+    // Calculate chapter-based performance for strengths and gaps
+    const chapterPerformance = new Map<string, { 
+      chapterId: string; 
+      chapterName: string; 
+      scores: number[]; 
+      quizCount: number; 
+    }>();
+
+    attempts.forEach(({ attempt, chapter }) => {
+      if (chapter) {
+        const key = chapter.id;
+        if (!chapterPerformance.has(key)) {
+          chapterPerformance.set(key, {
+            chapterId: chapter.id,
+            chapterName: chapter.name,
+            scores: [],
+            quizCount: 0
+          });
+        }
+        const perf = chapterPerformance.get(key)!;
+        perf.scores.push(attempt.percentage);
+        perf.quizCount = new Set(attempts
+          .filter(a => a.chapter?.id === chapter.id)
+          .map(a => a.quiz.id)
+        ).size;
+      }
+    });
+
+    // Calculate strengths (>65% average)
+    const strengths = Array.from(chapterPerformance.values())
+      .map(perf => ({
+        chapterId: perf.chapterId,
+        chapterName: perf.chapterName,
+        averageScore: Math.round(perf.scores.reduce((sum, score) => sum + score, 0) / perf.scores.length),
+        quizCount: perf.quizCount
+      }))
+      .filter(perf => perf.averageScore > 65)
+      .sort((a, b) => b.averageScore - a.averageScore);
+
+    // Calculate learning gaps (<40% average) with objectives
+    const learningGaps = Array.from(chapterPerformance.values())
+      .map(perf => ({
+        chapterId: perf.chapterId,
+        chapterName: perf.chapterName,
+        averageScore: Math.round(perf.scores.reduce((sum, score) => sum + score, 0) / perf.scores.length),
+        quizCount: perf.quizCount
+      }))
+      .filter(perf => perf.averageScore < 40);
+
+    // Get learning objectives for gaps
+    const gapsWithObjectives = await Promise.all(
+      learningGaps.map(async (gap) => {
+        const objectives = await db.select()
+          .from(learningObjectives)
+          .where(eq(learningObjectives.chapterId, gap.chapterId));
+
+        // Calculate objective performance
+        const objectiveGaps = await Promise.all(
+          objectives.map(async (objective) => {
+            const objectiveQuestions = await db.select({
+              answer: studentAnswers,
+              attempt: studentQuizAttempts,
+            })
+            .from(studentAnswers)
+            .innerJoin(studentQuizAttempts, eq(studentAnswers.attemptId, studentQuizAttempts.id))
+            .innerJoin(questions, eq(studentAnswers.questionId, questions.id))
+            .innerJoin(quizzes, eq(studentQuizAttempts.quizId, quizzes.id))
+            .where(and(
+              eq(questions.learningObjectiveId, objective.id),
+              eq(quizzes.classId, classId),
+              eq(studentQuizAttempts.status, 'completed')
+            ));
+
+            const correctAnswers = objectiveQuestions.filter(q => q.answer.isCorrect).length;
+            const totalQuestions = objectiveQuestions.length;
+            const averageScore = totalQuestions > 0 ? Math.round((correctAnswers / totalQuestions) * 100) : 0;
+
+            return {
+              objectiveId: objective.id,
+              objectiveName: objective.name,
+              averageScore,
+              questionCount: totalQuestions
+            };
+          })
+        );
+
+        return {
+          ...gap,
+          objectives: objectiveGaps
+        };
+      })
+    );
+
+    return {
+      classId,
+      className: classInfo.name,
+      lastAssessment,
+      quizzesTaken,
+      overallScore,
+      improvement,
+      strengths,
+      learningGaps: gapsWithObjectives
+    };
+  }
 }
 
 export const storage = new DatabaseStorage();

@@ -21,7 +21,7 @@ interface StudentData {
   totalTimeSpent: number;
 }
 
-export default function StudentReports() {
+function StudentReports() {
   const [selectedStudentId, setSelectedStudentId] = useState<string>("");
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>("math-subject-id");
 
@@ -31,7 +31,7 @@ export default function StudentReports() {
   });
 
   // Convert to expected format
-  const students: StudentData[] = allStudents.map((student: any) => ({
+  const students: StudentData[] = (allStudents as any[]).map((student: any) => ({
     id: student.id,
     name: student.name,
     email: student.email,
@@ -72,8 +72,8 @@ export default function StudentReports() {
   const selectedStudent = students.find(s => s.id === selectedStudentId);
   
   // Calculate real statistics from quiz attempts
-  if (selectedStudent && studentAttempts.length > 0) {
-    const completedAttempts = studentAttempts.filter((attempt: any) => attempt.status === 'completed');
+  if (selectedStudent && (studentAttempts as any[]).length > 0) {
+    const completedAttempts = (studentAttempts as any[]).filter((attempt: any) => attempt.status === 'completed');
     selectedStudent.completedQuizzes = completedAttempts.length;
     selectedStudent.overallScore = completedAttempts.length > 0 
       ? Math.round(completedAttempts.reduce((sum: number, attempt: any) => sum + attempt.percentage, 0) / completedAttempts.length)
@@ -444,3 +444,5 @@ export default function StudentReports() {
     </div>
   );
 }
+
+export default StudentReports;
