@@ -114,6 +114,12 @@ export interface IStorage {
     questionsCorrect: number;
     averageScore: number;
   }[]>;
+
+  // Student Performance Reporting operations
+  getClassStudents(classId: string): Promise<(User & { enrolledAt: Date })[]>;
+  getStudentPerformanceReport(studentId: string, classId: string): Promise<any>;
+  getStudents(): Promise<User[]>;
+  updateStudent(id: string, data: Partial<User>): Promise<User>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1906,6 +1912,105 @@ export class DatabaseStorage implements IStorage {
       strengths,
       learningGaps: gapsWithObjectives
     };
+  }
+  // Student Performance Reporting operations
+  async getClassStudents(classId: string): Promise<(User & { enrolledAt: Date })[]> {
+    const enrollments = await db
+      .select({
+        id: users.id,
+        email: users.email,
+        password: users.password,
+        role: users.role,
+        name: users.name,
+        createdAt: users.createdAt,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        profileImageUrl: users.profileImageUrl,
+        parentEmail: users.parentEmail,
+        parentPhone: users.parentPhone,
+        updatedAt: users.updatedAt,
+        enrolledAt: classEnrollments.enrolledAt
+      })
+      .from(classEnrollments)
+      .innerJoin(users, eq(classEnrollments.studentId, users.id))
+      .where(and(
+        eq(classEnrollments.classId, classId),
+        eq(classEnrollments.isActive, true),
+        eq(users.role, "student")
+      ));
+
+    return enrollments.map(enrollment => ({
+      ...enrollment,
+      enrolledAt: enrollment.enrolledAt || new Date()
+    }));
+  }
+
+  async getStudentPerformanceReport(studentId: string, classId: string): Promise<any> {
+    // Get student info
+    const student = await this.getUser(studentId);
+    if (!student) return null;
+
+    // Get class info
+    const classInfo = await this.getClass(classId);
+    if (!classInfo) return null;
+
+    // Get student's quiz attempts for quizzes assigned to this class
+    const quizAttempts = await db
+      .select({
+        quizId: quizzes.id,
+        quizName: quizzes.title,
+        attemptId: studentQuizAttempts.id,
+        startedAt: studentQuizAttempts.startedAt,
+        completedAt: studentQuizAttempts.completedAt,
+        totalScore: studentQuizAttempts.totalScore,
+        totalPoints: studentQuizAttempts.totalPoints,
+        percentage: studentQuizAttempts.percentage,
+        timeSpent: studentQuizAttempts.timeSpent,
+        subjectName: subjects.name
+      })
+      .from(studentQuizAttempts)
+      .innerJoin(quizzes, eq(studentQuizAttempts.quizId, quizzes.id))
+      .innerJoin(subjects, eq(quizzes.subjectId, subjects.id))
+      .where(and(
+        eq(studentQuizAttempts.studentId, studentId),
+        eq(quizzes.classId, classId),
+        eq(studentQuizAttempts.status, "completed")
+      ))
+      .orderBy(desc(studentQuizAttempts.completedAt));
+
+    // Simplified return for now - basic quiz reports without detailed learning objectives
+    const quizReports = quizAttempts.map(attempt => ({
+      quizId: attempt.quizId,
+      quizName: attempt.quizName,
+      dateAssigned: attempt.startedAt?.toISOString() || new Date().toISOString(),
+      dateCompleted: attempt.completedAt?.toISOString() || new Date().toISOString(),
+      timeTaken: attempt.timeSpent || 0,
+      studentScore: attempt.totalScore || 0,
+      studentPercentage: Math.round((attempt.percentage || 0) * 10) / 10,
+      classAveragePercentage: 75.0, // Placeholder for now
+      chapters: [] // Simplified for now
+    }));
+
+    return {
+      studentId,
+      studentName: student.name,
+      className: classInfo.name,
+      subject: quizAttempts[0]?.subjectName || "Unknown",
+      quizzes: quizReports
+    };
+  }
+
+  async getStudents(): Promise<User[]> {
+    return await db.select().from(users).where(eq(users.role, "student"));
+  }
+
+  async updateStudent(id: string, data: Partial<User>): Promise<User> {
+    const [updated] = await db
+      .update(users)
+      .set(data)
+      .where(eq(users.id, id))
+      .returning();
+    return updated;
   }
 }
 

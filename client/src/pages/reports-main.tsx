@@ -17,7 +17,43 @@ export default function ReportsMain() {
       </div>
 
       {/* Analytics Options */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Student Performance Reporting */}
+        <Card className="hover:shadow-lg transition-shadow cursor-pointer group">
+          <CardHeader className="text-center">
+            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Users className="h-8 w-8 text-green-600" />
+            </div>
+            <CardTitle className="text-xl font-semibold text-gray-900">
+              Student Performance Reporting
+            </CardTitle>
+            <p className="text-gray-600 mt-2">
+              Detailed individual student reports with quiz performance, learning objectives analysis, and parent communication
+            </p>
+          </CardHeader>
+          <CardContent className="text-center">
+            <div className="grid grid-cols-3 gap-4 mb-6 text-sm text-gray-600">
+              <div>
+                <BarChart3 className="h-5 w-5 mx-auto mb-1 text-green-600" />
+                <span>Quiz Reports</span>
+              </div>
+              <div>
+                <BookOpen className="h-5 w-5 mx-auto mb-1 text-blue-600" />
+                <span>Learning Objectives</span>
+              </div>
+              <div>
+                <TrendingUp className="h-5 w-5 mx-auto mb-1 text-purple-600" />
+                <span>Parent Communication</span>
+              </div>
+            </div>
+            <Link href="/reports/student-performance-reporting">
+              <Button className="w-full bg-green-600 hover:bg-green-700 text-white" data-testid="button-student-reporting">
+                View Student Reports
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+
         {/* Class Performance Analytics */}
         <Card className="hover:shadow-lg transition-shadow cursor-pointer group">
           <CardHeader className="text-center">

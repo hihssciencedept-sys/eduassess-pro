@@ -12,6 +12,7 @@ import ReportsMain from "@/pages/reports-main";
 import StudentReports from "@/pages/student-reports";
 import ClassPerformance from "@/pages/class-performance";
 import StudentPerformance from "@/pages/student-performance";
+import StudentPerformanceReporting from "@/pages/student-performance-reporting";
 import QuizTaking from "@/pages/quiz-taking";
 import QuizManagement from "@/pages/quiz-management";
 import QuizView from "@/pages/quiz-view";
@@ -141,6 +142,12 @@ function Router() {
               <Header />
               <main>
                 <ClassPerformance />
+              </main>
+            </Route>
+            <Route path="/reports/student-performance-reporting">
+              <Header />
+              <main>
+                <StudentPerformanceReporting />
               </main>
             </Route>
             <Route path="/parent-dashboard">

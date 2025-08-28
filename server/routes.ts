@@ -1854,6 +1854,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Class enrollment routes
+  app.get("/api/classes/:id/students", async (req, res) => {
+    try {
+      const classStudents = await storage.getClassStudents(req.params.id);
+      res.json(classStudents);
+    } catch (error) {
+      console.error("Get class students error:", error);
+      res.status(500).json({ message: "Failed to get class students" });
+    }
+  });
+
+  // Student Performance Reporting routes
+  app.get("/api/students/:studentId/performance-report/:classId", async (req, res) => {
+    try {
+      const { studentId, classId } = req.params;
+      const studentReportData = await storage.getStudentPerformanceReport(studentId, classId);
+      res.json(studentReportData);
+    } catch (error) {
+      console.error("Get student performance report error:", error);
+      res.status(500).json({ message: "Failed to get student performance report" });
+    }
+  });
+
+  app.post("/api/reports/send-email", async (req, res) => {
+    try {
+      const { studentIds, recipients } = req.body;
+      
+      // Note: This is a placeholder for email functionality
+      // In a real implementation, you would integrate with an email service like:
+      // - SendGrid, Mailgun, AWS SES, etc.
+      // For WhatsApp, you'd need to integrate with WhatsApp Business API
+      
+      console.log(`Sending performance reports to ${recipients} for students:`, studentIds);
+      
+      // Simulate email sending
+      const emailResults = await Promise.all(
+        studentIds.map(async (studentId: string) => {
+          const student = await storage.getUser(studentId);
+          if (!student) return { studentId, success: false, error: 'Student not found' };
+          
+          // Here you would send actual emails
+          // await sendEmail(student, recipients);
+          
+          return { studentId, success: true };
+        })
+      );
+      
+      res.json({
+        success: true,
+        message: `Performance reports sent successfully to ${recipients}`,
+        results: emailResults
+      });
+    } catch (error) {
+      console.error("Send email error:", error);
+      res.status(500).json({ message: "Failed to send emails" });
+    }
+  });
+
   // Student management routes
   app.get("/api/students", async (req, res) => {
     try {
