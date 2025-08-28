@@ -109,18 +109,6 @@ export default function Dashboard() {
     importQuestionsMutation.mutate(formData);
   };
 
-  // Force clear all caches - temporary fix for cache issues
-  const clearAllCaches = () => {
-    queryClient.clear();
-    window.location.reload();
-  };
-
-  // Force refresh all data immediately
-  const forceRefresh = () => {
-    queryClient.invalidateQueries();
-    queryClient.refetchQueries();
-  };
-
   // Proper bulk delete using API (not direct SQL)
   const bulkDeleteMutation = useMutation({
     mutationFn: async (afterDate: string) => {
@@ -230,15 +218,6 @@ export default function Dashboard() {
             <p className="text-muted mt-1">Here's an overview of your quiz assessment activities</p>
           </div>
           <div className="mt-4 sm:mt-0 flex space-x-3">
-            <Button 
-              variant="outline" 
-              onClick={forceCompleteRefresh}
-              className="bg-red-50 text-red-700 border-red-200 hover:bg-red-100"
-              data-testid="button-force-refresh"
-            >
-              <BarChart3 className="w-4 h-4 mr-2" />
-              Force Refresh
-            </Button>
             <Button 
               className="bg-primary text-white hover:bg-primary/90" 
               onClick={() => fileInputRef.current?.click()}

@@ -228,11 +228,7 @@ export default function QuestionBank() {
             <CardTitle className="text-xl font-semibold text-gray-900">
               Question Bank Management
             </CardTitle>
-            <div className="mt-4 sm:mt-0 flex space-x-3">
-              <Button variant="outline" onClick={resetFilters} data-testid="button-reset">
-                <Filter className="w-4 h-4 mr-2" />
-                Reset & Refresh
-              </Button>
+            <div className="mt-4 sm:mt-0">
               <Button 
                 className="bg-primary text-white hover:bg-primary/90" 
                 onClick={handleAddQuestion}
@@ -362,15 +358,8 @@ export default function QuestionBank() {
             </div>
           ) : questions.length === 0 ? (
             <div className="p-6 text-center">
-              <p className="text-muted">No questions found. Try clicking "Reset & Refresh" or add some questions.</p>
-              <div className="mt-4 space-x-2">
-                <Button 
-                  variant="outline"
-                  onClick={resetFilters}
-                  data-testid="button-reset-filters"
-                >
-                  Reset & Refresh
-                </Button>
+              <p className="text-muted">No questions found. Try adjusting your filters or add some questions.</p>
+              <div className="mt-4">
                 <Button 
                   className="bg-primary text-white hover:bg-primary/90" 
                   onClick={handleAddQuestion}
