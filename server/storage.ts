@@ -862,15 +862,20 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getStudentAttempts(studentId: string, quizId?: string): Promise<StudentQuizAttempt[]> {
-    const conditions = [eq(studentQuizAttempts.studentId, studentId)];
+    console.log(`DEBUG getStudentAttempts: studentId=${studentId}, quizId=${quizId}`);
+    
+    let query = db.select().from(studentQuizAttempts)
+      .where(eq(studentQuizAttempts.studentId, studentId));
     
     if (quizId) {
-      conditions.push(eq(studentQuizAttempts.quizId, quizId));
+      console.log(`Adding quizId filter: ${quizId}`);
+      query = query.where(and(
+        eq(studentQuizAttempts.studentId, studentId),
+        eq(studentQuizAttempts.quizId, quizId)
+      ));
     }
 
-    const result = await db.select().from(studentQuizAttempts)
-      .where(and(...conditions))
-      .orderBy(desc(studentQuizAttempts.startedAt));
+    const result = await query.orderBy(desc(studentQuizAttempts.startedAt));
     
     console.log(`getStudentAttempts: studentId=${studentId}, quizId=${quizId}, found ${result.length} attempts`);
     if (result.length > 0) {
@@ -1008,23 +1013,6 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async getStudentAttempts(studentId: string): Promise<any[]> {
-    const result = await db
-      .select()
-      .from(studentQuizAttempts)
-      .innerJoin(quizzes, eq(studentQuizAttempts.quizId, quizzes.id))
-      .innerJoin(subjects, eq(quizzes.subjectId, subjects.id))
-      .where(eq(studentQuizAttempts.studentId, studentId))
-      .orderBy(desc(studentQuizAttempts.startedAt));
-
-    return result.map(row => ({
-      ...row.student_quiz_attempts,
-      quiz: {
-        ...row.quizzes,
-        subject: row.subjects
-      }
-    }));
-  }
 
   async getSubjectStats(subjectId: string): Promise<{
     totalQuestions: number;
@@ -2131,9 +2119,6 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async getStudents(): Promise<User[]> {
-    return await db.select().from(users).where(eq(users.role, "student"));
-  }
 
   async getQuizzesByClass(classId: string): Promise<Quiz[]> {
     return await db
@@ -2143,14 +2128,6 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(quizzes.createdAt));
   }
 
-  async updateStudent(id: string, data: Partial<User>): Promise<User> {
-    const [updated] = await db
-      .update(users)
-      .set(data)
-      .where(eq(users.id, id))
-      .returning();
-    return updated;
-  }
 }
 
 export const storage = new DatabaseStorage();
