@@ -98,12 +98,6 @@ export default function SharedReport() {
     <div className="container mx-auto px-4 py-6 space-y-6">
       {/* Header */}
       <div className="flex items-center gap-4">
-        <Link href="/">
-          <Button variant="outline" size="sm">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Main
-          </Button>
-        </Link>
         <h1 className="text-2xl font-bold text-gray-900">Student Performance Report</h1>
       </div>
 
