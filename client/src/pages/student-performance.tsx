@@ -180,7 +180,7 @@ export default function StudentPerformance() {
                     <SelectContent>
                       {classStudents.map((student: any) => (
                         <SelectItem key={student.id} value={student.id}>
-                          {student.name || student.email}
+                          {student.name || `${student.firstName || ''} ${student.lastName || ''}`.trim() || student.email}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -278,7 +278,7 @@ export default function StudentPerformance() {
             <SelectContent>
               {classStudents.map((student: any) => (
                 <SelectItem key={student.id} value={student.id}>
-                  {student.name || student.email}
+                  {student.name || `${student.firstName || ''} ${student.lastName || ''}`.trim() || student.email}
                 </SelectItem>
               ))}
             </SelectContent>

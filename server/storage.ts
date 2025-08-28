@@ -1610,12 +1610,30 @@ export class DatabaseStorage implements IStorage {
     // Get learning objectives for gaps
     const gapsWithObjectives = await Promise.all(
       gaps.map(async (gap) => {
+        // Get ALL learning objectives for this chapter, not just tested ones
+        const allObjectives = await db.select({
+          id: learningObjectives.id,
+          name: learningObjectives.name,
+        })
+        .from(learningObjectives)
+        .where(eq(learningObjectives.chapterId, gap.chapterId));
+
         const objectivePerformance = new Map<string, {
           objectiveId: string;
           objectiveName: string;
           correctAnswers: number;
           totalQuestions: number;
         }>();
+
+        // Initialize all objectives with zero performance
+        for (const objective of allObjectives) {
+          objectivePerformance.set(objective.id, {
+            objectiveId: objective.id,
+            objectiveName: objective.name,
+            correctAnswers: 0,
+            totalQuestions: 0
+          });
+        }
 
         // Get all student answers for this chapter
         for (const studentAttempt of studentAttempts) {
@@ -1634,21 +1652,13 @@ export class DatabaseStorage implements IStorage {
 
           for (const answer of answers) {
             const objectiveId = answer.learningObjective.id;
-            const objectiveName = answer.learningObjective.name;
             
-            if (!objectivePerformance.has(objectiveId)) {
-              objectivePerformance.set(objectiveId, {
-                objectiveId,
-                objectiveName,
-                correctAnswers: 0,
-                totalQuestions: 0
-              });
-            }
-            
-            const objPerf = objectivePerformance.get(objectiveId)!;
-            objPerf.totalQuestions++;
-            if (answer.answer.isCorrect) {
-              objPerf.correctAnswers++;
+            if (objectivePerformance.has(objectiveId)) {
+              const objPerf = objectivePerformance.get(objectiveId)!;
+              objPerf.totalQuestions++;
+              if (answer.answer.isCorrect) {
+                objPerf.correctAnswers++;
+              }
             }
           }
         }
@@ -1660,7 +1670,7 @@ export class DatabaseStorage implements IStorage {
             ? Math.round((objPerf.correctAnswers / objPerf.totalQuestions) * 100)
             : null,
           questionCount: objPerf.totalQuestions,
-          status: objPerf.totalQuestions === 0 ? 'Not Attempted' : `${Math.round((objPerf.correctAnswers / objPerf.totalQuestions) * 100)}%`
+          status: objPerf.totalQuestions === 0 ? 'Not Tested' : `${Math.round((objPerf.correctAnswers / objPerf.totalQuestions) * 100)}%`
         }));
 
         return {
