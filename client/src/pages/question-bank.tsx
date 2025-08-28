@@ -103,7 +103,7 @@ export default function QuestionBank() {
       const questionData = {
         ...question,
         // title: `${question.questionStem.substring(0, 50)} (Copy)`,
-        createdBy: "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a", // Default teacher ID
+        createdBy: "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a" // Default teacher ID
       };
       delete (questionData as any).id;
       delete (questionData as any).createdAt;

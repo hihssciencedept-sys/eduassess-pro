@@ -47,7 +47,7 @@ export const queryClient = new QueryClient({
       queryFn: getQueryFn({ on401: "returnNull" }),
       refetchInterval: false,
       refetchOnWindowFocus: false,
-      staleTime: 5 * 60 * 1000, // 5 minutes for optimal performance
+      staleTime: 30 * 1000, // 30 seconds for real-time question stats
       gcTime: 10 * 60 * 1000, // 10 minutes garbage collection
       retry: 1, // Retry once for transient network issues
     },

@@ -88,6 +88,7 @@ export interface IStorage {
   createAttempt(attempt: InsertStudentQuizAttempt): Promise<StudentQuizAttempt>;
   updateAttempt(id: string, attempt: Partial<StudentQuizAttempt>): Promise<StudentQuizAttempt>;
   getAttemptWithAnswers(id: string): Promise<StudentQuizAttempt & { answers: (StudentAnswer & { question: Question })[] } | undefined>;
+  updateQuestionPerformanceStats(attemptId: string): Promise<void>;
 
   // Student answer operations
   submitAnswer(answer: InsertStudentAnswer): Promise<StudentAnswer>;
@@ -423,6 +424,48 @@ export class DatabaseStorage implements IStorage {
     }
 
     await db.update(questions).set(updates).where(eq(questions.id, id));
+  }
+
+  async updateQuestionPerformanceStats(attemptId: string): Promise<void> {
+    // Get all answers for this attempt
+    const answersWithQuestions = await this.getStudentAnswers(attemptId);
+    
+    // Update performance stats for each question
+    for (const answer of answersWithQuestions) {
+      const questionId = answer.questionId;
+      
+      // Get all answers for this question across all attempts to recalculate average
+      const allAnswersForQuestion = await db
+        .select({
+          isCorrect: studentAnswers.isCorrect,
+          pointsEarned: studentAnswers.pointsEarned,
+          questionPoints: quizQuestions.points
+        })
+        .from(studentAnswers)
+        .innerJoin(quizQuestions, eq(studentAnswers.questionId, quizQuestions.questionId))
+        .innerJoin(studentQuizAttempts, eq(studentAnswers.attemptId, studentQuizAttempts.id))
+        .where(
+          and(
+            eq(studentAnswers.questionId, questionId),
+            eq(studentQuizAttempts.status, 'completed')
+          )
+        );
+
+      if (allAnswersForQuestion.length > 0) {
+        // Calculate average score percentage for this question
+        const totalScore = allAnswersForQuestion.reduce((sum, ans) => {
+          const percentage = ((ans.pointsEarned || 0) / (ans.questionPoints || 1)) * 100;
+          return sum + percentage;
+        }, 0);
+        
+        const averageScore = Math.round(totalScore / allAnswersForQuestion.length);
+        
+        // Update the question with the new average score (don't increment usage as it's already counted)
+        await this.updateQuestionStats(questionId, 0, averageScore);
+        
+        console.log(`Updated question ${questionId} average score to ${averageScore}% (based on ${allAnswersForQuestion.length} completed attempts)`);
+      }
+    }
   }
 
   async recalculateQuestionScores(questionId: string): Promise<{ attemptsUpdated: number; scoresChanged: number }> {
@@ -820,6 +863,11 @@ export class DatabaseStorage implements IStorage {
     }));
 
     await db.insert(quizQuestions).values(quizQuestionData);
+
+    // Update usage count for each question added to quiz
+    for (const questionId of questionIds) {
+      await this.updateQuestionStats(questionId, 1);
+    }
   }
 
   async removeQuestionFromQuiz(quizId: string, questionId: string): Promise<void> {
@@ -829,6 +877,9 @@ export class DatabaseStorage implements IStorage {
         eq(quizQuestions.questionId, questionId)
       )
     );
+
+    // Decrease usage count for the removed question
+    await this.updateQuestionStats(questionId, -1);
   }
 
   async getQuizQuestions(quizId: string): Promise<(QuizQuestion & { question: Question })[]> {
@@ -1006,6 +1057,12 @@ export class DatabaseStorage implements IStorage {
     
     if (!updated) {
       throw new Error(`Failed to update attempt ${id}`);
+    }
+    
+    // If this is a quiz completion (has completedAt), update question performance stats
+    if (updateData.completedAt && !existing.completedAt) {
+      console.log("Quiz completed - updating question performance stats");
+      await this.updateQuestionPerformanceStats(id);
     }
     
     console.log("Attempt updated successfully:", updated);
