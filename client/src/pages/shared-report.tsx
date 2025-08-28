@@ -89,19 +89,29 @@ export default function SharedReport() {
   const [, params] = useRoute("/shared-report/:classId");
   const [studentEmail, setStudentEmail] = useState("");
   const [accessAttempted, setAccessAttempted] = useState(false);
-  const [reportType, setReportType] = useState<"half-year" | "year-end">("half-year");
   const [expandedGaps, setExpandedGaps] = useState<Set<string>>(new Set());
   const { toast } = useToast();
 
   const classId = params?.classId;
   const urlParams = new URLSearchParams(window.location.search);
   const quizId = urlParams.get("quizId");
+  const urlReportType = urlParams.get("reportType") as "half-year" | "year-end" | null;
+  
+  // Set report type based on URL parameter
+  const initialReportType = urlReportType || "half-year";
+  const [reportType, setReportType] = useState<"half-year" | "year-end">(initialReportType);
 
   // Get student report when email is provided
   const { data: studentReport, isLoading, error } = useQuery<StudentReportData>({
-    queryKey: ["/api/shared-report", classId, studentEmail, quizId],
+    queryKey: ["/api/shared-report", classId, studentEmail, quizId, reportType],
     queryFn: async () => {
-      const url = `/api/shared-report/${classId}?email=${encodeURIComponent(studentEmail)}${quizId ? `&quizId=${quizId}` : ''}`;
+      let url = `/api/shared-report/${classId}?email=${encodeURIComponent(studentEmail)}`;
+      if (quizId) {
+        url += `&quizId=${quizId}`;
+      }
+      if (urlReportType) {
+        url += `&reportType=${urlReportType}`;
+      }
       const response = await fetch(url);
       if (!response.ok) {
         throw new Error('Student not found or access denied');
@@ -212,6 +222,16 @@ export default function SharedReport() {
       {/* Student Performance Report */}
       {studentReport && !isLoading && (
         <div className="space-y-6">
+          {/* Report Title */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Calendar className="h-5 w-5 mr-2" />
+                {urlReportType === "year-end" ? "Year-End" : "Half-Year"} Performance Report - {studentReport.studentName}
+              </CardTitle>
+            </CardHeader>
+          </Card>
+
           {/* Student Overview */}
           <Card>
             <CardHeader>
@@ -263,7 +283,7 @@ export default function SharedReport() {
             <CardHeader>
               <CardTitle className="flex items-center">
                 <BarChart3 className="h-5 w-5 mr-2 text-blue-600" />
-                {reportType === "year-end" ? "Annual" : "Half-Year"} Quiz Performance Details
+                {urlReportType === "year-end" ? "Annual" : "Half-Year"} Quiz Performance Details
               </CardTitle>
             </CardHeader>
             <CardContent>

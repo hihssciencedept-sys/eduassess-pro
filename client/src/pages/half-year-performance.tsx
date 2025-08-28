@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -54,30 +53,10 @@ interface LearningObjectiveGap {
 }
 
 export default function HalfYearPerformance() {
-  const [selectedClassId, setSelectedClassId] = useState<string>("");
-  const [selectedStudentId, setSelectedStudentId] = useState<string>("");
-  const [expandedGaps, setExpandedGaps] = useState<Set<string>>(new Set());
 
-  // Get all classes
-  const { data: classes = [] } = useQuery({
-    queryKey: ["/api/classes"],
-  });
-
-  // Get students for selected class
-  const { data: allStudents = [] } = useQuery({
-    queryKey: ["/api/students"],
-  });
-
-  // Filter students by selected class
-  const classStudents = selectedClassId ? 
-    (allStudents as any[]).filter((student: any) => {
-      return true; // For now, show all students
-    }) : [];
-
-  // Get half-year performance data for selected student
+  // Get half-year performance data - this would come from real API
   const { data: performanceData, isLoading } = useQuery({
-    queryKey: ["/api/reports/half-year-performance", selectedStudentId],
-    enabled: !!selectedStudentId,
+    queryKey: ["/api/reports/half-year-performance"],
   });
 
   // Mock data for demonstration - in real app this would come from API
@@ -213,15 +192,6 @@ export default function HalfYearPerformance() {
     }
   ];
 
-  const toggleGapExpansion = (chapterId: string) => {
-    const newExpanded = new Set(expandedGaps);
-    if (newExpanded.has(chapterId)) {
-      newExpanded.delete(chapterId);
-    } else {
-      newExpanded.add(chapterId);
-    }
-    setExpandedGaps(newExpanded);
-  };
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -371,121 +341,6 @@ export default function HalfYearPerformance() {
             </CardContent>
           </Card>
 
-          {/* Strengths */}
-          <Card className="mb-8">
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Trophy className="h-5 w-5 mr-2 text-green-600" />
-                Student Strengths
-                <Badge variant="secondary" className="ml-2">
-                  Chapters scoring &gt;65%
-                </Badge>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {mockStrengths.map((strength) => (
-                  <div key={strength.chapterId} className="p-4 bg-green-50 rounded-lg border border-green-200" data-testid={`strength-${strength.chapterId}`}>
-                    <div className="flex items-center justify-between mb-2">
-                      <h4 className="font-semibold text-green-800">{strength.chapterName}</h4>
-                      <CheckCircle className="h-5 w-5 text-green-600" />
-                    </div>
-                    <div className="text-2xl font-bold text-green-600 mb-1">
-                      {strength.averageScore}%
-                    </div>
-                    <div className="text-sm text-green-700">
-                      Based on {strength.quizCount} quiz{strength.quizCount !== 1 ? 'es' : ''}
-                    </div>
-                    <Progress value={strength.averageScore} className="mt-2 h-2" />
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Learning Gaps */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <AlertTriangle className="h-5 w-5 mr-2 text-red-600" />
-                Learning Gaps Identified
-                <Badge variant="destructive" className="ml-2">
-                  Chapters scoring &lt;40%
-                </Badge>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {mockLearningGaps.map((gap) => (
-                  <Collapsible key={gap.chapterId} data-testid={`gap-${gap.chapterId}`}>
-                    <CollapsibleTrigger
-                      className="w-full"
-                      onClick={() => toggleGapExpansion(gap.chapterId)}
-                    >
-                      <div className="p-4 bg-red-50 rounded-lg border border-red-200 hover:bg-red-100 transition-colors">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center space-x-3">
-                            <AlertTriangle className="h-5 w-5 text-red-600" />
-                            <div className="text-left">
-                              <h4 className="font-semibold text-red-800">{gap.chapterName}</h4>
-                              <div className="text-sm text-red-700">
-                                Average Score: {gap.averageScore}% • {gap.learningObjectives.length} Learning Objectives
-                              </div>
-                            </div>
-                          </div>
-                          <ChevronDown className={`h-5 w-5 text-red-600 transform transition-transform ${
-                            expandedGaps.has(gap.chapterId) ? 'rotate-180' : ''
-                          }`} />
-                        </div>
-                        <Progress value={gap.averageScore} className="mt-3 h-2" />
-                      </div>
-                    </CollapsibleTrigger>
-                    <CollapsibleContent>
-                      <div className="mt-2 p-4 bg-white border border-red-200 rounded-lg">
-                        <h5 className="font-medium text-gray-900 mb-3 flex items-center">
-                          <Target className="h-4 w-4 mr-2" />
-                          Learning Objectives Breakdown
-                        </h5>
-                        <div className="space-y-3">
-                          {gap.learningObjectives.map((objective) => (
-                            <div key={objective.objectiveId} className="flex items-center justify-between p-3 bg-gray-50 rounded" data-testid={`objective-${objective.objectiveId}`}>
-                              <div className="flex-1">
-                                <div className="font-medium text-gray-900">{objective.objectiveName}</div>
-                                <div className="text-sm text-gray-600">
-                                  {objective.questionsAnswered} questions answered
-                                </div>
-                              </div>
-                              <div className="text-right">
-                                <div className={`text-lg font-bold ${
-                                  objective.averageScore >= 60 ? 'text-yellow-600' :
-                                  objective.averageScore >= 40 ? 'text-orange-600' : 'text-red-600'
-                                }`}>
-                                  {objective.averageScore}%
-                                </div>
-                                <div className="w-20">
-                                  <Progress value={objective.averageScore} className="h-2" />
-                                </div>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </CollapsibleContent>
-                  </Collapsible>
-                ))}
-              </div>
-
-              {mockLearningGaps.length === 0 && (
-                <div className="text-center py-8">
-                  <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">No Learning Gaps Identified</h3>
-                  <p className="text-gray-600">
-                    Great job! This student is performing well across all chapters.
-                  </p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
     </div>
   );
 }

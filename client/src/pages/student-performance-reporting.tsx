@@ -239,11 +239,16 @@ export default function StudentPerformanceReporting() {
                 </div>
                 <Button
                   onClick={() => {
-                    const shareUrl = `${window.location.origin}/shared-report/${selectedClassId}${selectedQuizId && selectedQuizId !== 'all' ? `?quizId=${selectedQuizId}` : ''}`;
+                    let shareUrl = `${window.location.origin}/shared-report/${selectedClassId}`;
+                    if (selectedReportType === "topical" && selectedQuizId && selectedQuizId !== 'all') {
+                      shareUrl += `?quizId=${selectedQuizId}`;
+                    } else if (selectedReportType !== "topical") {
+                      shareUrl += `?reportType=${selectedReportType}`;
+                    }
                     navigator.clipboard.writeText(shareUrl);
                     toast({
                       title: "Share Link Copied!",
-                      description: "The shareable link has been copied to your clipboard. You can now distribute it to parents and students.",
+                      description: `The shareable ${selectedReportType} report link has been copied to your clipboard. You can now distribute it to parents.`,
                     });
                   }}
                   data-testid="button-share-link"
