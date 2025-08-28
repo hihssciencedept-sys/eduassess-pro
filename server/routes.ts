@@ -1930,8 +1930,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: 'Student not found in this class' });
       }
 
-      // Get the student's performance report
-      const report = await storage.getStudentPerformanceReport(student.id, classId, quizId as string);
+      // Get the student's performance report with strengths and learning gaps
+      const report = await storage.getStudentPerformance(student.id, classId);
       
       // All report types now include strengths and learning gaps
       res.json(report);
