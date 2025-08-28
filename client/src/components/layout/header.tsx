@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { GraduationCap, LogOut, Settings } from "lucide-react";
+import { GraduationCap, LogOut, Settings, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
 
 const navigation = [
   { name: "Dashboard", href: "/", id: "dashboard" },
@@ -24,6 +25,7 @@ const navigation = [
 export default function Header() {
   const [location] = useLocation();
   const { toast } = useToast();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleLogout = async () => {
     try {
@@ -47,6 +49,7 @@ export default function Header() {
               <GraduationCap className="h-8 w-8 text-primary" />
               <h1 className="text-xl font-bold text-gray-900">EduAssess Pro</h1>
             </div>
+            {/* Desktop Navigation */}
             <nav className="hidden md:flex space-x-8">
               {navigation.map((item) => {
                 const isActive = location === item.href;
@@ -67,7 +70,22 @@ export default function Header() {
               })}
             </nav>
           </div>
+          
           <div className="flex items-center space-x-4">
+            {/* Mobile Menu Button */}
+            <Button
+              variant="ghost"
+              className="md:hidden"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              data-testid="button-mobile-menu"
+            >
+              {mobileMenuOpen ? (
+                <X className="h-6 w-6" />
+              ) : (
+                <Menu className="h-6 w-6" />
+              )}
+            </Button>
+
             {/* User Menu Dropdown */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -100,6 +118,32 @@ export default function Header() {
             </DropdownMenu>
           </div>
         </div>
+
+        {/* Mobile Navigation Menu */}
+        {mobileMenuOpen && (
+          <div className="md:hidden">
+            <div className="pt-2 pb-3 space-y-1 border-t border-gray-200">
+              {navigation.map((item) => {
+                const isActive = location === item.href;
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    className={`block px-3 py-2 text-base font-medium rounded-md transition-colors ${
+                      isActive
+                        ? "bg-primary/10 text-primary border-l-4 border-primary"
+                        : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                    }`}
+                    onClick={() => setMobileMenuOpen(false)}
+                    data-testid={`mobile-link-${item.id}`}
+                  >
+                    {item.name}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </header>
   );
