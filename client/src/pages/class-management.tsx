@@ -59,9 +59,13 @@ export default function ClassManagement() {
   // Class mutations
   const createClassMutation = useMutation({
     mutationFn: async (data: any) => {
+      // Get current user info to use as teacher
+      const userResponse = await fetch("/api/auth/user");
+      const user = await userResponse.json();
+      
       const response = await apiRequest("POST", "/api/classes", {
         ...data,
-        teacherId: "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a" // Default teacher ID
+        teacherId: user.id // Use authenticated user's ID
       });
       return response.json();
     },

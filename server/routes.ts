@@ -1793,14 +1793,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/classes", async (req, res) => {
+  app.post("/api/classes", isAuthenticated, async (req: any, res) => {
     try {
       const classData = insertClassSchema.parse(req.body);
       const classItem = await storage.createClass(classData);
       res.status(201).json(classItem);
     } catch (error) {
       console.error("Create class error:", error);
-      res.status(400).json({ message: "Invalid class data" });
+      // Return more specific error message
+      if (error instanceof Error) {
+        res.status(400).json({ message: error.message });
+      } else {
+        res.status(400).json({ message: "Invalid class data" });
+      }
     }
   });
 
