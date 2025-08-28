@@ -1600,9 +1600,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/students/:studentId/attempts", async (req, res) => {
     try {
       const quizId = req.query.quizId as string;
+      console.log(`Route: GET /api/students/${req.params.studentId}/attempts?quizId=${quizId}`);
+      
       const attempts = await storage.getStudentAttempts(req.params.studentId, quizId);
+      console.log(`Route: Found ${attempts.length} attempts`);
+      
       res.json(attempts);
     } catch (error) {
+      console.error("Get student attempts error:", error);
       res.status(500).json({ message: "Failed to get student attempts" });
     }
   });

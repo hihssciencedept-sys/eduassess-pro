@@ -868,9 +868,16 @@ export class DatabaseStorage implements IStorage {
       conditions.push(eq(studentQuizAttempts.quizId, quizId));
     }
 
-    return await db.select().from(studentQuizAttempts)
+    const result = await db.select().from(studentQuizAttempts)
       .where(and(...conditions))
       .orderBy(desc(studentQuizAttempts.startedAt));
+    
+    console.log(`getStudentAttempts: studentId=${studentId}, quizId=${quizId}, found ${result.length} attempts`);
+    if (result.length > 0) {
+      console.log(`First attempt: id=${result[0].id}, quizId=${result[0].quizId}`);
+    }
+    
+    return result;
   }
 
   async getAttempt(id: string): Promise<StudentQuizAttempt | undefined> {
