@@ -453,7 +453,7 @@ export default function SharedReport() {
           )}
 
           {/* Legacy Quiz Details for backward compatibility - Only show for topical reports */}
-          {(!urlReportType || urlReportType === "topical") && studentReport.quizAttempts && studentReport.quizAttempts.some(quiz => quiz.chapters) && (
+          {quizId && studentReport.quizzes && studentReport.quizzes.some(quiz => quiz.chapters) && (
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center">
@@ -463,7 +463,7 @@ export default function SharedReport() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-6">
-                  {(studentReport.quizAttempts || studentReport.quizzes || []).filter(quiz => quiz.chapters).map((quiz) => (
+                  {(studentReport.quizzes || studentReport.quizAttempts || []).filter(quiz => quiz.chapters).map((quiz) => (
                     <div key={quiz.quizId} className="border rounded-lg p-4">
                       <div className="flex items-center justify-between mb-4">
                         <h3 className="text-lg font-semibold">{quiz.quizName}</h3>
