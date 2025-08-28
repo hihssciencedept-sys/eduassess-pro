@@ -22,7 +22,13 @@ interface StudentReportData {
   studentName: string;
   className: string;
   subject: string;
-  quizzes: QuizReport[];
+  lastAssessment?: string;
+  quizzesTaken?: number;
+  overallScore?: number;
+  improvement?: number;
+  classAverageScore?: number;
+  quizzes?: QuizReport[];
+  quizAttempts?: QuizReport[];
   overview?: StudentOverview;
   strengths?: ChapterStrength[];
   learningGaps?: LearningGap[];

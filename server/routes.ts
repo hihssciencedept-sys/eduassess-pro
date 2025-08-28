@@ -1932,9 +1932,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Get the student's performance report with strengths and learning gaps
-      const report = await storage.getStudentPerformance(student.id, classId);
+      // If quizId is provided, get specific quiz performance report
+      let report;
+      if (quizId) {
+        report = await storage.getStudentPerformanceReport(student.id, classId, quizId as string);
+      } else {
+        report = await storage.getStudentPerformance(student.id, classId);
+      }
       
-      // All report types now include strengths and learning gaps
       res.json(report);
     } catch (error) {
       console.error('Error fetching shared student report:', error);
