@@ -227,7 +227,7 @@ export default function SharedReport() {
             <CardHeader>
               <CardTitle className="flex items-center">
                 <Calendar className="h-5 w-5 mr-2" />
-                {urlReportType === "year-end" ? "Year-End" : "Half-Year"} Performance Report - {studentReport.studentName}
+{quizId ? "Quiz" : urlReportType === "year-end" ? "Year-End" : "Half-Year"} Performance Report - {studentReport.studentName}
               </CardTitle>
             </CardHeader>
           </Card>
@@ -279,7 +279,7 @@ export default function SharedReport() {
             <CardHeader>
               <CardTitle className="flex items-center">
                 <BarChart3 className="h-5 w-5 mr-2 text-blue-600" />
-                {urlReportType === "year-end" ? "Annual" : "Half-Year"} Quiz Performance Details
+{quizId ? "Quiz" : urlReportType === "year-end" ? "Annual" : "Half-Year"} Performance Details
               </CardTitle>
             </CardHeader>
             <CardContent>
