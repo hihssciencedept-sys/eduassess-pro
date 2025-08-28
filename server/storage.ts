@@ -1436,17 +1436,23 @@ export class DatabaseStorage implements IStorage {
     // Get all quizzes for this class
     const classQuizzes = await db.select().from(quizzes).where(eq(quizzes.classId, classId));
     
-    // Get all attempts for this class
+    // Get all attempts for this class with question-level chapter data
     const attempts = await db.select({
       attempt: studentQuizAttempts,
       quiz: quizzes,
       student: users,
+      answer: studentAnswers,
+      question: questions,
+      learningObjective: learningObjectives,
       chapter: chapters,
     })
     .from(studentQuizAttempts)
     .innerJoin(quizzes, eq(studentQuizAttempts.quizId, quizzes.id))
     .innerJoin(users, eq(studentQuizAttempts.studentId, users.id))
-    .leftJoin(chapters, eq(quizzes.chapterId, chapters.id))
+    .innerJoin(studentAnswers, eq(studentAnswers.attemptId, studentQuizAttempts.id))
+    .innerJoin(questions, eq(studentAnswers.questionId, questions.id))
+    .innerJoin(learningObjectives, eq(questions.learningObjectiveId, learningObjectives.id))
+    .innerJoin(chapters, eq(learningObjectives.chapterId, chapters.id))
     .where(and(
       eq(quizzes.classId, classId),
       eq(studentQuizAttempts.status, 'completed')
@@ -1456,7 +1462,7 @@ export class DatabaseStorage implements IStorage {
     const completedAttempts = attempts.map(a => a.attempt);
     const quizzesTaken = new Set(completedAttempts.map(a => a.quizId)).size;
     const overallScore = completedAttempts.length > 0 
-      ? Math.round(completedAttempts.reduce((sum, attempt) => sum + attempt.percentage, 0) / completedAttempts.length)
+      ? Math.round(completedAttempts.reduce((sum, attempt) => sum + (attempt.percentage || 0), 0) / completedAttempts.length)
       : 0;
 
     // Calculate improvement (last 3 vs previous attempts)
@@ -1467,8 +1473,8 @@ export class DatabaseStorage implements IStorage {
     if (sortedAttempts.length >= 6) {
       const recent = sortedAttempts.slice(-3);
       const older = sortedAttempts.slice(0, -3);
-      const recentAvg = recent.reduce((sum, attempt) => sum + attempt.percentage, 0) / recent.length;
-      const olderAvg = older.reduce((sum, attempt) => sum + attempt.percentage, 0) / older.length;
+      const recentAvg = recent.reduce((sum, attempt) => sum + (attempt.percentage || 0), 0) / recent.length;
+      const olderAvg = older.reduce((sum, attempt) => sum + (attempt.percentage || 0), 0) / older.length;
       improvement = Math.round(recentAvg - olderAvg);
     }
 
@@ -1477,32 +1483,44 @@ export class DatabaseStorage implements IStorage {
       ? sortedAttempts[sortedAttempts.length - 1].completedAt?.toISOString() || ''
       : '';
 
-    // Calculate chapter-based performance for strengths and gaps
+    console.log(`[DEBUG] Class ${classId} - Found ${attempts.length} question attempts`);
+    console.log(`[DEBUG] Attempts:`, attempts.map(a => ({ 
+      quizId: a.quiz.id, 
+      questionId: a.question.id,
+      isCorrect: a.answer.isCorrect,
+      chapterId: a.chapter.id,
+      chapterName: a.chapter.name 
+    })));
+
+    // Calculate chapter-based performance from question-level data
     const chapterPerformance = new Map<string, { 
       chapterId: string; 
       chapterName: string; 
-      scores: number[]; 
+      correctAnswers: number;
+      totalQuestions: number;
       quizCount: number; 
     }>();
 
-    attempts.forEach(({ attempt, chapter }) => {
-      if (chapter) {
-        const key = chapter.id;
-        if (!chapterPerformance.has(key)) {
-          chapterPerformance.set(key, {
-            chapterId: chapter.id,
-            chapterName: chapter.name,
-            scores: [],
-            quizCount: 0
-          });
-        }
-        const perf = chapterPerformance.get(key)!;
-        perf.scores.push(attempt.percentage);
-        perf.quizCount = new Set(attempts
-          .filter(a => a.chapter?.id === chapter.id)
-          .map(a => a.quiz.id)
-        ).size;
+    attempts.forEach(({ answer, chapter, quiz }) => {
+      const key = chapter.id;
+      if (!chapterPerformance.has(key)) {
+        chapterPerformance.set(key, {
+          chapterId: chapter.id,
+          chapterName: chapter.name,
+          correctAnswers: 0,
+          totalQuestions: 0,
+          quizCount: 0
+        });
       }
+      const perf = chapterPerformance.get(key)!;
+      if (answer.isCorrect) {
+        perf.correctAnswers++;
+      }
+      perf.totalQuestions++;
+      perf.quizCount = new Set(attempts
+        .filter(a => a.chapter.id === chapter.id)
+        .map(a => a.quiz.id)
+      ).size;
     });
 
     // Calculate strengths (>65% average)
@@ -1510,7 +1528,7 @@ export class DatabaseStorage implements IStorage {
       .map(perf => ({
         chapterId: perf.chapterId,
         chapterName: perf.chapterName,
-        averageScore: Math.round(perf.scores.reduce((sum, score) => sum + score, 0) / perf.scores.length),
+        averageScore: Math.round((perf.correctAnswers / perf.totalQuestions) * 100),
         quizCount: perf.quizCount
       }))
       .filter(perf => perf.averageScore > 65)
@@ -1521,10 +1539,13 @@ export class DatabaseStorage implements IStorage {
       .map(perf => ({
         chapterId: perf.chapterId,
         chapterName: perf.chapterName,
-        averageScore: Math.round(perf.scores.reduce((sum, score) => sum + score, 0) / perf.scores.length),
+        averageScore: Math.round((perf.correctAnswers / perf.totalQuestions) * 100),
         quizCount: perf.quizCount
       }))
       .filter(perf => perf.averageScore < 40);
+
+    console.log(`[DEBUG] Chapter Performance:`, Array.from(chapterPerformance.values()));
+    console.log(`[DEBUG] Learning Gaps Found:`, learningGaps);
 
     // Get learning objectives for gaps
     const gapsWithObjectives = await Promise.all(
