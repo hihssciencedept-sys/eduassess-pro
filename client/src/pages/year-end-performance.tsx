@@ -286,59 +286,8 @@ export default function YearEndPerformance() {
         </div>
       </div>
 
-      {/* Class and Student Selection */}
+      {/* Student Overview */}
       <Card className="mb-8">
-        <CardHeader>
-          <CardTitle className="flex items-center">
-            <User className="h-5 w-5 mr-2" />
-            Select Student
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Class</label>
-              <Select value={selectedClassId} onValueChange={setSelectedClassId}>
-                <SelectTrigger data-testid="select-class">
-                  <SelectValue placeholder="Select a class" />
-                </SelectTrigger>
-                <SelectContent>
-                  {classes.map((cls: any) => (
-                    <SelectItem key={cls.id} value={cls.id}>
-                      {cls.name} - {cls.subject}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Student</label>
-              <Select 
-                value={selectedStudentId} 
-                onValueChange={setSelectedStudentId}
-                disabled={!selectedClassId}
-              >
-                <SelectTrigger data-testid="select-student">
-                  <SelectValue placeholder="Select a student" />
-                </SelectTrigger>
-                <SelectContent>
-                  {classStudents.map((student: any) => (
-                    <SelectItem key={student.id} value={student.id}>
-                      {student.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Show report only when student is selected */}
-      {selectedStudentId && (
-        <>
-          {/* Student Overview */}
-          <Card className="mb-8">
             <CardHeader>
               <CardTitle className="flex items-center">
                 <User className="h-5 w-5 mr-2 text-amber-600" />
@@ -562,8 +511,6 @@ export default function YearEndPerformance() {
               )}
             </CardContent>
           </Card>
-        </>
-      )}
     </div>
   );
 }

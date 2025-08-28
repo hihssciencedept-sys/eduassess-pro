@@ -212,32 +212,6 @@ export default function SharedReport() {
       {/* Student Performance Report */}
       {studentReport && !isLoading && (
         <div className="space-y-6">
-          {/* Report Type Selection */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Calendar className="h-5 w-5 mr-2" />
-                Performance Report - {studentReport.studentName}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="mb-6">
-                <Label className="block text-sm font-medium text-gray-700 mb-2">
-                  Select Report Period
-                </Label>
-                <Select value={reportType} onValueChange={(value: "half-year" | "year-end") => setReportType(value)}>
-                  <SelectTrigger className="w-full max-w-sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="half-year">Half-Year Performance Report</SelectItem>
-                    <SelectItem value="year-end">Year-End Performance Report</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </CardContent>
-          </Card>
-
           {/* Student Overview */}
           <Card>
             <CardHeader>
