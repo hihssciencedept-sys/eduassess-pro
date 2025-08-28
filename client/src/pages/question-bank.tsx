@@ -63,6 +63,11 @@ export default function QuestionBank() {
     enabled: !!filters.subjectId,
   });
 
+  // Get chapter question counts for the overview display
+  const { data: chapterStats = [] } = useQuery<Array<{ id: string; name: string; subjectName: string; questionCount: number }>>({
+    queryKey: ['/api/chapters/stats'],
+  });
+
   const { data: learningObjectives = [] } = useQuery<Array<{ id: string; name: string; chapterId: string }>>({
     queryKey: ['/api/chapters', filters.chapterId, 'objectives'],
     enabled: !!filters.chapterId,
@@ -222,6 +227,33 @@ export default function QuestionBank() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      {/* Chapter Overview */}
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle className="text-lg font-semibold text-gray-900">Chapter Overview</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-3">
+            {chapterStats.map((chapter) => (
+              <div 
+                key={chapter.id} 
+                className="bg-gray-50 rounded-lg p-3 text-center hover:bg-gray-100 transition-colors"
+                data-testid={`chapter-stat-${chapter.id}`}
+              >
+                <div className="text-2xl font-bold text-primary mb-1">{chapter.questionCount}</div>
+                <div className="text-xs text-gray-600 font-medium mb-1">{chapter.subjectName}</div>
+                <div className="text-xs text-gray-900 leading-tight">{chapter.name}</div>
+              </div>
+            ))}
+          </div>
+          {chapterStats.length === 0 && (
+            <div className="text-center py-4 text-gray-500">
+              No chapters found. Add some chapters to see the overview.
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">

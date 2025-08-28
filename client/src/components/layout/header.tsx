@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Bell, GraduationCap, LogOut, Settings } from "lucide-react";
+import { GraduationCap, LogOut, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
@@ -68,9 +68,6 @@ export default function Header() {
             </nav>
           </div>
           <div className="flex items-center space-x-4">
-            <Button variant="ghost" size="icon" data-testid="button-notifications">
-              <Bell className="h-5 w-5" />
-            </Button>
             {/* User Menu Dropdown */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

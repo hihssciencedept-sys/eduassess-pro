@@ -29,6 +29,7 @@ export interface IStorage {
   // Chapter operations
   getAllChapters(): Promise<Chapter[]>;
   getChaptersBySubject(subjectId: string): Promise<Chapter[]>;
+  getChapterQuestionCounts(): Promise<Array<{ id: string; name: string; subjectName: string; questionCount: number }>>;
   getChapter(id: string): Promise<Chapter | undefined>;
   createChapter(chapter: InsertChapter): Promise<Chapter>;
   updateChapter(id: string, chapter: Partial<Chapter>): Promise<Chapter>;
@@ -224,6 +225,23 @@ export class DatabaseStorage implements IStorage {
 
   async deleteChapter(id: string): Promise<void> {
     await db.delete(chapters).where(eq(chapters.id, id));
+  }
+
+  async getChapterQuestionCounts(): Promise<Array<{ id: string; name: string; subjectName: string; questionCount: number }>> {
+    const result = await db
+      .select({
+        id: chapters.id,
+        name: chapters.name,
+        subjectName: subjects.name,
+        questionCount: sql<number>`count(${questions.id})::integer`
+      })
+      .from(chapters)
+      .innerJoin(subjects, eq(chapters.subjectId, subjects.id))
+      .leftJoin(questions, eq(questions.chapterId, chapters.id))
+      .groupBy(chapters.id, chapters.name, subjects.name)
+      .orderBy(subjects.name, chapters.name);
+    
+    return result;
   }
 
   async getAllLearningObjectives(): Promise<LearningObjective[]> {
