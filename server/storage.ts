@@ -2103,6 +2103,17 @@ export class DatabaseStorage implements IStorage {
           }))
         }));
 
+        // Calculate actual total points from quiz questions
+        const quizTotalPoints = await db
+          .select({
+            totalPoints: sql<number>`SUM(${questions.points})`
+          })
+          .from(quizQuestions)
+          .innerJoin(questions, eq(quizQuestions.questionId, questions.id))
+          .where(eq(quizQuestions.quizId, attempt.quizId));
+
+        const actualTotalPoints = quizTotalPoints[0]?.totalPoints || attempt.totalPoints || 0;
+
         return {
           quizId: attempt.quizId,
           quizName: attempt.quizName,
@@ -2110,6 +2121,7 @@ export class DatabaseStorage implements IStorage {
           dateCompleted: attempt.completedAt?.toISOString() || new Date().toISOString(),
           timeTaken: attempt.timeSpent || 0,
           studentScore: attempt.totalScore || 0,
+          totalPoints: actualTotalPoints,
           studentPercentage: Math.round((attempt.percentage || 0) * 10) / 10,
           classAveragePercentage: Math.round((classAvgResult[0]?.averagePercentage || 0) * 10) / 10,
           chapters: chapterResults
