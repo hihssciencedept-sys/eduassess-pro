@@ -1416,6 +1416,275 @@ export class DatabaseStorage implements IStorage {
     return students.map(s => s.student);
   }
 
+  // Student Performance Analytics methods
+  async getStudentPerformance(studentId: string, classId?: string): Promise<{
+    studentId: string;
+    studentName: string;
+    className: string;
+    subject: string;
+    lastAssessment: string;
+    quizzesTaken: number;
+    overallScore: number;
+    improvement: number;
+    quizAttempts: any[];
+    strengths: any[];
+    learningGaps: any[];
+  }> {
+    // Get student info
+    const student = await this.getUser(studentId);
+    if (!student) {
+      throw new Error('Student not found');
+    }
+
+    // Get student's class (if classId provided, verify student is in that class)
+    let studentClass;
+    if (classId) {
+      const classStudents = await this.getStudentsByClass(classId);
+      const isInClass = classStudents.some(s => s.id === studentId);
+      if (!isInClass) {
+        throw new Error('Student not found in specified class');
+      }
+      studentClass = await this.getClass(classId);
+    } else {
+      // Get first class the student is in
+      const allClasses = await this.getAllClasses();
+      for (const cls of allClasses) {
+        const classStudents = await this.getStudentsByClass(cls.id);
+        if (classStudents.some(s => s.id === studentId)) {
+          studentClass = cls;
+          break;
+        }
+      }
+    }
+
+    if (!studentClass) {
+      throw new Error('Student not enrolled in any class');
+    }
+
+    // Get all student's quiz attempts
+    const studentAttempts = await db.select({
+      attempt: studentQuizAttempts,
+      quiz: quizzes,
+    })
+    .from(studentQuizAttempts)
+    .innerJoin(quizzes, eq(studentQuizAttempts.quizId, quizzes.id))
+    .where(and(
+      eq(studentQuizAttempts.studentId, studentId),
+      eq(studentQuizAttempts.status, 'completed')
+    ))
+    .orderBy(desc(studentQuizAttempts.completedAt));
+
+    const quizzesTaken = studentAttempts.length;
+    const overallScore = studentAttempts.length > 0 
+      ? Math.round(studentAttempts.reduce((sum, sa) => sum + (sa.attempt.percentage || 0), 0) / studentAttempts.length)
+      : 0;
+
+    // Calculate improvement (recent vs older attempts)
+    let improvement = 0;
+    if (studentAttempts.length >= 2) {
+      const sortedAttempts = [...studentAttempts].sort((a, b) => 
+        (a.attempt.completedAt?.getTime() || 0) - (b.attempt.completedAt?.getTime() || 0)
+      );
+      
+      const midpoint = Math.floor(sortedAttempts.length / 2);
+      const recentAttempts = sortedAttempts.slice(midpoint);
+      const olderAttempts = sortedAttempts.slice(0, midpoint);
+      
+      const recentAvg = recentAttempts.reduce((sum, sa) => sum + (sa.attempt.percentage || 0), 0) / recentAttempts.length;
+      const olderAvg = olderAttempts.reduce((sum, sa) => sum + (sa.attempt.percentage || 0), 0) / olderAttempts.length;
+      
+      improvement = Math.round(recentAvg - olderAvg);
+    }
+
+    const lastAssessment = studentAttempts.length > 0 
+      ? studentAttempts[0].attempt.completedAt?.toISOString() || ''
+      : '';
+
+    // Get detailed quiz attempts with class averages
+    const quizAttemptsDetailed = await Promise.all(
+      studentAttempts.map(async (sa) => {
+        // Get class average for this quiz
+        const classAttempts = await db.select({
+          attempt: studentQuizAttempts,
+        })
+        .from(studentQuizAttempts)
+        .innerJoin(users, eq(studentQuizAttempts.studentId, users.id))
+        .innerJoin(classEnrollments, eq(users.id, classEnrollments.studentId))
+        .where(and(
+          eq(studentQuizAttempts.quizId, sa.quiz.id),
+          eq(classEnrollments.classId, studentClass.id),
+          eq(studentQuizAttempts.status, 'completed')
+        ));
+
+        const classAverageScore = classAttempts.length > 0
+          ? Math.round(classAttempts.reduce((sum, ca) => sum + (ca.attempt.percentage || 0), 0) / classAttempts.length)
+          : 0;
+
+        // Calculate time taken (assuming we have start/end times)
+        let timeTaken = 'N/A';
+        if (sa.attempt.startedAt && sa.attempt.completedAt) {
+          const timeDiff = sa.attempt.completedAt.getTime() - sa.attempt.startedAt.getTime();
+          const minutes = Math.round(timeDiff / (1000 * 60));
+          timeTaken = `${minutes} min`;
+        }
+
+        return {
+          quizId: sa.quiz.id,
+          quizName: sa.quiz.title,
+          dateAssigned: sa.quiz.createdAt?.toISOString() || '',
+          dateCompleted: sa.attempt.completedAt?.toISOString() || '',
+          timeTaken,
+          score: sa.attempt.percentage || 0,
+          classAverageScore
+        };
+      })
+    );
+
+    // Calculate chapter-based performance from question-level data
+    const chapterPerformance = new Map<string, { 
+      chapterId: string; 
+      chapterName: string; 
+      correctAnswers: number;
+      totalQuestions: number;
+    }>();
+
+    // Get all student answers with chapter info
+    for (const studentAttempt of studentAttempts) {
+      const answers = await db.select({
+        answer: studentAnswers,
+        question: questions,
+        chapter: chapters,
+        learningObjective: learningObjectives,
+      })
+      .from(studentAnswers)
+      .innerJoin(questions, eq(studentAnswers.questionId, questions.id))
+      .innerJoin(learningObjectives, eq(questions.learningObjectiveId, learningObjectives.id))
+      .innerJoin(chapters, eq(learningObjectives.chapterId, chapters.id))
+      .where(eq(studentAnswers.attemptId, studentAttempt.attempt.id));
+
+      for (const answer of answers) {
+        const chapterId = answer.chapter.id;
+        const chapterName = answer.chapter.name;
+        
+        if (!chapterPerformance.has(chapterId)) {
+          chapterPerformance.set(chapterId, {
+            chapterId,
+            chapterName,
+            correctAnswers: 0,
+            totalQuestions: 0
+          });
+        }
+        
+        const perf = chapterPerformance.get(chapterId)!;
+        perf.totalQuestions++;
+        if (answer.answer.isCorrect) {
+          perf.correctAnswers++;
+        }
+      }
+    }
+
+    // Calculate strengths (chapters with >65% average)
+    const strengths = Array.from(chapterPerformance.values())
+      .map(perf => ({
+        chapterId: perf.chapterId,
+        chapterName: perf.chapterName,
+        averageScore: perf.totalQuestions > 0 
+          ? Math.round((perf.correctAnswers / perf.totalQuestions) * 100)
+          : 0,
+        questionCount: perf.totalQuestions
+      }))
+      .filter(chapter => chapter.averageScore > 65);
+
+    // Calculate learning gaps (chapters with <40% average)
+    const gaps = Array.from(chapterPerformance.values())
+      .map(perf => ({
+        chapterId: perf.chapterId,
+        chapterName: perf.chapterName,
+        averageScore: perf.totalQuestions > 0 
+          ? Math.round((perf.correctAnswers / perf.totalQuestions) * 100)
+          : 0,
+        questionCount: perf.totalQuestions
+      }))
+      .filter(chapter => chapter.averageScore < 40);
+
+    // Get learning objectives for gaps
+    const gapsWithObjectives = await Promise.all(
+      gaps.map(async (gap) => {
+        const objectivePerformance = new Map<string, {
+          objectiveId: string;
+          objectiveName: string;
+          correctAnswers: number;
+          totalQuestions: number;
+        }>();
+
+        // Get all student answers for this chapter
+        for (const studentAttempt of studentAttempts) {
+          const answers = await db.select({
+            answer: studentAnswers,
+            question: questions,
+            learningObjective: learningObjectives,
+          })
+          .from(studentAnswers)
+          .innerJoin(questions, eq(studentAnswers.questionId, questions.id))
+          .innerJoin(learningObjectives, eq(questions.learningObjectiveId, learningObjectives.id))
+          .where(and(
+            eq(studentAnswers.attemptId, studentAttempt.attempt.id),
+            eq(learningObjectives.chapterId, gap.chapterId)
+          ));
+
+          for (const answer of answers) {
+            const objectiveId = answer.learningObjective.id;
+            const objectiveName = answer.learningObjective.name;
+            
+            if (!objectivePerformance.has(objectiveId)) {
+              objectivePerformance.set(objectiveId, {
+                objectiveId,
+                objectiveName,
+                correctAnswers: 0,
+                totalQuestions: 0
+              });
+            }
+            
+            const objPerf = objectivePerformance.get(objectiveId)!;
+            objPerf.totalQuestions++;
+            if (answer.answer.isCorrect) {
+              objPerf.correctAnswers++;
+            }
+          }
+        }
+
+        const objectives = Array.from(objectivePerformance.values()).map(objPerf => ({
+          objectiveId: objPerf.objectiveId,
+          objectiveName: objPerf.objectiveName,
+          averageScore: objPerf.totalQuestions > 0 
+            ? Math.round((objPerf.correctAnswers / objPerf.totalQuestions) * 100)
+            : null,
+          questionCount: objPerf.totalQuestions,
+          status: objPerf.totalQuestions === 0 ? 'Not Attempted' : `${Math.round((objPerf.correctAnswers / objPerf.totalQuestions) * 100)}%`
+        }));
+
+        return {
+          ...gap,
+          objectives
+        };
+      })
+    );
+
+    return {
+      studentId,
+      studentName: `${student.firstName || ''} ${student.lastName || ''}`.trim() || student.email || 'Unknown',
+      className: studentClass.name,
+      subject: 'Physics', // Assuming Physics from the curriculum
+      lastAssessment,
+      quizzesTaken,
+      overallScore,
+      improvement,
+      quizAttempts: quizAttemptsDetailed,
+      strengths,
+      learningGaps: gapsWithObjectives
+    };
+  }
+
   // Class Performance Analytics methods
   async getClassPerformance(classId: string): Promise<{
     classId: string;

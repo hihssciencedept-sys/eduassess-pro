@@ -11,6 +11,7 @@ import QuizGenerator from "@/pages/quiz-generator";
 import ReportsMain from "@/pages/reports-main";
 import StudentReports from "@/pages/student-reports";
 import ClassPerformance from "@/pages/class-performance";
+import StudentPerformance from "@/pages/student-performance";
 import QuizTaking from "@/pages/quiz-taking";
 import QuizManagement from "@/pages/quiz-management";
 import QuizView from "@/pages/quiz-view";
@@ -63,7 +64,8 @@ function Router() {
                     <Route path="/quiz-edit/:id" component={QuizEdit} />
                     <Route path="/quiz-results/:id" component={QuizResults} />
                     <Route path="/reports" component={ReportsMain} />
-                    <Route path="/reports/student-performance" component={StudentReports} />
+                    <Route path="/reports/student-reports" component={StudentReports} />
+                    <Route path="/reports/student-performance" component={StudentPerformance} />
                     <Route path="/reports/class-performance" component={ClassPerformance} />
                     <Route path="/parent-dashboard" component={ParentDashboard} />
                     <Route path="/subject-management" component={SubjectManagement} />

@@ -1831,6 +1831,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Student Performance Analytics
+  app.get("/api/students/:id/performance", async (req, res) => {
+    try {
+      const { classId } = req.query;
+      const studentPerformance = await storage.getStudentPerformance(req.params.id, classId as string);
+      res.json(studentPerformance);
+    } catch (error) {
+      console.error("Get student performance error:", error);
+      res.status(500).json({ message: "Failed to get student performance" });
+    }
+  });
+
   // Class Performance Analytics
   app.get("/api/classes/:id/performance", async (req, res) => {
     try {
