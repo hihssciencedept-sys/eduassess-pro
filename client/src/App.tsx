@@ -53,8 +53,8 @@ function Router() {
               </div>
             </Route>
             
-            {/* Teacher-only routes with full navigation */}
-            {(user as any)?.role === 'teacher' && (
+            {/* Teacher routes */}
+            {(user as any)?.role === 'teacher' ? (
               <>
                 <Route path="/">
                   <Header />
@@ -152,11 +152,10 @@ function Router() {
                     <Settings />
                   </main>
                 </Route>
+                {/* Teacher 404 fallback */}
+                <Route component={NotFound} />
               </>
-            )}
-            
-            {/* Student-only routes - minimal navigation */}
-            {(user as any)?.role === 'student' && (
+            ) : (user as any)?.role === 'student' ? (
               <>
                 <Route path="/">
                   <div className="p-4 text-center bg-blue-50 border-b">
@@ -166,11 +165,13 @@ function Router() {
                     <Home />
                   </main>
                 </Route>
+                {/* Student 404 fallback */}
+                <Route component={NotFound} />
               </>
+            ) : (
+              /* Role not determined or unknown role */
+              <Route component={NotFound} />
             )}
-            
-            {/* Fallback 404 for all roles */}
-            <Route component={NotFound} />
           </>
         )}
       </Switch>
