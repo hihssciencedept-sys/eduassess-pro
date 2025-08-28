@@ -39,141 +39,159 @@ function Router() {
     );
   }
 
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Switch>
+          <Route component={Login} />
+        </Switch>
+      </div>
+    );
+  }
+
+  // Check if we have user data and role
+  const userRole = (user as any)?.role;
+
+  if (!userRole) {
+    // User is authenticated but role is not yet available
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading user data...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <Switch>
-        {!isAuthenticated ? (
-          <Route component={Login} />
-        ) : (
+        {/* Quiz taking route with NO navigation - completely isolated */}
+        <Route path="/quiz/:id">
+          <div className="min-h-screen">
+            <QuizTaking />
+          </div>
+        </Route>
+        
+        {/* Teacher routes */}
+        {userRole === 'teacher' && (
           <>
-            {/* Quiz taking route with NO navigation - completely isolated */}
-            <Route path="/quiz/:id">
-              <div className="min-h-screen">
-                <QuizTaking />
-              </div>
+            <Route path="/">
+              <Header />
+              <main>
+                <Home />
+              </main>
             </Route>
-            
-            {/* Teacher routes */}
-            {(user as any)?.role === 'teacher' ? (
-              <>
-                <Route path="/">
-                  <Header />
-                  <main>
-                    <Home />
-                  </main>
-                </Route>
-                <Route path="/dashboard">
-                  <Header />
-                  <main>
-                    <Dashboard />
-                  </main>
-                </Route>
-                <Route path="/question-bank">
-                  <Header />
-                  <main>
-                    <QuestionBank />
-                  </main>
-                </Route>
-                <Route path="/quiz-generator">
-                  <Header />
-                  <main>
-                    <QuizGenerator />
-                  </main>
-                </Route>
-                <Route path="/quiz-management">
-                  <Header />
-                  <main>
-                    <QuizManagement />
-                  </main>
-                </Route>
-                <Route path="/quiz-view/:id">
-                  <Header />
-                  <main>
-                    <QuizView />
-                  </main>
-                </Route>
-                <Route path="/quiz-edit/:id">
-                  <Header />
-                  <main>
-                    <QuizEdit />
-                  </main>
-                </Route>
-                <Route path="/quiz-results/:id">
-                  <Header />
-                  <main>
-                    <QuizResults />
-                  </main>
-                </Route>
-                <Route path="/reports">
-                  <Header />
-                  <main>
-                    <ReportsMain />
-                  </main>
-                </Route>
-                <Route path="/reports/student-reports">
-                  <Header />
-                  <main>
-                    <StudentReports />
-                  </main>
-                </Route>
-                <Route path="/reports/student-performance">
-                  <Header />
-                  <main>
-                    <StudentPerformance />
-                  </main>
-                </Route>
-                <Route path="/reports/class-performance">
-                  <Header />
-                  <main>
-                    <ClassPerformance />
-                  </main>
-                </Route>
-                <Route path="/parent-dashboard">
-                  <Header />
-                  <main>
-                    <ParentDashboard />
-                  </main>
-                </Route>
-                <Route path="/subject-management">
-                  <Header />
-                  <main>
-                    <SubjectManagement />
-                  </main>
-                </Route>
-                <Route path="/classes">
-                  <Header />
-                  <main>
-                    <ClassManagement />
-                  </main>
-                </Route>
-                <Route path="/settings">
-                  <Header />
-                  <main>
-                    <Settings />
-                  </main>
-                </Route>
-                {/* Teacher 404 fallback */}
-                <Route component={NotFound} />
-              </>
-            ) : (user as any)?.role === 'student' ? (
-              <>
-                <Route path="/">
-                  <div className="p-4 text-center bg-blue-50 border-b">
-                    <p className="text-blue-800">Student Portal - Access your assigned quizzes</p>
-                  </div>
-                  <main>
-                    <Home />
-                  </main>
-                </Route>
-                {/* Student 404 fallback */}
-                <Route component={NotFound} />
-              </>
-            ) : (
-              /* Role not determined or unknown role */
-              <Route component={NotFound} />
-            )}
+            <Route path="/dashboard">
+              <Header />
+              <main>
+                <Dashboard />
+              </main>
+            </Route>
+            <Route path="/question-bank">
+              <Header />
+              <main>
+                <QuestionBank />
+              </main>
+            </Route>
+            <Route path="/quiz-generator">
+              <Header />
+              <main>
+                <QuizGenerator />
+              </main>
+            </Route>
+            <Route path="/quiz-management">
+              <Header />
+              <main>
+                <QuizManagement />
+              </main>
+            </Route>
+            <Route path="/quiz-view/:id">
+              <Header />
+              <main>
+                <QuizView />
+              </main>
+            </Route>
+            <Route path="/quiz-edit/:id">
+              <Header />
+              <main>
+                <QuizEdit />
+              </main>
+            </Route>
+            <Route path="/quiz-results/:id">
+              <Header />
+              <main>
+                <QuizResults />
+              </main>
+            </Route>
+            <Route path="/reports">
+              <Header />
+              <main>
+                <ReportsMain />
+              </main>
+            </Route>
+            <Route path="/reports/student-reports">
+              <Header />
+              <main>
+                <StudentReports />
+              </main>
+            </Route>
+            <Route path="/reports/student-performance">
+              <Header />
+              <main>
+                <StudentPerformance />
+              </main>
+            </Route>
+            <Route path="/reports/class-performance">
+              <Header />
+              <main>
+                <ClassPerformance />
+              </main>
+            </Route>
+            <Route path="/parent-dashboard">
+              <Header />
+              <main>
+                <ParentDashboard />
+              </main>
+            </Route>
+            <Route path="/subject-management">
+              <Header />
+              <main>
+                <SubjectManagement />
+              </main>
+            </Route>
+            <Route path="/classes">
+              <Header />
+              <main>
+                <ClassManagement />
+              </main>
+            </Route>
+            <Route path="/settings">
+              <Header />
+              <main>
+                <Settings />
+              </main>
+            </Route>
           </>
         )}
+        
+        {/* Student routes */}
+        {userRole === 'student' && (
+          <>
+            <Route path="/">
+              <div className="p-4 text-center bg-blue-50 border-b">
+                <p className="text-blue-800">Student Portal - Access your assigned quizzes</p>
+              </div>
+              <main>
+                <Home />
+              </main>
+            </Route>
+          </>
+        )}
+        
+        {/* Fallback 404 for unmatched routes */}
+        <Route component={NotFound} />
       </Switch>
     </div>
   );
