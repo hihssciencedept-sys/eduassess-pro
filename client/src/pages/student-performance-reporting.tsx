@@ -105,40 +105,9 @@ export default function StudentPerformanceReporting() {
     },
   });
 
-  const handleStudentSelect = (studentId: string) => {
-    setSelectedStudentId(studentId);
-    const index = (classStudents as any[]).findIndex((s: any) => s.id === studentId);
-    setCurrentStudentIndex(index);
-  };
 
-  const navigateStudent = (direction: 'prev' | 'next') => {
-    const newIndex = direction === 'prev' 
-      ? Math.max(0, currentStudentIndex - 1)
-      : Math.min((classStudents as any[]).length - 1, currentStudentIndex + 1);
-    
-    if (newIndex !== currentStudentIndex) {
-      setCurrentStudentIndex(newIndex);
-      setSelectedStudentId((classStudents as any[])[newIndex]?.id);
-    }
-  };
 
-  const handleStudentSelection = (studentId: string, checked: boolean) => {
-    const newSelected = new Set(selectedStudents);
-    if (checked) {
-      newSelected.add(studentId);
-    } else {
-      newSelected.delete(studentId);
-    }
-    setSelectedStudents(newSelected);
-  };
 
-  const handleMassSelect = (selectAll: boolean) => {
-    if (selectAll) {
-      setSelectedStudents(new Set((classStudents as any[]).map((s: any) => s.id)));
-    } else {
-      setSelectedStudents(new Set());
-    }
-  };
 
   const formatTime = (seconds: number) => {
     const hours = Math.floor(seconds / 3600);
@@ -249,28 +218,6 @@ export default function StudentPerformanceReporting() {
                 </Select>
               </div>
             )}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Select Student
-              </label>
-              <Select 
-                value={selectedStudentId} 
-                onValueChange={handleStudentSelect}
-                disabled={!selectedClassId}
-                data-testid="select-student"
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Choose a student..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {(classStudents as any[]).map((student: any) => (
-                    <SelectItem key={student.id} value={student.id}>
-                      {student.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
           </div>
         </CardContent>
       </Card>
