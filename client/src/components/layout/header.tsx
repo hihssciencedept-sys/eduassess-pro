@@ -12,6 +12,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 const navigation = [
+  { name: "Dashboard", href: "/", id: "dashboard" },
   { name: "Question Bank", href: "/question-bank", id: "question-bank" },
   { name: "Quiz Generator", href: "/quiz-generator", id: "quiz-generator" },
   { name: "Quiz Management", href: "/quiz-management", id: "quiz-management" },
