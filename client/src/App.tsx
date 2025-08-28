@@ -25,6 +25,7 @@ import Header from "@/components/layout/header";
 import Login from "@/pages/login";
 import Home from "@/pages/home";
 import Settings from "@/pages/settings";
+import SharedReport from "@/pages/shared-report";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -72,6 +73,13 @@ function Router() {
         <Route path="/quiz/:id">
           <div className="min-h-screen">
             <QuizTaking />
+          </div>
+        </Route>
+
+        {/* Shared report route - accessible without authentication */}
+        <Route path="/shared-report/:classId">
+          <div className="min-h-screen">
+            <SharedReport />
           </div>
         </Route>
         

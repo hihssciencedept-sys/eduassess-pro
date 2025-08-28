@@ -117,6 +117,7 @@ export interface IStorage {
 
   // Student Performance Reporting operations
   getClassStudents(classId: string): Promise<(User & { enrolledAt: Date })[]>;
+  getStudentByEmailInClass(classId: string, email: string): Promise<User | null>;
   getStudentPerformanceReport(studentId: string, classId: string, quizId?: string): Promise<any>;
   getQuizzesByClass(classId: string): Promise<Quiz[]>;
   getStudents(): Promise<User[]>;
@@ -1944,6 +1945,34 @@ export class DatabaseStorage implements IStorage {
       ...enrollment,
       enrolledAt: enrollment.enrolledAt || new Date()
     }));
+  }
+
+  async getStudentByEmailInClass(classId: string, email: string): Promise<User | null> {
+    const [student] = await db
+      .select({
+        id: users.id,
+        email: users.email,
+        password: users.password,
+        role: users.role,
+        name: users.name,
+        createdAt: users.createdAt,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        profileImageUrl: users.profileImageUrl,
+        parentEmail: users.parentEmail,
+        parentPhone: users.parentPhone,
+        updatedAt: users.updatedAt,
+      })
+      .from(classEnrollments)
+      .innerJoin(users, eq(classEnrollments.studentId, users.id))
+      .where(and(
+        eq(classEnrollments.classId, classId),
+        eq(classEnrollments.isActive, true),
+        eq(users.role, "student"),
+        eq(users.email, email)
+      ));
+
+    return student || null;
   }
 
   async getStudentPerformanceReport(studentId: string, classId: string, quizId?: string): Promise<any> {

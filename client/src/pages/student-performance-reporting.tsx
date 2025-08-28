@@ -4,12 +4,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { 
-  Users, Clock, BookOpen, Mail, ChevronLeft, ChevronRight, 
-  Calendar, FileText, Send, CheckCircle, AlertCircle, User,
-  ArrowLeft, MessageCircle
+  Users, Clock, BookOpen, Calendar, FileText, Send, CheckCircle, 
+  AlertCircle, ArrowLeft
 } from "lucide-react";
 import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
@@ -53,10 +51,8 @@ interface LearningObjectiveReport {
 export default function StudentPerformanceReporting() {
   const [selectedClassId, setSelectedClassId] = useState<string>("");
   const [selectedStudentId, setSelectedStudentId] = useState<string>("");
-  const [selectedStudents, setSelectedStudents] = useState<Set<string>>(new Set());
   const [selectedReportType, setSelectedReportType] = useState<string>("topical");
   const [selectedQuizId, setSelectedQuizId] = useState<string>("all");
-  const [currentStudentIndex, setCurrentStudentIndex] = useState(0);
   const [, setLocation] = useLocation();
   const { toast } = useToast();
 
@@ -281,115 +277,33 @@ export default function StudentPerformanceReporting() {
 
       {selectedClassId && (classStudents as any[]).length > 0 && (
         <>
-          {/* Student Navigation & Email Actions */}
-          <Card className="mb-8">
-            <CardContent className="py-4">
-              <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-                {/* Student Navigation */}
-                {selectedStudentId && (
-                  <div className="flex items-center gap-4">
-                    <Button
-                      variant="outline"
-                      onClick={() => navigateStudent('prev')}
-                      disabled={currentStudentIndex === 0}
-                      data-testid="button-prev-student"
-                    >
-                      <ChevronLeft className="w-4 h-4 mr-2" />
-                      Previous Student
-                    </Button>
-                    <span className="text-sm text-gray-600">
-                      Student {currentStudentIndex + 1} of {(classStudents as any[]).length}
-                    </span>
-                    <Button
-                      variant="outline"
-                      onClick={() => navigateStudent('next')}
-                      disabled={currentStudentIndex === (classStudents as any[]).length - 1}
-                      data-testid="button-next-student"
-                    >
-                      Next Student
-                      <ChevronRight className="w-4 h-4 ml-2" />
-                    </Button>
-                  </div>
-                )}
-
-                {/* Email Actions */}
-                <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-2">
-                    <Checkbox
-                      checked={selectedStudents.size === (classStudents as any[]).length}
-                      onCheckedChange={handleMassSelect}
-                      data-testid="checkbox-select-all"
-                    />
-                    <label className="text-sm font-medium">Select All Students</label>
-                  </div>
-                  <Button
-                    onClick={() => sendEmailMutation.mutate({ 
-                      studentIds: Array.from(selectedStudents), 
-                      recipients: 'students' 
-                    })}
-                    disabled={selectedStudents.size === 0 || sendEmailMutation.isPending}
-                    data-testid="button-email-students"
-                  >
-                    <Mail className="w-4 h-4 mr-2" />
-                    Email Students ({selectedStudents.size})
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => sendEmailMutation.mutate({ 
-                      studentIds: Array.from(selectedStudents), 
-                      recipients: 'parents' 
-                    })}
-                    disabled={selectedStudents.size === 0 || sendEmailMutation.isPending}
-                    data-testid="button-email-parents"
-                  >
-                    <MessageCircle className="w-4 h-4 mr-2" />
-                    Email Parents ({selectedStudents.size})
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Student List with Selection */}
+          {/* Share Link */}
           <Card className="mb-8">
             <CardHeader>
-              <CardTitle className="text-lg font-semibold">Students in {(classes as any[]).find((c: any) => c.id === selectedClassId)?.name}</CardTitle>
+              <CardTitle className="text-lg font-semibold">Share Class Report</CardTitle>
+              <p className="text-sm text-gray-600">
+                Create a shareable link for students and parents to access individual reports
+              </p>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {(classStudents as any[]).map((student: any) => (
-                  <div
-                    key={student.id}
-                    className={`p-4 border rounded-lg cursor-pointer transition-colors ${
-                      selectedStudentId === student.id 
-                        ? 'border-blue-500 bg-blue-50' 
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}
-                    onClick={() => handleStudentSelect(student.id)}
-                    data-testid={`card-student-${student.id}`}
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <User className="w-4 h-4 text-gray-400" />
-                        <span className="font-medium text-sm">{student.name}</span>
-                      </div>
-                      <Checkbox
-                        checked={selectedStudents.has(student.id)}
-                        onCheckedChange={(checked) => handleStudentSelection(student.id, checked as boolean)}
-                        onClick={(e) => e.stopPropagation()}
-                        data-testid={`checkbox-student-${student.id}`}
-                      />
-                    </div>
-                    <div className="text-xs text-gray-500">
-                      {student.email}
-                    </div>
-                    {student.parentEmail && (
-                      <div className="text-xs text-green-600 mt-1">
-                        Parent: {student.parentEmail}
-                      </div>
-                    )}
-                  </div>
-                ))}
+              <div className="flex items-center justify-between">
+                <div className="text-sm text-gray-600">
+                  Generate a secure link where students and parents can access individual reports by entering the student's email address
+                </div>
+                <Button
+                  onClick={() => {
+                    const shareUrl = `${window.location.origin}/shared-report/${selectedClassId}${selectedQuizId && selectedQuizId !== 'all' ? `?quizId=${selectedQuizId}` : ''}`;
+                    navigator.clipboard.writeText(shareUrl);
+                    toast({
+                      title: "Share Link Copied!",
+                      description: "The shareable link has been copied to your clipboard. You can now distribute it to parents and students.",
+                    });
+                  }}
+                  data-testid="button-share-link"
+                >
+                  <Send className="w-4 h-4 mr-2" />
+                  Create Share Link
+                </Button>
               </div>
             </CardContent>
           </Card>

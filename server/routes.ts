@@ -1866,6 +1866,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Student Performance Reporting routes
+  
+  // Shared report access - lookup student by email for a specific class
+  app.get('/api/shared-report/:classId', async (req, res) => {
+    try {
+      const { classId } = req.params;
+      const { email, quizId } = req.query;
+
+      if (!email) {
+        return res.status(400).json({ error: 'Email is required' });
+      }
+
+      // Find student by email in the specified class
+      const student = await storage.getStudentByEmailInClass(classId, email as string);
+      
+      if (!student) {
+        return res.status(404).json({ error: 'Student not found in this class' });
+      }
+
+      // Get the student's performance report
+      const report = await storage.getStudentPerformanceReport(student.id, classId, quizId as string);
+      
+      res.json(report);
+    } catch (error) {
+      console.error('Error fetching shared student report:', error);
+      res.status(500).json({ error: 'Failed to fetch student report' });
+    }
+  });
+
   app.get("/api/students/:studentId/performance-report/:classId", async (req, res) => {
     try {
       const { studentId, classId } = req.params;
