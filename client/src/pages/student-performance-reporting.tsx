@@ -54,6 +54,7 @@ export default function StudentPerformanceReporting() {
   const [selectedClassId, setSelectedClassId] = useState<string>("");
   const [selectedStudentId, setSelectedStudentId] = useState<string>("");
   const [selectedStudents, setSelectedStudents] = useState<Set<string>>(new Set());
+  const [selectedReportType, setSelectedReportType] = useState<string>("topical");
   const [currentStudentIndex, setCurrentStudentIndex] = useState(0);
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -63,21 +64,11 @@ export default function StudentPerformanceReporting() {
     queryKey: ["/api/classes"],
   });
 
-  // Get students for selected class  
-  const { data: allStudents = [] } = useQuery({
-    queryKey: ["/api/students"],
-  });
-
-  // Filter students by selected class (using enrollment data)
-  const { data: classEnrollments = [] } = useQuery({
+  // Get students for selected class directly
+  const { data: classStudents = [] } = useQuery({
     queryKey: ["/api/classes", selectedClassId, "students"],
     enabled: !!selectedClassId,
   });
-
-  const classStudents = selectedClassId ? 
-    (allStudents as any[]).filter((student: any) => 
-      (classEnrollments as any[]).some((enrollment: any) => enrollment.studentId === student.id)
-    ) : [];
 
   // Get detailed report data for selected student
   const { data: studentReport, isLoading } = useQuery<StudentReportData>({
@@ -108,18 +99,18 @@ export default function StudentPerformanceReporting() {
 
   const handleStudentSelect = (studentId: string) => {
     setSelectedStudentId(studentId);
-    const index = classStudents.findIndex((s: any) => s.id === studentId);
+    const index = (classStudents as any[]).findIndex((s: any) => s.id === studentId);
     setCurrentStudentIndex(index);
   };
 
   const navigateStudent = (direction: 'prev' | 'next') => {
     const newIndex = direction === 'prev' 
       ? Math.max(0, currentStudentIndex - 1)
-      : Math.min(classStudents.length - 1, currentStudentIndex + 1);
+      : Math.min((classStudents as any[]).length - 1, currentStudentIndex + 1);
     
     if (newIndex !== currentStudentIndex) {
       setCurrentStudentIndex(newIndex);
-      setSelectedStudentId(classStudents[newIndex]?.id);
+      setSelectedStudentId((classStudents as any[])[newIndex]?.id);
     }
   };
 
@@ -135,7 +126,7 @@ export default function StudentPerformanceReporting() {
 
   const handleMassSelect = (selectAll: boolean) => {
     if (selectAll) {
-      setSelectedStudents(new Set(classStudents.map((s: any) => s.id)));
+      setSelectedStudents(new Set((classStudents as any[]).map((s: any) => s.id)));
     } else {
       setSelectedStudents(new Set());
     }
@@ -192,7 +183,22 @@ export default function StudentPerformanceReporting() {
           <CardTitle className="text-lg font-semibold">Filter Students</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Report Type
+              </label>
+              <Select value={selectedReportType} onValueChange={setSelectedReportType} data-testid="select-report-type">
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose report type..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="topical">Topical Quiz Report</SelectItem>
+                  <SelectItem value="half-year">Half Year Progress Report</SelectItem>
+                  <SelectItem value="year-end">Year End Progress Report</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Select Class
@@ -224,7 +230,7 @@ export default function StudentPerformanceReporting() {
                   <SelectValue placeholder="Choose a student..." />
                 </SelectTrigger>
                 <SelectContent>
-                  {classStudents.map((student: any) => (
+                  {(classStudents as any[]).map((student: any) => (
                     <SelectItem key={student.id} value={student.id}>
                       {student.name}
                     </SelectItem>
@@ -236,7 +242,7 @@ export default function StudentPerformanceReporting() {
         </CardContent>
       </Card>
 
-      {selectedClassId && classStudents.length > 0 && (
+      {selectedClassId && (classStudents as any[]).length > 0 && (
         <>
           {/* Student Navigation & Email Actions */}
           <Card className="mb-8">
@@ -255,12 +261,12 @@ export default function StudentPerformanceReporting() {
                       Previous Student
                     </Button>
                     <span className="text-sm text-gray-600">
-                      Student {currentStudentIndex + 1} of {classStudents.length}
+                      Student {currentStudentIndex + 1} of {(classStudents as any[]).length}
                     </span>
                     <Button
                       variant="outline"
                       onClick={() => navigateStudent('next')}
-                      disabled={currentStudentIndex === classStudents.length - 1}
+                      disabled={currentStudentIndex === (classStudents as any[]).length - 1}
                       data-testid="button-next-student"
                     >
                       Next Student
@@ -273,7 +279,7 @@ export default function StudentPerformanceReporting() {
                 <div className="flex items-center gap-4">
                   <div className="flex items-center gap-2">
                     <Checkbox
-                      checked={selectedStudents.size === classStudents.length}
+                      checked={selectedStudents.size === (classStudents as any[]).length}
                       onCheckedChange={handleMassSelect}
                       data-testid="checkbox-select-all"
                     />
@@ -314,7 +320,7 @@ export default function StudentPerformanceReporting() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {classStudents.map((student: any) => (
+                {(classStudents as any[]).map((student: any) => (
                   <div
                     key={student.id}
                     className={`p-4 border rounded-lg cursor-pointer transition-colors ${
@@ -354,7 +360,7 @@ export default function StudentPerformanceReporting() {
       )}
 
       {/* Student Performance Report */}
-      {selectedStudentId && studentReport && !isLoading && (
+      {selectedStudentId && selectedReportType === "topical" && studentReport && !isLoading && (
         <div className="space-y-8">
           {/* Student Info Header */}
           <Card>
@@ -477,8 +483,28 @@ export default function StudentPerformanceReporting() {
         </div>
       )}
 
+      {/* Progress Reports Placeholder */}
+      {selectedStudentId && (selectedReportType === "half-year" || selectedReportType === "year-end") && (
+        <Card>
+          <CardContent className="py-8">
+            <div className="text-center">
+              <FileText className="w-12 h-12 text-blue-500 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                {selectedReportType === "half-year" ? "Half Year Progress Report" : "Year End Progress Report"}
+              </h3>
+              <p className="text-gray-600">
+                {selectedReportType === "half-year" 
+                  ? "This feature will show comprehensive half-year learning progress analysis."
+                  : "This feature will show comprehensive year-end learning progress analysis."}
+              </p>
+              <p className="text-sm text-gray-500 mt-2">Coming soon...</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Loading State */}
-      {selectedStudentId && isLoading && (
+      {selectedStudentId && selectedReportType === "topical" && isLoading && (
         <Card>
           <CardContent className="py-8">
             <div className="text-center">
@@ -490,7 +516,7 @@ export default function StudentPerformanceReporting() {
       )}
 
       {/* No Data State */}
-      {selectedStudentId && !isLoading && !studentReport && (
+      {selectedStudentId && selectedReportType === "topical" && !isLoading && !studentReport && (
         <Card>
           <CardContent className="py-8">
             <div className="text-center">
