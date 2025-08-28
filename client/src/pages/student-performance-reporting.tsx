@@ -293,7 +293,7 @@ export default function StudentPerformanceReporting() {
                 {/* Quiz Score Summary */}
                 <div className="grid grid-cols-3 gap-6 mb-6 p-4 bg-gray-50 rounded-lg">
                   <div className="text-center">
-                    <div className="text-2xl font-bold text-blue-600">{quiz.studentScore}/{quiz.totalPoints || quiz.studentScore}</div>
+                    <div className="text-2xl font-bold text-blue-600">{quiz.studentScore}/{quiz.totalPoints || Math.round(quiz.studentScore / (quiz.studentPercentage / 100)) || quiz.studentScore}</div>
                     <div className="text-sm text-gray-600">Marks</div>
                   </div>
                   <div className="text-center">
