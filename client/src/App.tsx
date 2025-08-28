@@ -23,7 +23,7 @@ import Home from "@/pages/home";
 import Settings from "@/pages/settings";
 
 function Router() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
 
   if (isLoading) {
     return (
@@ -46,28 +46,50 @@ function Router() {
             {/* Quiz taking route with no navigation - isolated for students */}
             <Route path="/quiz/:id" component={QuizTaking} />
             
-            {/* All other routes with full navigation header */}
-            <Route>
-              <Header />
-              <main>
-                <Switch>
-                  <Route path="/" component={Home} />
-                  <Route path="/dashboard" component={Dashboard} />
-                  <Route path="/question-bank" component={QuestionBank} />
-                  <Route path="/quiz-generator" component={QuizGenerator} />
-                  <Route path="/quiz-management" component={QuizManagement} />
-                  <Route path="/quiz-view/:id" component={QuizView} />
-                  <Route path="/quiz-edit/:id" component={QuizEdit} />
-                  <Route path="/quiz-results/:id" component={QuizResults} />
-                  <Route path="/reports" component={StudentReports} />
-                  <Route path="/parent-dashboard" component={ParentDashboard} />
-                  <Route path="/subject-management" component={SubjectManagement} />
-                  <Route path="/classes" component={ClassManagement} />
-                  <Route path="/settings" component={Settings} />
-                  <Route component={NotFound} />
-                </Switch>
-              </main>
-            </Route>
+            {/* Teacher-only routes with full navigation */}
+            {user?.role === 'teacher' && (
+              <Route>
+                <Header />
+                <main>
+                  <Switch>
+                    <Route path="/" component={Home} />
+                    <Route path="/dashboard" component={Dashboard} />
+                    <Route path="/question-bank" component={QuestionBank} />
+                    <Route path="/quiz-generator" component={QuizGenerator} />
+                    <Route path="/quiz-management" component={QuizManagement} />
+                    <Route path="/quiz-view/:id" component={QuizView} />
+                    <Route path="/quiz-edit/:id" component={QuizEdit} />
+                    <Route path="/quiz-results/:id" component={QuizResults} />
+                    <Route path="/reports" component={StudentReports} />
+                    <Route path="/parent-dashboard" component={ParentDashboard} />
+                    <Route path="/subject-management" component={SubjectManagement} />
+                    <Route path="/classes" component={ClassManagement} />
+                    <Route path="/settings" component={Settings} />
+                    <Route component={NotFound} />
+                  </Switch>
+                </main>
+              </Route>
+            )}
+            
+            {/* Student-only routes - minimal navigation */}
+            {user?.role === 'student' && (
+              <Route>
+                <div className="p-4 text-center bg-blue-50 border-b">
+                  <p className="text-blue-800">Student Portal - Access your assigned quizzes</p>
+                </div>
+                <main>
+                  <Switch>
+                    <Route path="/" component={Home} />
+                    <Route component={NotFound} />
+                  </Switch>
+                </main>
+              </Route>
+            )}
+            
+            {/* Fallback for other roles */}
+            {!user?.role && (
+              <Route component={NotFound} />
+            )}
           </>
         )}
       </Switch>
