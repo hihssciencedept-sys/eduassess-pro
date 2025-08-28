@@ -1483,15 +1483,6 @@ export class DatabaseStorage implements IStorage {
       ? sortedAttempts[sortedAttempts.length - 1].completedAt?.toISOString() || ''
       : '';
 
-    console.log(`[DEBUG] Class ${classId} - Found ${attempts.length} question attempts`);
-    console.log(`[DEBUG] Attempts:`, attempts.map(a => ({ 
-      quizId: a.quiz.id, 
-      questionId: a.question.id,
-      isCorrect: a.answer.isCorrect,
-      chapterId: a.chapter.id,
-      chapterName: a.chapter.name 
-    })));
-
     // Calculate chapter-based performance from question-level data
     const chapterPerformance = new Map<string, { 
       chapterId: string; 
@@ -1544,9 +1535,6 @@ export class DatabaseStorage implements IStorage {
       }))
       .filter(perf => perf.averageScore < 40);
 
-    console.log(`[DEBUG] Chapter Performance:`, Array.from(chapterPerformance.values()));
-    console.log(`[DEBUG] Learning Gaps Found:`, learningGaps);
-
     // Get learning objectives for gaps
     const gapsWithObjectives = await Promise.all(
       learningGaps.map(async (gap) => {
@@ -1554,35 +1542,34 @@ export class DatabaseStorage implements IStorage {
           .from(learningObjectives)
           .where(eq(learningObjectives.chapterId, gap.chapterId));
 
-        // Calculate objective performance
-        const objectiveGaps = await Promise.all(
-          objectives.map(async (objective) => {
-            const objectiveQuestions = await db.select({
-              answer: studentAnswers,
-              attempt: studentQuizAttempts,
-            })
-            .from(studentAnswers)
-            .innerJoin(studentQuizAttempts, eq(studentAnswers.attemptId, studentQuizAttempts.id))
-            .innerJoin(questions, eq(studentAnswers.questionId, questions.id))
-            .innerJoin(quizzes, eq(studentQuizAttempts.quizId, quizzes.id))
-            .where(and(
-              eq(questions.learningObjectiveId, objective.id),
-              eq(quizzes.classId, classId),
-              eq(studentQuizAttempts.status, 'completed')
-            ));
-
-            const correctAnswers = objectiveQuestions.filter(q => q.answer.isCorrect).length;
-            const totalQuestions = objectiveQuestions.length;
-            const averageScore = totalQuestions > 0 ? Math.round((correctAnswers / totalQuestions) * 100) : 0;
-
+        // Calculate objective performance from attempts data
+        const objectiveGaps = objectives.map((objective) => {
+          const objectiveAttempts = attempts.filter(a => 
+            a.learningObjective.id === objective.id
+          );
+          
+          if (objectiveAttempts.length === 0) {
             return {
               objectiveId: objective.id,
               objectiveName: objective.name,
-              averageScore,
-              questionCount: totalQuestions
+              averageScore: null,
+              questionCount: 0,
+              status: 'not attempted'
             };
-          })
-        );
+          }
+
+          const correctAnswers = objectiveAttempts.filter(a => a.answer.isCorrect).length;
+          const totalQuestions = objectiveAttempts.length;
+          const averageScore = Math.round((correctAnswers / totalQuestions) * 100);
+
+          return {
+            objectiveId: objective.id,
+            objectiveName: objective.name,
+            averageScore,
+            questionCount: totalQuestions,
+            status: 'attempted'
+          };
+        });
 
         return {
           ...gap,

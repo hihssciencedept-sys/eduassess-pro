@@ -26,6 +26,15 @@ interface ChapterStrength {
   chapterName: string;
   averageScore: number;
   quizCount: number;
+  objectives?: LearningObjectiveGap[];
+}
+
+interface LearningObjectiveGap {
+  objectiveId: string;
+  objectiveName: string;
+  averageScore: number | null;
+  questionCount: number;
+  status: string;
 }
 
 interface LearningGap {
@@ -33,18 +42,32 @@ interface LearningGap {
   chapterName: string;
   averageScore: number;
   quizCount: number;
-  objectives: ObjectiveGap[];
+  objectives?: LearningObjectiveGap[];
 }
 
-interface ObjectiveGap {
+interface LearningObjectiveGap {
   objectiveId: string;
   objectiveName: string;
-  averageScore: number;
+  averageScore: number | null;
   questionCount: number;
+  status: string;
 }
 
 export default function ClassPerformance() {
   const [selectedClassId, setSelectedClassId] = useState<string>("");
+  const [expandedGaps, setExpandedGaps] = useState<Set<string>>(new Set());
+
+  const toggleGapExpansion = (gapId: string) => {
+    setExpandedGaps(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(gapId)) {
+        newSet.delete(gapId);
+      } else {
+        newSet.add(gapId);
+      }
+      return newSet;
+    });
+  };
   const [expandedGaps, setExpandedGaps] = useState<Set<string>>(new Set());
 
   // Get all classes
@@ -293,7 +316,7 @@ export default function ClassPerformance() {
                           <CollapsibleContent className="mt-3">
                             <div className="border-t border-red-200 pt-3 space-y-2">
                               <h6 className="text-sm font-medium text-red-800 mb-2">Learning Objectives:</h6>
-                              {gap.objectives.map((objective) => (
+                              {gap.objectives?.map((objective) => (
                                 <div key={objective.objectiveId} className="bg-white rounded p-3 border border-red-100">
                                   <div className="flex items-center justify-between">
                                     <span className="text-sm text-gray-700" data-testid={`text-objective-${objective.objectiveId}`}>
@@ -305,10 +328,10 @@ export default function ClassPerformance() {
                                       </span>
                                       <Badge 
                                         className={
-                                          objective.averageScore >= 60 ? "bg-yellow-200 text-yellow-800" : "bg-red-200 text-red-800"
+                                          objective.status === 'not attempted' ? "bg-gray-200 text-gray-800" : objective.averageScore! >= 60 ? "bg-yellow-200 text-yellow-800" : "bg-red-200 text-red-800"
                                         }
                                       >
-                                        {objective.averageScore}%
+                                        {objective.status === 'not attempted' ? 'Not Attempted' : `${objective.averageScore}%`}
                                       </Badge>
                                     </div>
                                   </div>
