@@ -57,18 +57,6 @@ export default function ClassPerformance() {
   const [selectedClassId, setSelectedClassId] = useState<string>("");
   const [expandedGaps, setExpandedGaps] = useState<Set<string>>(new Set());
 
-  const toggleGapExpansion = (gapId: string) => {
-    setExpandedGaps(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(gapId)) {
-        newSet.delete(gapId);
-      } else {
-        newSet.add(gapId);
-      }
-      return newSet;
-    });
-  };
-  const [expandedGaps, setExpandedGaps] = useState<Set<string>>(new Set());
 
   // Get all classes
   const { data: classes = [] } = useQuery({
