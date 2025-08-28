@@ -255,6 +255,36 @@ export default function ClassManagement() {
   });
 
   const handleCreateClass = () => {
+    console.log('handleCreateClass called', { newClass, isEditing, editingClass });
+    
+    // Validate required fields
+    if (!newClass.name?.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Class name is required",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (!newClass.subjectId) {
+      toast({
+        title: "Validation Error", 
+        description: "Please select a subject",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (!newClass.academicYear?.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Academic year is required", 
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (isEditing && editingClass) {
       // Only send the fields we want to update, excluding timestamps and IDs
       const cleanData = {
@@ -263,8 +293,10 @@ export default function ClassManagement() {
         academicYear: newClass.academicYear,
         isActive: newClass.isActive !== undefined ? newClass.isActive : true
       };
+      console.log('Updating class with data:', cleanData);
       updateClassMutation.mutate({ id: editingClass.id, data: cleanData });
     } else {
+      console.log('Creating class with data:', newClass);
       createClassMutation.mutate(newClass);
     }
   };
