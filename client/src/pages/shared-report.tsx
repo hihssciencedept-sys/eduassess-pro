@@ -253,36 +253,47 @@ export default function SharedReport() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {quizId ? (
                 <div className="text-center">
                   <div className="text-2xl font-bold text-gray-900">
                     {studentReport.studentName}
                   </div>
-                  <div className="text-sm text-gray-600">
+                  <div className="text-lg text-gray-600 mt-2">
                     {studentReport.className} • {studentReport.subject}
                   </div>
                 </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-blue-600">
-                    {studentReport.quizzesTaken || (studentReport.quizAttempts && studentReport.quizAttempts.length) || (studentReport.quizzes && studentReport.quizzes.length) || 0}
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-gray-900">
+                      {studentReport.studentName}
+                    </div>
+                    <div className="text-sm text-gray-600">
+                      {studentReport.className} • {studentReport.subject}
+                    </div>
                   </div>
-                  <div className="text-sm text-gray-600">Quizzes Taken</div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-blue-600">
+                      {studentReport.quizzesTaken || (studentReport.quizAttempts && studentReport.quizAttempts.length) || (studentReport.quizzes && studentReport.quizzes.length) || 0}
+                    </div>
+                    <div className="text-sm text-gray-600">Quizzes Taken</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-green-600">
+                      {studentReport.overallScore || studentReport.overview?.averageScore || 0}%
+                    </div>
+                    <div className="text-sm text-gray-600">
+                      Average Score (Class: {studentReport.classAverageScore || studentReport.overview?.classAverageScore || 0}%)
+                    </div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold text-red-600">
+                      {studentReport.learningGaps?.length || 0}
+                    </div>
+                    <div className="text-sm text-gray-600">Learning Gaps</div>
+                  </div>
                 </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-green-600">
-                    {studentReport.overallScore || studentReport.overview?.averageScore || 0}%
-                  </div>
-                  <div className="text-sm text-gray-600">
-                    Average Score (Class: {studentReport.classAverageScore || studentReport.overview?.classAverageScore || 0}%)
-                  </div>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-red-600">
-                    {studentReport.learningGaps?.length || 0}
-                  </div>
-                  <div className="text-sm text-gray-600">Learning Gaps</div>
-                </div>
-              </div>
+              )}
             </CardContent>
           </Card>
 
