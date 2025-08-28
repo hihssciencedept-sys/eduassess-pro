@@ -399,52 +399,15 @@ export default function StudentPerformanceReporting() {
       {/* Student Performance Report */}
       {selectedStudentId && selectedReportType === "topical" && studentReport && !isLoading && (
         <div className="space-y-8">
-          {/* Student Info Header */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-xl font-bold text-gray-900">
-                  Performance Report: {studentReport.studentName}
-                </CardTitle>
-                <Badge variant="secondary">{studentReport.className}</Badge>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-                <div>
-                  <div className="text-2xl font-bold text-blue-600">{studentReport.quizzes?.length || 0}</div>
-                  <div className="text-sm text-gray-600">Quizzes Taken</div>
-                </div>
-                <div>
-                  <div className="text-2xl font-bold text-green-600">
-                    {studentReport.quizzes?.length > 0 
-                      ? (studentReport.quizzes.reduce((acc, q) => acc + q.studentPercentage, 0) / studentReport.quizzes.length).toFixed(1)
-                      : '0.0'}%
-                  </div>
-                  <div className="text-sm text-gray-600">Average Score</div>
-                </div>
-                <div>
-                  <div className="text-2xl font-bold text-purple-600">{studentReport.subject}</div>
-                  <div className="text-sm text-gray-600">Subject</div>
-                </div>
-                <div>
-                  <div className="text-2xl font-bold text-orange-600">
-                    {studentReport.quizzes?.length > 0 
-                      ? Math.floor(studentReport.quizzes.reduce((acc, q) => acc + q.timeTaken, 0) / 60)
-                      : 0} min
-                  </div>
-                  <div className="text-sm text-gray-600">Total Study Time</div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
           {/* Quiz Reports */}
           {studentReport.quizzes?.map((quiz) => (
             <Card key={quiz.quizId} className="border-l-4 border-l-blue-500">
               <CardHeader>
+                <CardTitle className="text-xl font-bold text-gray-900 mb-2">
+                  Performance Report: {studentReport.studentName}
+                </CardTitle>
                 <div className="flex items-center justify-between">
-                  <CardTitle className="text-lg font-semibold">{quiz.quizName}</CardTitle>
+                  <h3 className="text-lg font-semibold">{quiz.quizName}</h3>
                   <div className="flex items-center gap-4 text-sm text-gray-600">
                     <div className="flex items-center gap-1">
                       <Calendar className="w-4 h-4" />
@@ -460,13 +423,17 @@ export default function StudentPerformanceReporting() {
                     </div>
                   </div>
                 </div>
+                <div className="flex items-center gap-6 text-sm text-gray-600 mt-2">
+                  <span><strong>Subject:</strong> {studentReport.subject}</span>
+                  <span><strong>Class:</strong> {studentReport.className}</span>
+                </div>
               </CardHeader>
               <CardContent>
                 {/* Quiz Score Summary */}
                 <div className="grid grid-cols-3 gap-6 mb-6 p-4 bg-gray-50 rounded-lg">
                   <div className="text-center">
-                    <div className="text-2xl font-bold text-blue-600">{quiz.studentScore}</div>
-                    <div className="text-sm text-gray-600">Points Earned</div>
+                    <div className="text-2xl font-bold text-blue-600">{quiz.studentScore}/{quiz.totalPoints || quiz.studentScore}</div>
+                    <div className="text-sm text-gray-600">Marks</div>
                   </div>
                   <div className="text-center">
                     <div className="text-2xl font-bold text-green-600">{quiz.studentPercentage.toFixed(1)}%</div>
