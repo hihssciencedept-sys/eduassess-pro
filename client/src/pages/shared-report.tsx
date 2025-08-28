@@ -453,7 +453,7 @@ export default function SharedReport() {
           )}
 
           {/* Legacy Quiz Details for backward compatibility - Only show for topical reports */}
-          {(!urlReportType || urlReportType === "topical") && studentReport.quizzes.some(quiz => quiz.chapters) && (
+          {(!urlReportType || urlReportType === "topical") && studentReport.quizzes && studentReport.quizzes.some(quiz => quiz.chapters) && (
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center">
