@@ -48,7 +48,9 @@ function Router() {
           <>
             {/* Quiz taking route with NO navigation - completely isolated */}
             <Route path="/quiz/:id">
-              <QuizTaking />
+              <div className="min-h-screen">
+                <QuizTaking />
+              </div>
             </Route>
             
             {/* Teacher-only routes with full navigation */}
