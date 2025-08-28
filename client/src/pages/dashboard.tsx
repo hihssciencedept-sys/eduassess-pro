@@ -75,6 +75,7 @@ export default function Dashboard() {
         predicate: (query) => query.queryKey[0]?.toString().startsWith('/api/questions')
       });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/chapters/stats"] });
       
       // Show detailed errors if any
       if (data.errors?.length > 0) {
@@ -125,6 +126,7 @@ export default function Dashboard() {
         predicate: (query) => query.queryKey[0]?.toString().startsWith('/api/questions')
       });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/chapters/stats"] });
     },
     onError: (error: Error) => {
       toast({

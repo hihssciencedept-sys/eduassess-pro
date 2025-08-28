@@ -86,6 +86,7 @@ export default function QuestionBank() {
       });
       queryClient.invalidateQueries({ queryKey: [`/api/questions?${queryString.toString()}`] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/chapters/stats"] });
     },
     onError: () => {
       toast({
@@ -120,6 +121,7 @@ export default function QuestionBank() {
       });
       queryClient.invalidateQueries({ queryKey: [`/api/questions?${queryString.toString()}`] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/chapters/stats"] });
     },
     onError: () => {
       toast({
