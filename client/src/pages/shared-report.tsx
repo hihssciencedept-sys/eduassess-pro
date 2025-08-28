@@ -52,7 +52,9 @@ interface QuizReport {
   marks?: string; // "12/24" format
   percentage?: number;
   studentPercentage?: number;
-  classAveragePercentage: number;
+  score?: number;
+  classAverageScore?: number;
+  classAveragePercentage?: number;
   chapters?: ChapterReport[];
 }
 
@@ -81,14 +83,18 @@ interface LearningGap {
   chapterId: string;
   chapterName: string;
   averageScore: number;
-  learningObjectives: LearningObjectiveGap[];
+  questionCount: number;
+  learningObjectives?: LearningObjectiveGap[];
+  objectives?: LearningObjectiveGap[];
 }
 
 interface LearningObjectiveGap {
   objectiveId: string;
   objectiveName: string;
   averageScore: number;
-  questionsAnswered: number;
+  questionCount?: number;
+  questionsAnswered?: number;
+  status?: string;
 }
 
 export default function SharedReport() {
@@ -509,7 +515,7 @@ export default function SharedReport() {
                         </div>
                         <div className="text-center">
                           <div className="text-2xl font-bold text-purple-600">
-                            {quiz.classAveragePercentage.toFixed(1)}%
+                            {(quiz.classAveragePercentage || quiz.classAverageScore || 0).toFixed(1)}%
                           </div>
                           <div className="text-sm text-gray-600">Class Average</div>
                         </div>
