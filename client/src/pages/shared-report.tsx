@@ -6,10 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Progress } from "@/components/ui/progress";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useToast } from "@/hooks/use-toast";
 import { 
   Calendar, CheckCircle, Clock, BookOpen, User,
-  AlertCircle, ArrowLeft
+  AlertCircle, ArrowLeft, Trophy, AlertTriangle, ChevronDown,
+  Target, BarChart3
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -19,19 +23,31 @@ interface StudentReportData {
   className: string;
   subject: string;
   quizzes: QuizReport[];
+  overview?: StudentOverview;
+  strengths?: ChapterStrength[];
+  learningGaps?: LearningGap[];
+}
+
+interface StudentOverview {
+  quizzesTaken: number;
+  averageScore: number;
+  classAverageScore: number;
+  learningGapsCount: number;
 }
 
 interface QuizReport {
   quizId: string;
   quizName: string;
-  dateAssigned: string;
+  dateAssigned?: string;
   dateCompleted: string;
-  timeTaken: number;
-  studentScore: number;
-  totalPoints: number;
-  studentPercentage: number;
+  timeTaken?: number;
+  studentScore?: number;
+  totalPoints?: number;
+  marks?: string; // "12/24" format
+  percentage?: number;
+  studentPercentage?: number;
   classAveragePercentage: number;
-  chapters: ChapterReport[];
+  chapters?: ChapterReport[];
 }
 
 interface ChapterReport {
@@ -48,10 +64,33 @@ interface LearningObjectiveReport {
   averageScore: number;
 }
 
+interface ChapterStrength {
+  chapterId: string;
+  chapterName: string;
+  averageScore: number;
+  quizCount: number;
+}
+
+interface LearningGap {
+  chapterId: string;
+  chapterName: string;
+  averageScore: number;
+  learningObjectives: LearningObjectiveGap[];
+}
+
+interface LearningObjectiveGap {
+  objectiveId: string;
+  objectiveName: string;
+  averageScore: number;
+  questionsAnswered: number;
+}
+
 export default function SharedReport() {
   const [, params] = useRoute("/shared-report/:classId");
   const [studentEmail, setStudentEmail] = useState("");
   const [accessAttempted, setAccessAttempted] = useState(false);
+  const [reportType, setReportType] = useState<"half-year" | "year-end">("half-year");
+  const [expandedGaps, setExpandedGaps] = useState<Set<string>>(new Set());
   const { toast } = useToast();
 
   const classId = params?.classId;
@@ -72,8 +111,29 @@ export default function SharedReport() {
     enabled: !!classId && !!studentEmail && accessAttempted,
   });
 
+  const toggleGapExpansion = (chapterId: string) => {
+    const newExpanded = new Set(expandedGaps);
+    if (newExpanded.has(chapterId)) {
+      newExpanded.delete(chapterId);
+    } else {
+      newExpanded.add(chapterId);
+    }
+    setExpandedGaps(newExpanded);
+  };
+
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString();
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
+  };
+
+  const getPerformanceBadge = (percentage: number) => {
+    if (percentage >= 80) return <Badge className="bg-green-100 text-green-800">Excellent</Badge>;
+    if (percentage >= 70) return <Badge className="bg-blue-100 text-blue-800">Good</Badge>;
+    if (percentage >= 60) return <Badge className="bg-yellow-100 text-yellow-800">Average</Badge>;
+    return <Badge className="bg-red-100 text-red-800">Needs Improvement</Badge>;
   };
 
   const formatTime = (seconds: number) => {
@@ -151,92 +211,358 @@ export default function SharedReport() {
 
       {/* Student Performance Report */}
       {studentReport && !isLoading && (
-        <div className="space-y-8">
-          {/* Quiz Reports */}
-          {studentReport.quizzes?.map((quiz) => (
-            <Card key={quiz.quizId} className="border-l-4 border-l-blue-500">
-              <CardHeader>
-                <CardTitle className="text-xl font-bold text-gray-900 mb-2">
-                  Performance Report: {studentReport.studentName}
-                </CardTitle>
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-semibold">{quiz.quizName}</h3>
-                  <div className="flex items-center gap-4 text-sm text-gray-600">
-                    <div className="flex items-center gap-1">
-                      <Calendar className="w-4 h-4" />
-                      <span>Assigned: {formatDate(quiz.dateAssigned)}</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <CheckCircle className="w-4 h-4" />
-                      <span>Completed: {formatDate(quiz.dateCompleted)}</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Clock className="w-4 h-4" />
-                      <span>Time: {formatTime(quiz.timeTaken)}</span>
-                    </div>
+        <div className="space-y-6">
+          {/* Report Type Selection */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Calendar className="h-5 w-5 mr-2" />
+                Performance Report - {studentReport.studentName}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="mb-6">
+                <Label className="block text-sm font-medium text-gray-700 mb-2">
+                  Select Report Period
+                </Label>
+                <Select value={reportType} onValueChange={(value: "half-year" | "year-end") => setReportType(value)}>
+                  <SelectTrigger className="w-full max-w-sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="half-year">Half-Year Performance Report</SelectItem>
+                    <SelectItem value="year-end">Year-End Performance Report</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Student Overview */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <User className="h-5 w-5 mr-2 text-indigo-600" />
+                Student Overview
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-gray-900">
+                    {studentReport.studentName}
+                  </div>
+                  <div className="text-sm text-gray-600">
+                    {studentReport.className} • {studentReport.subject}
                   </div>
                 </div>
-                <div className="flex items-center gap-6 text-sm text-gray-600 mt-2">
-                  <span><strong>Subject:</strong> {studentReport.subject}</span>
-                  <span><strong>Class:</strong> {studentReport.className}</span>
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-blue-600">
+                    {studentReport.overview?.quizzesTaken || studentReport.quizzes.length}
+                  </div>
+                  <div className="text-sm text-gray-600">Quizzes Taken</div>
                 </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-green-600">
+                    {studentReport.overview?.averageScore || 
+                      Math.round(studentReport.quizzes.reduce((sum, quiz) => sum + (quiz.percentage || quiz.studentPercentage || 0), 0) / studentReport.quizzes.length || 0)
+                    }%
+                  </div>
+                  <div className="text-sm text-gray-600">
+                    Average Score (Class: {studentReport.overview?.classAverageScore || 
+                      Math.round(studentReport.quizzes.reduce((sum, quiz) => sum + (quiz.classAveragePercentage || 0), 0) / studentReport.quizzes.length || 0)
+                    }%)
+                  </div>
+                </div>
+                <div className="text-center">
+                  <div className="text-2xl font-bold text-red-600">
+                    {studentReport.overview?.learningGapsCount || studentReport.learningGaps?.length || 0}
+                  </div>
+                  <div className="text-sm text-gray-600">Learning Gaps</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Quiz Performance Details */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <BarChart3 className="h-5 w-5 mr-2 text-blue-600" />
+                {reportType === "year-end" ? "Annual" : "Half-Year"} Quiz Performance Details
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-gray-200">
+                  <thead className="bg-gray-50">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Quiz Name
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Marks
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Score
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Class Average
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Date Completed
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        Performance
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {studentReport.quizzes.map((quiz) => (
+                      <tr key={quiz.quizId} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                          {quiz.quizName}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          {quiz.marks || `${quiz.studentScore || 0}/${quiz.totalPoints || 0}`}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                          <span className={`font-semibold ${
+                            (quiz.percentage || quiz.studentPercentage || 0) >= 80 ? 'text-green-600' :
+                            (quiz.percentage || quiz.studentPercentage || 0) >= 70 ? 'text-blue-600' :
+                            (quiz.percentage || quiz.studentPercentage || 0) >= 60 ? 'text-yellow-600' : 'text-red-600'
+                          }`}>
+                            {quiz.percentage || quiz.studentPercentage || 0}%
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {quiz.classAveragePercentage || 0}%
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {formatDate(quiz.dateCompleted)}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          {getPerformanceBadge(quiz.percentage || quiz.studentPercentage || 0)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Strengths */}
+          {studentReport.strengths && studentReport.strengths.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Trophy className="h-5 w-5 mr-2 text-green-600" />
+                  Student Strengths
+                  <Badge variant="secondary" className="ml-2">
+                    Chapters scoring &gt;65%
+                  </Badge>
+                </CardTitle>
               </CardHeader>
               <CardContent>
-                {/* Quiz Score Summary */}
-                <div className="grid grid-cols-3 gap-6 mb-6 p-4 bg-gray-50 rounded-lg">
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-blue-600">{quiz.studentScore}/{quiz.totalPoints}</div>
-                    <div className="text-sm text-gray-600">Marks</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-green-600">{quiz.studentPercentage.toFixed(1)}%</div>
-                    <div className="text-sm text-gray-600">Student Score</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-purple-600">{quiz.classAveragePercentage.toFixed(1)}%</div>
-                    <div className="text-sm text-gray-600">Class Average</div>
-                  </div>
-                </div>
-
-                {/* Chapters and Learning Objectives */}
-                <div className="space-y-6">
-                  <h4 className="font-semibold text-gray-900 mb-4">Chapters Assessed in This Quiz:</h4>
-                  {quiz.chapters?.map((chapter) => (
-                    <div key={chapter.chapterId} className="border rounded-lg p-4">
-                      <h5 className="font-medium text-gray-800 mb-3 flex items-center gap-2">
-                        <BookOpen className="w-4 h-4" />
-                        {chapter.chapterName}
-                      </h5>
-                      <div className="space-y-3">
-                        {chapter.learningObjectives?.map((objective) => (
-                          <div key={objective.objectiveId} className="flex items-center justify-between p-3 bg-white border rounded">
-                            <div className="flex-1">
-                              <div className="font-medium text-sm text-gray-800">{objective.objectiveName}</div>
-                              <div className="text-xs text-gray-500">
-                                {objective.correctAnswers} of {objective.totalQuestions} questions correct
-                              </div>
-                            </div>
-                            <div className="text-right">
-                              <div className={`text-lg font-bold ${
-                                objective.averageScore >= 80 ? 'text-green-600' : 
-                                objective.averageScore >= 60 ? 'text-yellow-600' : 'text-red-600'
-                              }`}>
-                                {objective.averageScore.toFixed(1)}%
-                              </div>
-                              <div className="text-xs text-gray-500">
-                                {objective.averageScore >= 80 ? 'Strong' : 
-                                 objective.averageScore >= 60 ? 'Good' : 'Needs Work'}
-                              </div>
-                            </div>
-                          </div>
-                        ))}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {studentReport.strengths.map((strength) => (
+                    <div key={strength.chapterId} className="p-4 bg-green-50 rounded-lg border border-green-200">
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="font-semibold text-green-800">{strength.chapterName}</h4>
+                        <CheckCircle className="h-5 w-5 text-green-600" />
                       </div>
+                      <div className="text-2xl font-bold text-green-600 mb-1">
+                        {strength.averageScore}%
+                      </div>
+                      <div className="text-sm text-green-700">
+                        Based on {strength.quizCount} quiz{strength.quizCount !== 1 ? 'es' : ''}
+                      </div>
+                      <Progress value={strength.averageScore} className="mt-2 h-2" />
                     </div>
                   ))}
                 </div>
               </CardContent>
             </Card>
-          ))}
+          )}
+
+          {/* Learning Gaps */}
+          {studentReport.learningGaps && studentReport.learningGaps.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <AlertTriangle className="h-5 w-5 mr-2 text-red-600" />
+                  Learning Gaps Identified
+                  <Badge variant="destructive" className="ml-2">
+                    Chapters scoring &lt;40%
+                  </Badge>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {studentReport.learningGaps.map((gap) => (
+                    <Collapsible key={gap.chapterId}>
+                      <CollapsibleTrigger
+                        className="w-full"
+                        onClick={() => toggleGapExpansion(gap.chapterId)}
+                      >
+                        <div className="p-4 bg-red-50 rounded-lg border border-red-200 hover:bg-red-100 transition-colors">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center space-x-3">
+                              <AlertTriangle className="h-5 w-5 text-red-600" />
+                              <div className="text-left">
+                                <h4 className="font-semibold text-red-800">{gap.chapterName}</h4>
+                                <div className="text-sm text-red-700">
+                                  Average Score: {gap.averageScore}% • {gap.learningObjectives.length} Learning Objectives
+                                </div>
+                              </div>
+                            </div>
+                            <ChevronDown className={`h-5 w-5 text-red-600 transform transition-transform ${
+                              expandedGaps.has(gap.chapterId) ? 'rotate-180' : ''
+                            }`} />
+                          </div>
+                          <Progress value={gap.averageScore} className="mt-3 h-2" />
+                        </div>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <div className="mt-2 p-4 bg-white border border-red-200 rounded-lg">
+                          <h5 className="font-medium text-gray-900 mb-3 flex items-center">
+                            <Target className="h-4 w-4 mr-2" />
+                            Learning Objectives Breakdown
+                          </h5>
+                          <div className="space-y-3">
+                            {gap.learningObjectives.map((objective) => (
+                              <div key={objective.objectiveId} className="flex items-center justify-between p-3 bg-gray-50 rounded">
+                                <div className="flex-1">
+                                  <div className="font-medium text-gray-900">{objective.objectiveName}</div>
+                                  <div className="text-sm text-gray-600">
+                                    {objective.questionsAnswered} questions answered
+                                  </div>
+                                </div>
+                                <div className="text-right">
+                                  <div className={`text-lg font-bold ${
+                                    objective.averageScore >= 60 ? 'text-yellow-600' :
+                                    objective.averageScore >= 40 ? 'text-orange-600' : 'text-red-600'
+                                  }`}>
+                                    {objective.averageScore}%
+                                  </div>
+                                  <div className="w-20">
+                                    <Progress value={objective.averageScore} className="h-2" />
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Legacy Quiz Details for backward compatibility */}
+          {studentReport.quizzes.some(quiz => quiz.chapters) && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <BookOpen className="h-5 w-5 mr-2" />
+                  Detailed Quiz Analysis
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-6">
+                  {studentReport.quizzes.filter(quiz => quiz.chapters).map((quiz) => (
+                    <div key={quiz.quizId} className="border rounded-lg p-4">
+                      <div className="flex items-center justify-between mb-4">
+                        <h3 className="text-lg font-semibold">{quiz.quizName}</h3>
+                        <div className="flex items-center gap-4 text-sm text-gray-600">
+                          {quiz.dateAssigned && (
+                            <div className="flex items-center gap-1">
+                              <Calendar className="w-4 h-4" />
+                              <span>Assigned: {formatDate(quiz.dateAssigned)}</span>
+                            </div>
+                          )}
+                          <div className="flex items-center gap-1">
+                            <CheckCircle className="w-4 h-4" />
+                            <span>Completed: {formatDate(quiz.dateCompleted)}</span>
+                          </div>
+                          {quiz.timeTaken && (
+                            <div className="flex items-center gap-1">
+                              <Clock className="w-4 h-4" />
+                              <span>Time: {formatTime(quiz.timeTaken)}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Quiz Score Summary */}
+                      <div className="grid grid-cols-3 gap-6 mb-6 p-4 bg-gray-50 rounded-lg">
+                        <div className="text-center">
+                          <div className="text-2xl font-bold text-blue-600">
+                            {quiz.marks || `${quiz.studentScore || 0}/${quiz.totalPoints || 0}`}
+                          </div>
+                          <div className="text-sm text-gray-600">Marks</div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-2xl font-bold text-green-600">
+                            {(quiz.percentage || quiz.studentPercentage || 0).toFixed(1)}%
+                          </div>
+                          <div className="text-sm text-gray-600">Student Score</div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-2xl font-bold text-purple-600">
+                            {quiz.classAveragePercentage.toFixed(1)}%
+                          </div>
+                          <div className="text-sm text-gray-600">Class Average</div>
+                        </div>
+                      </div>
+
+                      {/* Chapters and Learning Objectives */}
+                      {quiz.chapters && quiz.chapters.length > 0 && (
+                        <div className="space-y-4">
+                          <h4 className="font-semibold text-gray-900">Chapters Assessed in This Quiz:</h4>
+                          {quiz.chapters.map((chapter) => (
+                            <div key={chapter.chapterId} className="border rounded-lg p-4">
+                              <h5 className="font-medium text-gray-800 mb-3 flex items-center gap-2">
+                                <BookOpen className="w-4 h-4" />
+                                {chapter.chapterName}
+                              </h5>
+                              <div className="space-y-3">
+                                {chapter.learningObjectives.map((objective) => (
+                                  <div key={objective.objectiveId} className="flex items-center justify-between p-3 bg-white border rounded">
+                                    <div className="flex-1">
+                                      <div className="font-medium text-sm text-gray-800">{objective.objectiveName}</div>
+                                      <div className="text-xs text-gray-500">
+                                        {objective.correctAnswers} of {objective.totalQuestions} questions correct
+                                      </div>
+                                    </div>
+                                    <div className="text-right">
+                                      <div className={`text-lg font-bold ${
+                                        objective.averageScore >= 80 ? 'text-green-600' : 
+                                        objective.averageScore >= 60 ? 'text-yellow-600' : 'text-red-600'
+                                      }`}>
+                                        {objective.averageScore.toFixed(1)}%
+                                      </div>
+                                      <div className="text-xs text-gray-500">
+                                        {objective.averageScore >= 80 ? 'Strong' : 
+                                         objective.averageScore >= 60 ? 'Good' : 'Needs Work'}
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
       )}
 
