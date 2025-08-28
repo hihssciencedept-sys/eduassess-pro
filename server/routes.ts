@@ -2177,7 +2177,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Find student by email in the assigned class
-      const student = await storage.getStudentByEmailInClass(email, quiz.classId);
+      const student = await storage.getStudentByEmailInClass(quiz.classId, email);
       if (!student) {
         return res.status(403).json({ message: "Student not found in this class or email not registered" });
       }
