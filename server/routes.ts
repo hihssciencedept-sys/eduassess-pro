@@ -1444,6 +1444,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/quizzes/archived", async (req, res) => {
+    try {
+      console.log("Fetching archived quizzes...");
+      const archivedQuizzes = await storage.getArchivedQuizzes();
+      console.log(`Found ${archivedQuizzes.length} archived quizzes`);
+      res.json(archivedQuizzes);
+    } catch (error) {
+      console.error("Error getting archived quizzes:", error);
+      res.status(500).json({ message: "Failed to get archived quizzes" });
+    }
+  });
+
   app.get("/api/quizzes/:id", async (req, res) => {
     try {
       const quiz = await storage.getQuiz(req.params.id);
@@ -1540,14 +1552,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/quizzes/archived", async (req, res) => {
-    try {
-      const archivedQuizzes = await storage.getArchivedQuizzes();
-      res.json(archivedQuizzes);
-    } catch (error) {
-      res.status(500).json({ message: "Failed to get archived quizzes" });
-    }
-  });
 
   app.put("/api/quizzes/:id/archive", async (req, res) => {
     try {
