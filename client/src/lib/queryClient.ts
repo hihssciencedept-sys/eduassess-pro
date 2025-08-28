@@ -47,11 +47,12 @@ export const queryClient = new QueryClient({
       queryFn: getQueryFn({ on401: "returnNull" }),
       refetchInterval: false,
       refetchOnWindowFocus: false,
-      staleTime: 5 * 60 * 1000, // 5 minutes instead of Infinity
-      retry: false,
+      staleTime: 5 * 60 * 1000, // 5 minutes for optimal performance
+      gcTime: 10 * 60 * 1000, // 10 minutes garbage collection
+      retry: 1, // Retry once for transient network issues
     },
     mutations: {
-      retry: false,
+      retry: 1, // Retry once for mutations
     },
   },
 });

@@ -10,9 +10,11 @@ export async function seedDatabase() {
     let teacher = (await db.select().from(users).where(eq(users.email, "teacher@school.edu")).limit(1))[0];
     
     if (!teacher) {
+      const bcrypt = require('bcrypt');
+      const hashedPassword = await bcrypt.hash("SecureTeacher123!", 10);
       [teacher] = await db.insert(users).values({
         email: "teacher@school.edu", 
-        password: "hashedpassword", // In real app, this would be properly hashed
+        password: hashedPassword,
         role: "teacher",
         name: "Desmond Chan"
       }).returning();

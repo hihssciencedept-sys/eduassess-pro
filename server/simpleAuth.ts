@@ -42,14 +42,14 @@ async function initializeDefaultUser() {
       existingUser = await storage.getUserByEmail("desmond@eduassess.com");
     }
     if (!existingUser) {
-      const hashedPassword = await bcrypt.hash("12345", 10);
+      const hashedPassword = await bcrypt.hash("DefaultUser123!", 10);
       await storage.createUser({
         email: "desmond",
         name: "desmond",
         password: hashedPassword,
         role: "teacher"
       });
-      console.log("Default user created: desmond / 12345");
+      console.log("Default user created: desmond / DefaultUser123!");
     }
   } catch (error) {
     console.error("Error initializing default user:", error);

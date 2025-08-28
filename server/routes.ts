@@ -11,6 +11,7 @@ import {
 import multer from "multer";
 import AdmZip from "adm-zip";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import { parseCSV, processBatch, createLookupMap } from "./csvUtils";
 
 // Configure multer for file uploads
 const upload = multer({ 
@@ -130,7 +131,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
         req.body.imageURL,
         {
-          owner: "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a", // Default teacher ID
+          owner: (req.session as any)?.userId || "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a", // Dynamic user ID from session
           visibility: "public",
         },
       );
