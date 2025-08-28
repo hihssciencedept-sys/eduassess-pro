@@ -550,6 +550,17 @@ export default function QuizTaking() {
                 data-testid="text-question-content"
                 dangerouslySetInnerHTML={{ __html: currentQuestion.question.questionStem }}
               />
+              {/* Display question image if it exists */}
+              {currentQuestion.question.imageUrl && (
+                <div className="mt-4">
+                  <img 
+                    src={currentQuestion.question.imageUrl} 
+                    alt="Question image" 
+                    className="max-w-full h-auto rounded-lg border shadow-sm"
+                    data-testid="question-image"
+                  />
+                </div>
+              )}
             </div>
             <div className="ml-4">
               <Badge variant="secondary" data-testid="text-question-points">
