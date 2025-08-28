@@ -1869,11 +1869,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/students/:studentId/performance-report/:classId", async (req, res) => {
     try {
       const { studentId, classId } = req.params;
-      const studentReportData = await storage.getStudentPerformanceReport(studentId, classId);
+      const { quizId } = req.query;
+      const studentReportData = await storage.getStudentPerformanceReport(studentId, classId, quizId as string);
       res.json(studentReportData);
     } catch (error) {
       console.error("Get student performance report error:", error);
       res.status(500).json({ message: "Failed to get student performance report" });
+    }
+  });
+
+  // Get quizzes for a specific class
+  app.get("/api/classes/:classId/quizzes", async (req, res) => {
+    try {
+      const { classId } = req.params;
+      const quizzes = await storage.getQuizzesByClass(classId);
+      res.json(quizzes);
+    } catch (error) {
+      console.error("Get class quizzes error:", error);
+      res.status(500).json({ message: "Failed to get class quizzes" });
     }
   });
 

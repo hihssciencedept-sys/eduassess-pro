@@ -117,7 +117,8 @@ export interface IStorage {
 
   // Student Performance Reporting operations
   getClassStudents(classId: string): Promise<(User & { enrolledAt: Date })[]>;
-  getStudentPerformanceReport(studentId: string, classId: string): Promise<any>;
+  getStudentPerformanceReport(studentId: string, classId: string, quizId?: string): Promise<any>;
+  getQuizzesByClass(classId: string): Promise<Quiz[]>;
   getStudents(): Promise<User[]>;
   updateStudent(id: string, data: Partial<User>): Promise<User>;
 }
@@ -1945,7 +1946,7 @@ export class DatabaseStorage implements IStorage {
     }));
   }
 
-  async getStudentPerformanceReport(studentId: string, classId: string): Promise<any> {
+  async getStudentPerformanceReport(studentId: string, classId: string, quizId?: string): Promise<any> {
     // Get student info
     const student = await this.getUser(studentId);
     if (!student) return null;
@@ -1953,6 +1954,18 @@ export class DatabaseStorage implements IStorage {
     // Get class info
     const classInfo = await this.getClass(classId);
     if (!classInfo) return null;
+
+    // Build query conditions
+    const whereConditions = [
+      eq(studentQuizAttempts.studentId, studentId),
+      eq(quizzes.classId, classId),
+      eq(studentQuizAttempts.status, "completed")
+    ];
+
+    // Add quiz filter if specified
+    if (quizId) {
+      whereConditions.push(eq(quizzes.id, quizId));
+    }
 
     // Get student's quiz attempts for quizzes assigned to this class
     const quizAttempts = await db
@@ -1971,25 +1984,109 @@ export class DatabaseStorage implements IStorage {
       .from(studentQuizAttempts)
       .innerJoin(quizzes, eq(studentQuizAttempts.quizId, quizzes.id))
       .innerJoin(subjects, eq(quizzes.subjectId, subjects.id))
-      .where(and(
-        eq(studentQuizAttempts.studentId, studentId),
-        eq(quizzes.classId, classId),
-        eq(studentQuizAttempts.status, "completed")
-      ))
+      .where(and(...whereConditions))
       .orderBy(desc(studentQuizAttempts.completedAt));
 
-    // Simplified return for now - basic quiz reports without detailed learning objectives
-    const quizReports = quizAttempts.map(attempt => ({
-      quizId: attempt.quizId,
-      quizName: attempt.quizName,
-      dateAssigned: attempt.startedAt?.toISOString() || new Date().toISOString(),
-      dateCompleted: attempt.completedAt?.toISOString() || new Date().toISOString(),
-      timeTaken: attempt.timeSpent || 0,
-      studentScore: attempt.totalScore || 0,
-      studentPercentage: Math.round((attempt.percentage || 0) * 10) / 10,
-      classAveragePercentage: 75.0, // Placeholder for now
-      chapters: [] // Simplified for now
-    }));
+    // Get real class averages and detailed learning objective data
+    const quizReports = await Promise.all(
+      quizAttempts.map(async (attempt) => {
+        // Calculate actual class average for this quiz
+        const classAvgResult = await db
+          .select({
+            averagePercentage: sql<number>`AVG(${studentQuizAttempts.percentage})`
+          })
+          .from(studentQuizAttempts)
+          .innerJoin(classEnrollments, eq(studentQuizAttempts.studentId, classEnrollments.studentId))
+          .where(and(
+            eq(studentQuizAttempts.quizId, attempt.quizId),
+            eq(classEnrollments.classId, classId),
+            eq(studentQuizAttempts.status, "completed")
+          ));
+
+        // Get detailed learning objective performance for this quiz
+        const objectivePerformance = await db
+          .select({
+            objectiveId: learningObjectives.id,
+            objectiveName: learningObjectives.name,
+            chapterId: chapters.id,
+            chapterName: chapters.name,
+            questionId: questions.id,
+            isCorrect: studentAnswers.isCorrect,
+            pointsEarned: studentAnswers.pointsEarned,
+            totalPoints: questions.points
+          })
+          .from(studentAnswers)
+          .innerJoin(questions, eq(studentAnswers.questionId, questions.id))
+          .leftJoin(learningObjectives, eq(questions.learningObjectiveId, learningObjectives.id))
+          .leftJoin(chapters, eq(learningObjectives.chapterId, chapters.id))
+          .innerJoin(quizQuestions, eq(questions.id, quizQuestions.questionId))
+          .where(and(
+            eq(studentAnswers.attemptId, attempt.attemptId),
+            eq(quizQuestions.quizId, attempt.quizId)
+          ));
+
+        // Group by chapters and learning objectives
+        const chapterMap = new Map();
+        
+        objectivePerformance.forEach(row => {
+          if (!row.chapterId || !row.objectiveId) return;
+
+          if (!chapterMap.has(row.chapterId)) {
+            chapterMap.set(row.chapterId, {
+              chapterId: row.chapterId,
+              chapterName: row.chapterName,
+              learningObjectives: new Map()
+            });
+          }
+
+          const chapter = chapterMap.get(row.chapterId);
+          if (!chapter.learningObjectives.has(row.objectiveId)) {
+            chapter.learningObjectives.set(row.objectiveId, {
+              objectiveId: row.objectiveId,
+              objectiveName: row.objectiveName,
+              questions: [],
+              totalQuestions: 0,
+              correctAnswers: 0,
+              totalPoints: 0,
+              earnedPoints: 0
+            });
+          }
+
+          const objective = chapter.learningObjectives.get(row.objectiveId);
+          objective.totalQuestions++;
+          objective.totalPoints += row.totalPoints || 0;
+          objective.earnedPoints += row.pointsEarned || 0;
+          if (row.isCorrect) {
+            objective.correctAnswers++;
+          }
+        });
+
+        // Convert maps to arrays and calculate scores
+        const chapterResults = Array.from(chapterMap.values()).map(chapter => ({
+          chapterId: chapter.chapterId,
+          chapterName: chapter.chapterName,
+          learningObjectives: Array.from(chapter.learningObjectives.values()).map((obj: any) => ({
+            objectiveId: obj.objectiveId,
+            objectiveName: obj.objectiveName,
+            averageScore: obj.totalQuestions > 0 ? Math.round((obj.correctAnswers / obj.totalQuestions) * 1000) / 10 : 0,
+            totalQuestions: obj.totalQuestions,
+            correctAnswers: obj.correctAnswers
+          }))
+        }));
+
+        return {
+          quizId: attempt.quizId,
+          quizName: attempt.quizName,
+          dateAssigned: attempt.startedAt?.toISOString() || new Date().toISOString(),
+          dateCompleted: attempt.completedAt?.toISOString() || new Date().toISOString(),
+          timeTaken: attempt.timeSpent || 0,
+          studentScore: attempt.totalScore || 0,
+          studentPercentage: Math.round((attempt.percentage || 0) * 10) / 10,
+          classAveragePercentage: Math.round((classAvgResult[0]?.averagePercentage || 0) * 10) / 10,
+          chapters: chapterResults
+        };
+      })
+    );
 
     return {
       studentId,
@@ -2002,6 +2099,14 @@ export class DatabaseStorage implements IStorage {
 
   async getStudents(): Promise<User[]> {
     return await db.select().from(users).where(eq(users.role, "student"));
+  }
+
+  async getQuizzesByClass(classId: string): Promise<Quiz[]> {
+    return await db
+      .select()
+      .from(quizzes)
+      .where(eq(quizzes.classId, classId))
+      .orderBy(desc(quizzes.createdAt));
   }
 
   async updateStudent(id: string, data: Partial<User>): Promise<User> {

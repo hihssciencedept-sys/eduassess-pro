@@ -55,6 +55,7 @@ export default function StudentPerformanceReporting() {
   const [selectedStudentId, setSelectedStudentId] = useState<string>("");
   const [selectedStudents, setSelectedStudents] = useState<Set<string>>(new Set());
   const [selectedReportType, setSelectedReportType] = useState<string>("topical");
+  const [selectedQuizId, setSelectedQuizId] = useState<string>("");
   const [currentStudentIndex, setCurrentStudentIndex] = useState(0);
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -70,9 +71,20 @@ export default function StudentPerformanceReporting() {
     enabled: !!selectedClassId,
   });
 
+  // Get quizzes for selected class when topical report is selected
+  const { data: classQuizzes = [] } = useQuery({
+    queryKey: ["/api/classes", selectedClassId, "quizzes"],
+    enabled: !!selectedClassId && selectedReportType === "topical",
+  });
+
   // Get detailed report data for selected student
   const { data: studentReport, isLoading } = useQuery<StudentReportData>({
-    queryKey: ["/api/students", selectedStudentId, "performance-report", selectedClassId],
+    queryKey: ["/api/students", selectedStudentId, "performance-report", selectedClassId, selectedQuizId],
+    queryFn: async () => {
+      const url = `/api/students/${selectedStudentId}/performance-report/${selectedClassId}${selectedQuizId ? `?quizId=${selectedQuizId}` : ''}`;
+      const response = await fetch(url);
+      return response.json();
+    },
     enabled: !!selectedStudentId && !!selectedClassId,
   });
 
@@ -183,7 +195,7 @@ export default function StudentPerformanceReporting() {
           <CardTitle className="text-lg font-semibold">Filter Students</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Report Type
@@ -216,6 +228,31 @@ export default function StudentPerformanceReporting() {
                 </SelectContent>
               </Select>
             </div>
+            {selectedReportType === "topical" && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Select Quiz
+                </label>
+                <Select 
+                  value={selectedQuizId} 
+                  onValueChange={setSelectedQuizId}
+                  disabled={!selectedClassId}
+                  data-testid="select-quiz"
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="All quizzes or choose specific..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">All Quizzes</SelectItem>
+                    {(classQuizzes as any[]).map((quiz: any) => (
+                      <SelectItem key={quiz.id} value={quiz.id}>
+                        {quiz.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Select Student
