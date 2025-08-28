@@ -346,8 +346,8 @@ export default function SharedReport() {
             </CardContent>
           </Card>
 
-          {/* Strengths */}
-          {studentReport.strengths && studentReport.strengths.length > 0 && (
+          {/* Strengths - Only show for topical reports */}
+          {(!urlReportType || urlReportType === "topical") && studentReport.strengths && studentReport.strengths.length > 0 && (
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center">
@@ -380,8 +380,8 @@ export default function SharedReport() {
             </Card>
           )}
 
-          {/* Learning Gaps */}
-          {studentReport.learningGaps && studentReport.learningGaps.length > 0 && (
+          {/* Learning Gaps - Only show for topical reports */}
+          {(!urlReportType || urlReportType === "topical") && studentReport.learningGaps && studentReport.learningGaps.length > 0 && (
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center">
@@ -456,8 +456,8 @@ export default function SharedReport() {
             </Card>
           )}
 
-          {/* Legacy Quiz Details for backward compatibility */}
-          {studentReport.quizzes.some(quiz => quiz.chapters) && (
+          {/* Legacy Quiz Details for backward compatibility - Only show for topical reports */}
+          {(!urlReportType || urlReportType === "topical") && studentReport.quizzes.some(quiz => quiz.chapters) && (
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center">

@@ -1917,7 +1917,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/shared-report/:classId', async (req, res) => {
     try {
       const { classId } = req.params;
-      const { email, quizId } = req.query;
+      const { email, quizId, reportType } = req.query;
 
       if (!email) {
         return res.status(400).json({ error: 'Email is required' });
@@ -1933,7 +1933,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get the student's performance report
       const report = await storage.getStudentPerformanceReport(student.id, classId, quizId as string);
       
-      res.json(report);
+      // For half-year and year-end reports, remove strengths and learning gaps
+      if (reportType === 'half-year' || reportType === 'year-end') {
+        const simplifiedReport = {
+          ...report,
+          strengths: undefined,
+          learningGaps: undefined
+        };
+        res.json(simplifiedReport);
+      } else {
+        res.json(report);
+      }
     } catch (error) {
       console.error('Error fetching shared student report:', error);
       res.status(500).json({ error: 'Failed to fetch student report' });
