@@ -55,7 +55,7 @@ export default function StudentPerformanceReporting() {
   const [selectedStudentId, setSelectedStudentId] = useState<string>("");
   const [selectedStudents, setSelectedStudents] = useState<Set<string>>(new Set());
   const [selectedReportType, setSelectedReportType] = useState<string>("topical");
-  const [selectedQuizId, setSelectedQuizId] = useState<string>("");
+  const [selectedQuizId, setSelectedQuizId] = useState<string>("all");
   const [currentStudentIndex, setCurrentStudentIndex] = useState(0);
   const [, setLocation] = useLocation();
   const { toast } = useToast();
@@ -81,7 +81,7 @@ export default function StudentPerformanceReporting() {
   const { data: studentReport, isLoading } = useQuery<StudentReportData>({
     queryKey: ["/api/students", selectedStudentId, "performance-report", selectedClassId, selectedQuizId],
     queryFn: async () => {
-      const url = `/api/students/${selectedStudentId}/performance-report/${selectedClassId}${selectedQuizId ? `?quizId=${selectedQuizId}` : ''}`;
+      const url = `/api/students/${selectedStudentId}/performance-report/${selectedClassId}${selectedQuizId && selectedQuizId !== 'all' ? `?quizId=${selectedQuizId}` : ''}`;
       const response = await fetch(url);
       return response.json();
     },
@@ -243,7 +243,7 @@ export default function StudentPerformanceReporting() {
                     <SelectValue placeholder="All quizzes or choose specific..." />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Quizzes</SelectItem>
+                    <SelectItem value="all">All Quizzes</SelectItem>
                     {(classQuizzes as any[]).map((quiz: any) => (
                       <SelectItem key={quiz.id} value={quiz.id}>
                         {quiz.title}
