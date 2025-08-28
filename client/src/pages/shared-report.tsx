@@ -252,7 +252,7 @@ export default function SharedReport() {
                 </div>
                 <div className="text-center">
                   <div className="text-2xl font-bold text-blue-600">
-                    {studentReport.quizzesTaken || (studentReport.quizzes && studentReport.quizzes.length) || (studentReport.quizAttempts && studentReport.quizAttempts.length) || 0}
+                    {studentReport.quizzesTaken || (studentReport.quizAttempts && studentReport.quizAttempts.length) || (studentReport.quizzes && studentReport.quizzes.length) || 0}
                   </div>
                   <div className="text-sm text-gray-600">Quizzes Taken</div>
                 </div>
@@ -308,7 +308,7 @@ export default function SharedReport() {
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
-                    {(studentReport.quizzes || studentReport.quizAttempts || []).map((quiz) => (
+                    {(studentReport.quizAttempts || studentReport.quizzes || []).map((quiz) => (
                       <tr key={quiz.quizId} className="hover:bg-gray-50">
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                           {quiz.quizName}
@@ -453,7 +453,7 @@ export default function SharedReport() {
           )}
 
           {/* Legacy Quiz Details for backward compatibility - Only show for topical reports */}
-          {(!urlReportType || urlReportType === "topical") && studentReport.quizzes && studentReport.quizzes.some(quiz => quiz.chapters) && (
+          {(!urlReportType || urlReportType === "topical") && studentReport.quizAttempts && studentReport.quizAttempts.some(quiz => quiz.chapters) && (
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center">
@@ -463,7 +463,7 @@ export default function SharedReport() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-6">
-                  {(studentReport.quizzes || studentReport.quizAttempts || []).filter(quiz => quiz.chapters).map((quiz) => (
+                  {(studentReport.quizAttempts || studentReport.quizzes || []).filter(quiz => quiz.chapters).map((quiz) => (
                     <div key={quiz.quizId} className="border rounded-lg p-4">
                       <div className="flex items-center justify-between mb-4">
                         <h3 className="text-lg font-semibold">{quiz.quizName}</h3>
