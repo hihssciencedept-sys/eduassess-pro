@@ -252,25 +252,21 @@ export default function SharedReport() {
                 </div>
                 <div className="text-center">
                   <div className="text-2xl font-bold text-blue-600">
-                    {studentReport.overview?.quizzesTaken || studentReport.quizzes.length}
+                    {studentReport.quizzesTaken || (studentReport.quizzes && studentReport.quizzes.length) || (studentReport.quizAttempts && studentReport.quizAttempts.length) || 0}
                   </div>
                   <div className="text-sm text-gray-600">Quizzes Taken</div>
                 </div>
                 <div className="text-center">
                   <div className="text-2xl font-bold text-green-600">
-                    {studentReport.overview?.averageScore || 
-                      Math.round(studentReport.quizzes.reduce((sum, quiz) => sum + (quiz.percentage || quiz.studentPercentage || 0), 0) / studentReport.quizzes.length || 0)
-                    }%
+                    {studentReport.overallScore || studentReport.overview?.averageScore || 0}%
                   </div>
                   <div className="text-sm text-gray-600">
-                    Average Score (Class: {studentReport.overview?.classAverageScore || 
-                      Math.round(studentReport.quizzes.reduce((sum, quiz) => sum + (quiz.classAveragePercentage || 0), 0) / studentReport.quizzes.length || 0)
-                    }%)
+                    Average Score (Class: {studentReport.classAverageScore || studentReport.overview?.classAverageScore || 0}%)
                   </div>
                 </div>
                 <div className="text-center">
                   <div className="text-2xl font-bold text-red-600">
-                    {studentReport.overview?.learningGapsCount || studentReport.learningGaps?.length || 0}
+                    {studentReport.learningGaps?.length || 0}
                   </div>
                   <div className="text-sm text-gray-600">Learning Gaps</div>
                 </div>
@@ -312,7 +308,7 @@ export default function SharedReport() {
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
-                    {studentReport.quizzes.map((quiz) => (
+                    {(studentReport.quizzes || studentReport.quizAttempts || []).map((quiz) => (
                       <tr key={quiz.quizId} className="hover:bg-gray-50">
                         <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                           {quiz.quizName}
@@ -322,21 +318,21 @@ export default function SharedReport() {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                           <span className={`font-semibold ${
-                            (quiz.percentage || quiz.studentPercentage || 0) >= 80 ? 'text-green-600' :
-                            (quiz.percentage || quiz.studentPercentage || 0) >= 70 ? 'text-blue-600' :
-                            (quiz.percentage || quiz.studentPercentage || 0) >= 60 ? 'text-yellow-600' : 'text-red-600'
+                            (quiz.score || quiz.percentage || quiz.studentPercentage || 0) >= 80 ? 'text-green-600' :
+                            (quiz.score || quiz.percentage || quiz.studentPercentage || 0) >= 70 ? 'text-blue-600' :
+                            (quiz.score || quiz.percentage || quiz.studentPercentage || 0) >= 60 ? 'text-yellow-600' : 'text-red-600'
                           }`}>
-                            {quiz.percentage || quiz.studentPercentage || 0}%
+                            {quiz.score || quiz.percentage || quiz.studentPercentage || 0}%
                           </span>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {quiz.classAveragePercentage || 0}%
+                          {quiz.classAverageScore || quiz.classAveragePercentage || 0}%
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                           {formatDate(quiz.dateCompleted)}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          {getPerformanceBadge(quiz.percentage || quiz.studentPercentage || 0)}
+                          {getPerformanceBadge(quiz.score || quiz.percentage || quiz.studentPercentage || 0)}
                         </td>
                       </tr>
                     ))}
@@ -467,7 +463,7 @@ export default function SharedReport() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-6">
-                  {studentReport.quizzes.filter(quiz => quiz.chapters).map((quiz) => (
+                  {(studentReport.quizzes || studentReport.quizAttempts || []).filter(quiz => quiz.chapters).map((quiz) => (
                     <div key={quiz.quizId} className="border rounded-lg p-4">
                       <div className="flex items-center justify-between mb-4">
                         <h3 className="text-lg font-semibold">{quiz.quizName}</h3>
