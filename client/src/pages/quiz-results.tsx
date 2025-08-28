@@ -5,6 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   Users, Clock, TrendingUp, BarChart3, CheckCircle, 
@@ -50,6 +52,7 @@ interface QuizAnalytics {
 export default function QuizResults() {
   const [match, params] = useRoute("/quiz-results/:id");
   const [searchQuery, setSearchQuery] = useState("");
+  const [showIncompleteOnly, setShowIncompleteOnly] = useState(false);
   
   const quizId = params?.id;
 
@@ -81,9 +84,16 @@ export default function QuizResults() {
     passRate: completedAttempts.length > 0 ? (completedAttempts.filter(a => a.percentage >= (quiz?.passingScore || 60)).length / completedAttempts.length) * 100 : 0
   };
 
-  const filteredStudents = studentsWithAttempts.filter(studentWithAttempt =>
-    studentWithAttempt.student.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredStudents = studentsWithAttempts.filter(studentWithAttempt => {
+    const matchesSearch = studentWithAttempt.student.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const status = !studentWithAttempt.attempt ? 'not_started' : studentWithAttempt.attempt.status;
+    const isIncomplete = status !== 'completed';
+    
+    if (showIncompleteOnly) {
+      return matchesSearch && isIncomplete;
+    }
+    return matchesSearch;
+  });
 
   const formatTime = (seconds: number) => {
     const minutes = Math.floor(seconds / 60);
@@ -244,17 +254,30 @@ export default function QuizResults() {
         </TabsList>
 
         <TabsContent value="attempts" className="space-y-6">
-          {/* Search */}
+          {/* Search and Filter */}
           <div className="flex justify-between items-center">
-            <div className="relative max-w-md">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-              <Input
-                placeholder="Search students..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
-                data-testid="input-search-students"
-              />
+            <div className="flex items-center space-x-6">
+              <div className="relative max-w-md">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                <Input
+                  placeholder="Search students..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10"
+                  data-testid="input-search-students"
+                />
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox 
+                  id="show-incomplete" 
+                  checked={showIncompleteOnly}
+                  onCheckedChange={(checked) => setShowIncompleteOnly(!!checked)}
+                  data-testid="checkbox-show-incomplete"
+                />
+                <Label htmlFor="show-incomplete" className="text-sm cursor-pointer font-medium">
+                  Show incomplete only
+                </Label>
+              </div>
             </div>
           </div>
 
