@@ -64,11 +64,14 @@ export interface IStorage {
 
   // Quiz operations
   getQuizzes(createdBy?: string): Promise<(Quiz & { class?: { id: string; name: string; subject: { name: string } }; submissionCount: number; totalStudents: number })[]>;
+  getArchivedQuizzes(createdBy?: string): Promise<(Quiz & { class?: { id: string; name: string; subject: { name: string } }; submissionCount: number; totalStudents: number })[]>;
   getQuiz(id: string): Promise<Quiz | undefined>;
   getQuizWithQuestions(id: string): Promise<Quiz & { questions: (QuizQuestion & { question: Question })[] } | undefined>;
   createQuiz(quiz: InsertQuiz): Promise<Quiz>;
   updateQuiz(id: string, quiz: Partial<Quiz>): Promise<Quiz>;
   deleteQuiz(id: string): Promise<void>;
+  archiveQuiz(id: string): Promise<Quiz>;
+  unarchiveQuiz(id: string): Promise<Quiz>;
   assignQuizToClass(quizId: string, classId: string): Promise<Quiz>;
 
   // Quiz question operations
@@ -528,7 +531,10 @@ export class DatabaseStorage implements IStorage {
     .from(quizzes)
     .leftJoin(classes, eq(quizzes.classId, classes.id))
     .leftJoin(subjects, eq(classes.subjectId, subjects.id))
-    .where(createdBy ? eq(quizzes.createdBy, createdBy) : undefined);
+    .where(and(
+      eq(quizzes.isArchived, false),
+      createdBy ? eq(quizzes.createdBy, createdBy) : undefined
+    ));
 
     const quizzesWithBasicInfo = await query.orderBy(desc(quizzes.createdAt));
 
@@ -721,6 +727,79 @@ export class DatabaseStorage implements IStorage {
 
   async deleteQuiz(id: string): Promise<void> {
     await db.delete(quizzes).where(eq(quizzes.id, id));
+  }
+
+  async getArchivedQuizzes(createdBy?: string): Promise<(Quiz & { class?: { id: string; name: string; subject: { name: string } }; submissionCount: number; totalStudents: number })[]> {
+    let query = db.select({
+      ...getTableColumns(quizzes),
+      class: {
+        id: classes.id,
+        name: classes.name,
+        subject: {
+          name: subjects.name
+        }
+      }
+    })
+    .from(quizzes)
+    .leftJoin(classes, eq(quizzes.classId, classes.id))
+    .leftJoin(subjects, eq(classes.subjectId, subjects.id))
+    .where(and(
+      eq(quizzes.isArchived, true),
+      createdBy ? eq(quizzes.createdBy, createdBy) : undefined
+    ));
+
+    const archivedQuizzesWithBasicInfo = await query.orderBy(desc(quizzes.createdAt));
+
+    // Add submission counts for each archived quiz
+    const archivedQuizzesWithStats = await Promise.all(
+      archivedQuizzesWithBasicInfo.map(async (quiz) => {
+        const submissionCountResult = await db
+          .select({ count: sql<number>`count(distinct student_quiz_attempts.student_id)` })
+          .from(studentQuizAttempts)
+          .where(and(
+            eq(studentQuizAttempts.quizId, quiz.id),
+            eq(studentQuizAttempts.status, "completed")
+          ));
+
+        const submissionCount = Number(submissionCountResult[0]?.count) || 0;
+
+        let totalStudents = 0;
+        if (quiz.classId) {
+          const totalStudentsResult = await db
+            .select({ count: sql<number>`count(*)` })
+            .from(classEnrollments)
+            .where(and(
+              eq(classEnrollments.classId, quiz.classId),
+              eq(classEnrollments.isActive, true)
+            ));
+          totalStudents = Number(totalStudentsResult[0]?.count) || 0;
+        }
+
+        return {
+          ...quiz,
+          submissionCount,
+          totalStudents
+        };
+      })
+    );
+
+    return archivedQuizzesWithStats;
+  }
+
+  async archiveQuiz(id: string): Promise<Quiz> {
+    const [updated] = await db.update(quizzes).set({
+      isArchived: true,
+      updatedAt: sql`now()`
+    }).where(eq(quizzes.id, id)).returning();
+    return updated;
+  }
+
+  async unarchiveQuiz(id: string): Promise<Quiz> {
+    const [updated] = await db.update(quizzes).set({
+      isArchived: false,
+      updatedAt: sql`now()`
+    }).where(eq(quizzes.id, id)).returning();
+    return updated;
   }
 
   async assignQuizToClass(quizId: string, classId: string): Promise<Quiz> {

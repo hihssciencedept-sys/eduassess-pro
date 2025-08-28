@@ -95,6 +95,7 @@ export const quizzes = pgTable("quizzes", {
   totalPoints: integer("total_points").default(0),
   passingScore: real("passing_score").default(60),
   isActive: boolean("is_active").default(true),
+  isArchived: boolean("is_archived").default(false),
   instructions: text("instructions"),
   easyPercentage: integer("easy_percentage").default(30),
   mediumPercentage: integer("medium_percentage").default(50),

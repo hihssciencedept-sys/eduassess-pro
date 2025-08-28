@@ -1540,6 +1540,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/api/quizzes/archived", async (req, res) => {
+    try {
+      const archivedQuizzes = await storage.getArchivedQuizzes();
+      res.json(archivedQuizzes);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get archived quizzes" });
+    }
+  });
+
+  app.put("/api/quizzes/:id/archive", async (req, res) => {
+    try {
+      const quiz = await storage.archiveQuiz(req.params.id);
+      res.json(quiz);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to archive quiz" });
+    }
+  });
+
+  app.put("/api/quizzes/:id/unarchive", async (req, res) => {
+    try {
+      const quiz = await storage.unarchiveQuiz(req.params.id);
+      res.json(quiz);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to unarchive quiz" });
+    }
+  });
+
   // Quiz question management
   app.post("/api/quizzes/:id/questions", async (req, res) => {
     try {

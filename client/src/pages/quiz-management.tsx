@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Play, Users, BarChart3, Search, Share2, Settings,
-  Calendar, Clock, Target, TrendingUp, GraduationCap, CheckCircle, UserPlus, Trash2, RefreshCw
+  Calendar, Clock, Target, TrendingUp, GraduationCap, CheckCircle, UserPlus, Trash2, RefreshCw, Archive
 } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -35,9 +35,10 @@ export default function QuizManagement() {
   const [selectedClassId, setSelectedClassId] = useState<string>("");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedQuizForDeletion, setSelectedQuizForDeletion] = useState<QuizWithStats | null>(null);
+  const [showArchivedQuizzes, setShowArchivedQuizzes] = useState(false);
 
   const { data: quizzes = [], isLoading, refetch } = useQuery<QuizWithStats[]>({
-    queryKey: ["/api/quizzes"],
+    queryKey: showArchivedQuizzes ? ["/api/quizzes/archived"] : ["/api/quizzes"],
     refetchInterval: 30000, // Auto-refresh every 30 seconds
     staleTime: 0, // Always consider data stale
     gcTime: 0, // Don't cache data in memory
@@ -92,6 +93,8 @@ export default function QuizManagement() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/quizzes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/quizzes/archived"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
       setDeleteDialogOpen(false);
       setSelectedQuizForDeletion(null);
       toast({
@@ -103,6 +106,50 @@ export default function QuizManagement() {
       toast({
         title: "Delete Failed",
         description: "Failed to delete quiz. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const archiveQuiz = useMutation({
+    mutationFn: async (quizId: string) => {
+      const response = await apiRequest("PUT", `/api/quizzes/${quizId}/archive`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/quizzes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/quizzes/archived"] });
+      toast({
+        title: "Quiz Archived",
+        description: "Quiz has been moved to archive. Data remains active for reporting.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Archive Failed",
+        description: "Failed to archive quiz. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const unarchiveQuiz = useMutation({
+    mutationFn: async (quizId: string) => {
+      const response = await apiRequest("PUT", `/api/quizzes/${quizId}/unarchive`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/quizzes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/quizzes/archived"] });
+      toast({
+        title: "Quiz Restored",
+        description: "Quiz has been restored from archive.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Restore Failed",
+        description: "Failed to restore quiz from archive. Please try again.",
         variant: "destructive",
       });
     },
@@ -166,11 +213,28 @@ export default function QuizManagement() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900" data-testid="text-page-title">
-            Quiz Management
-          </h1>
-          <p className="text-muted mt-1">Manage your quizzes and monitor student progress</p>
+        <div className="flex items-center gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900" data-testid="text-page-title">
+              {showArchivedQuizzes ? "Archived Quizzes" : "Quiz Management"}
+            </h1>
+            <p className="text-muted mt-1">
+              {showArchivedQuizzes 
+                ? "View archived quizzes - data remains active for reporting" 
+                : "Manage your quizzes and monitor student progress"
+              }
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowArchivedQuizzes(!showArchivedQuizzes)}
+            data-testid="button-toggle-archive"
+            className="flex items-center gap-2"
+          >
+            <Archive className="w-4 h-4" />
+            {showArchivedQuizzes ? "Show Active" : "View Archive"}
+          </Button>
         </div>
         
         <div className="mt-4 sm:mt-0 flex space-x-3">
@@ -183,11 +247,13 @@ export default function QuizManagement() {
             <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
             Refresh
           </Button>
-          <Link href="/quiz-generator">
-            <Button className="bg-primary text-white hover:bg-primary/90" data-testid="button-create-quiz">
-              Create New Quiz
-            </Button>
-          </Link>
+          {!showArchivedQuizzes && (
+            <Link href="/quiz-generator">
+              <Button className="bg-primary text-white hover:bg-primary/90" data-testid="button-create-quiz">
+                Create New Quiz
+              </Button>
+            </Link>
+          )}
         </div>
       </div>
 
@@ -379,15 +445,17 @@ export default function QuizManagement() {
                       <span className="hidden sm:inline">Share</span>
                     </Button>
                     
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleAssignClick(quiz)}
-                      data-testid={`button-assign-${quiz.id}`}
-                    >
-                      <UserPlus className="w-3 h-3 mr-1" />
-                      <span className="hidden sm:inline">{quiz.class ? "Reassign" : "Assign"}</span>
-                    </Button>
+                    {!showArchivedQuizzes && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleAssignClick(quiz)}
+                        data-testid={`button-assign-${quiz.id}`}
+                      >
+                        <UserPlus className="w-3 h-3 mr-1" />
+                        <span className="hidden sm:inline">{quiz.class ? "Reassign" : "Assign"}</span>
+                      </Button>
+                    )}
                     
                     <Link href={`/quiz-results/${quiz.id}`}>
                       <Button size="sm" variant="outline" data-testid={`button-results-${quiz.id}`}>
@@ -397,20 +465,48 @@ export default function QuizManagement() {
                     </Link>
                     
                     {/* Secondary actions - may wrap to new line on smaller screens */}
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => toggleQuizStatus.mutate({ 
-                        quizId: quiz.id, 
-                        isActive: !quiz.isActive 
-                      })}
-                      disabled={toggleQuizStatus.isPending}
-                      data-testid={`button-toggle-${quiz.id}`}
-                      className="w-auto"
-                    >
-                      <span className="sm:hidden">{quiz.isActive ? "Off" : "On"}</span>
-                      <span className="hidden sm:inline">{quiz.isActive ? "Deactivate" : "Activate"}</span>
-                    </Button>
+                    {!showArchivedQuizzes && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => toggleQuizStatus.mutate({ 
+                          quizId: quiz.id, 
+                          isActive: !quiz.isActive 
+                        })}
+                        disabled={toggleQuizStatus.isPending}
+                        data-testid={`button-toggle-${quiz.id}`}
+                        className="w-auto"
+                      >
+                        <span className="sm:hidden">{quiz.isActive ? "Off" : "On"}</span>
+                        <span className="hidden sm:inline">{quiz.isActive ? "Deactivate" : "Activate"}</span>
+                      </Button>
+                    )}
+
+                    {showArchivedQuizzes ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => unarchiveQuiz.mutate(quiz.id)}
+                        disabled={unarchiveQuiz.isPending}
+                        data-testid={`button-unarchive-${quiz.id}`}
+                        className="w-auto"
+                      >
+                        <RefreshCw className="w-3 h-3 mr-1" />
+                        <span className="hidden sm:inline">Restore</span>
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => archiveQuiz.mutate(quiz.id)}
+                        disabled={archiveQuiz.isPending}
+                        data-testid={`button-archive-${quiz.id}`}
+                        className="w-auto"
+                      >
+                        <Archive className="w-3 h-3 mr-1" />
+                        <span className="hidden sm:inline">Archive</span>
+                      </Button>
+                    )}
                     
                     <Button
                       size="sm"
