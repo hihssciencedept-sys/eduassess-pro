@@ -2112,7 +2112,7 @@ export class DatabaseStorage implements IStorage {
           .innerJoin(questions, eq(quizQuestions.questionId, questions.id))
           .where(eq(quizQuestions.quizId, attempt.quizId));
 
-        const actualTotalPoints = quizTotalPoints[0]?.totalPoints || attempt.totalPoints || 0;
+        const actualTotalPoints = Number(quizTotalPoints[0]?.totalPoints) || attempt.totalPoints || 0;
 
         return {
           quizId: attempt.quizId,
