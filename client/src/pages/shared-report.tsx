@@ -346,8 +346,8 @@ export default function SharedReport() {
             </CardContent>
           </Card>
 
-          {/* Strengths - Only show for topical reports */}
-          {(!urlReportType || urlReportType === "topical") && studentReport.strengths && studentReport.strengths.length > 0 && (
+          {/* Strengths */}
+          {studentReport.strengths && studentReport.strengths.length > 0 && (
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center">
@@ -380,8 +380,8 @@ export default function SharedReport() {
             </Card>
           )}
 
-          {/* Learning Gaps - Only show for topical reports */}
-          {(!urlReportType || urlReportType === "topical") && studentReport.learningGaps && studentReport.learningGaps.length > 0 && (
+          {/* Learning Gaps */}
+          {studentReport.learningGaps && studentReport.learningGaps.length > 0 && (
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center">
