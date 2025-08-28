@@ -1476,10 +1476,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Validate difficulty distribution adds up to 100%
       const { easyPercentage = 0, mediumPercentage = 0, hardPercentage = 0 } = quizData;
-      if (easyPercentage + mediumPercentage + hardPercentage !== 100) {
+      const totalPercentage = (easyPercentage || 0) + (mediumPercentage || 0) + (hardPercentage || 0);
+      if (totalPercentage !== 100) {
         return res.status(400).json({ 
           message: "Difficulty percentages must add up to 100%",
-          current: easyPercentage + mediumPercentage + hardPercentage
+          current: totalPercentage
         });
       }
       

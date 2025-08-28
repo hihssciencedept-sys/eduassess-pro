@@ -509,11 +509,8 @@ export class DatabaseStorage implements IStorage {
     })
     .from(quizzes)
     .leftJoin(classes, eq(quizzes.classId, classes.id))
-    .leftJoin(subjects, eq(classes.subjectId, subjects.id));
-    
-    if (createdBy) {
-      query = query.where(eq(quizzes.createdBy, createdBy));
-    }
+    .leftJoin(subjects, eq(classes.subjectId, subjects.id))
+    .where(createdBy ? eq(quizzes.createdBy, createdBy) : undefined);
 
     const quizzesWithBasicInfo = await query.orderBy(desc(quizzes.createdAt));
 
@@ -864,16 +861,14 @@ export class DatabaseStorage implements IStorage {
   async getStudentAttempts(studentId: string, quizId?: string): Promise<StudentQuizAttempt[]> {
     console.log(`DEBUG getStudentAttempts: studentId=${studentId}, quizId=${quizId}`);
     
-    let query = db.select().from(studentQuizAttempts)
-      .where(eq(studentQuizAttempts.studentId, studentId));
-    
+    const whereConditions = [eq(studentQuizAttempts.studentId, studentId)];
     if (quizId) {
       console.log(`Adding quizId filter: ${quizId}`);
-      query = query.where(and(
-        eq(studentQuizAttempts.studentId, studentId),
-        eq(studentQuizAttempts.quizId, quizId)
-      ));
+      whereConditions.push(eq(studentQuizAttempts.quizId, quizId));
     }
+    
+    const query = db.select().from(studentQuizAttempts)
+      .where(whereConditions.length === 1 ? whereConditions[0] : and(...whereConditions));
 
     const result = await query.orderBy(desc(studentQuizAttempts.startedAt));
     
