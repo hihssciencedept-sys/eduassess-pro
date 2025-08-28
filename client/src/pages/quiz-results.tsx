@@ -186,7 +186,7 @@ export default function QuizResults() {
               <div className="ml-4">
                 <p className="text-sm text-gray-600">Average Score</p>
                 <p className="text-2xl font-semibold text-gray-900" data-testid="text-average-score">
-                  {Math.round(analytics.averageScore)}%
+                  {analytics.averageScore.toFixed(1)}%
                 </p>
               </div>
             </div>
@@ -202,7 +202,7 @@ export default function QuizResults() {
               <div className="ml-4">
                 <p className="text-sm text-gray-600">Pass Rate</p>
                 <p className="text-2xl font-semibold text-gray-900" data-testid="text-pass-rate">
-                  {Math.round(analytics.passRate)}%
+                  {analytics.passRate.toFixed(1)}%
                 </p>
               </div>
             </div>
@@ -308,7 +308,7 @@ export default function QuizResults() {
                           <td className="p-4">
                             <div className="flex items-center space-x-2">
                               <span className="font-medium">
-                                {attempt && attempt.status === 'completed' ? `${attempt.percentage}%` : '-'}
+                                {attempt && attempt.status === 'completed' ? `${attempt.percentage.toFixed(1)}%` : '-'}
                               </span>
                               {attempt && attempt.status === 'completed' && (
                                 <span className="text-sm text-gray-500">
@@ -425,13 +425,13 @@ export default function QuizResults() {
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-gray-600">Completion Rate</span>
                     <span className="font-medium">
-                      {analytics.totalAttempts > 0 ? Math.round((analytics.completedAttempts / analytics.totalAttempts) * 100) : 0}%
+                      {analytics.totalAttempts > 0 ? ((analytics.completedAttempts / analytics.totalAttempts) * 100).toFixed(1) : '0.0'}%
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-gray-600">Pass Rate</span>
                     <span className="font-medium text-green-600">
-                      {Math.round(analytics.passRate)}%
+                      {analytics.passRate.toFixed(1)}%
                     </span>
                   </div>
                   <div className="flex justify-between items-center">

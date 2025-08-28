@@ -315,13 +315,13 @@ export default function StudentPerformance() {
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold text-blue-600" data-testid="text-overall-score">
-              {studentPerformance.overallScore}%
+              {studentPerformance.overallScore.toFixed(1)}%
             </div>
             <div className="text-sm text-gray-600">Overall Score</div>
           </div>
           <div className="text-center">
             <div className={`text-2xl font-bold ${studentPerformance.improvement >= 0 ? 'text-green-600' : 'text-red-600'}`} data-testid="text-improvement">
-              {studentPerformance.improvement >= 0 ? '+' : ''}{studentPerformance.improvement}%
+              {studentPerformance.improvement >= 0 ? '+' : ''}{studentPerformance.improvement.toFixed(1)}%
             </div>
             <div className="text-sm text-gray-600">Improvement</div>
           </div>
@@ -393,11 +393,11 @@ export default function StudentPerformance() {
                           }
                           data-testid={`badge-score-${quiz.quizId}`}
                         >
-                          {quiz.score}%
+                          {quiz.score.toFixed(1)}%
                         </Badge>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {quiz.classAverageScore}%
+                        {quiz.classAverageScore.toFixed(1)}%
                       </td>
                     </tr>
                   ))}
@@ -434,7 +434,7 @@ export default function StudentPerformance() {
                         {strength.chapterName}
                       </h5>
                       <Badge className="bg-green-200 text-green-800">
-                        {strength.averageScore}%
+                        {strength.averageScore.toFixed(1)}%
                       </Badge>
                     </div>
                     <div className="flex items-center mt-2 text-sm text-green-700">
@@ -488,7 +488,7 @@ export default function StudentPerformance() {
                             </div>
                             <div className="flex items-center space-x-2">
                               <Badge className="bg-red-200 text-red-800">
-                                {gap.averageScore}%
+                                {gap.averageScore.toFixed(1)}%
                               </Badge>
                               {expandedGaps.has(gap.chapterId) ? 
                                 <ChevronDown className="w-4 h-4 text-red-600" /> : 

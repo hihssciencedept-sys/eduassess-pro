@@ -401,7 +401,7 @@ export default function QuizTaking() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
               <div>
                 <div className="text-3xl font-bold text-primary" data-testid="text-final-score">
-                  {Math.round(percentage)}%
+                  {percentage.toFixed(1)}%
                 </div>
                 <div className="text-sm text-muted">Final Score</div>
               </div>
