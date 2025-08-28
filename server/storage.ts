@@ -1307,20 +1307,6 @@ export class DatabaseStorage implements IStorage {
     await db.delete(classes).where(eq(classes.id, id));
   }
 
-  async getStudentByEmailInClass(email: string, classId: string): Promise<User | undefined> {
-    const [student] = await db
-      .select()
-      .from(users)
-      .innerJoin(classEnrollments, eq(users.id, classEnrollments.studentId))
-      .where(
-        and(
-          eq(users.email, email),
-          eq(users.role, "student"),
-          eq(classEnrollments.classId, classId)
-        )
-      );
-    return student?.users;
-  }
 
   // Student management methods
   async getStudents(): Promise<Array<User & { enrollments: Array<{ class: Class & { subject: Subject } }> }>> {
