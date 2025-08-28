@@ -403,7 +403,7 @@ export default function SharedReport() {
                               <div className="text-left">
                                 <h4 className="font-semibold text-red-800">{gap.chapterName}</h4>
                                 <div className="text-sm text-red-700">
-                                  Average Score: {gap.averageScore}% • {gap.learningObjectives.length} Learning Objectives
+                                  Average Score: {gap.averageScore}% • {(gap.objectives || gap.learningObjectives || []).length} Learning Objectives
                                 </div>
                               </div>
                             </div>
@@ -421,23 +421,23 @@ export default function SharedReport() {
                             Learning Objectives Breakdown
                           </h5>
                           <div className="space-y-3">
-                            {gap.learningObjectives.map((objective) => (
+                            {(gap.objectives || gap.learningObjectives || []).map((objective) => (
                               <div key={objective.objectiveId} className="flex items-center justify-between p-3 bg-gray-50 rounded">
                                 <div className="flex-1">
                                   <div className="font-medium text-gray-900">{objective.objectiveName}</div>
                                   <div className="text-sm text-gray-600">
-                                    {objective.questionsAnswered} questions answered
+                                    {objective.questionCount || objective.questionsAnswered || 0} questions answered
                                   </div>
                                 </div>
                                 <div className="text-right">
                                   <div className={`text-lg font-bold ${
-                                    objective.averageScore >= 60 ? 'text-yellow-600' :
-                                    objective.averageScore >= 40 ? 'text-orange-600' : 'text-red-600'
+                                    (objective.averageScore || 0) >= 60 ? 'text-yellow-600' :
+                                    (objective.averageScore || 0) >= 40 ? 'text-orange-600' : 'text-red-600'
                                   }`}>
-                                    {objective.averageScore}%
+                                    {objective.status || `${objective.averageScore || 0}%`}
                                   </div>
                                   <div className="w-20">
-                                    <Progress value={objective.averageScore} className="h-2" />
+                                    <Progress value={objective.averageScore || 0} className="h-2" />
                                   </div>
                                 </div>
                               </div>
