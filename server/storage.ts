@@ -1682,7 +1682,7 @@ export class DatabaseStorage implements IStorage {
 
     return {
       studentId,
-      studentName: `${student.firstName || ''} ${student.lastName || ''}`.trim() || student.email || 'Unknown',
+      studentName: student.name || `${student.firstName || ''} ${student.lastName || ''}`.trim() || student.email || 'Unknown',
       className: studentClass.name,
       subject: 'Physics', // Assuming Physics from the curriculum
       lastAssessment,
