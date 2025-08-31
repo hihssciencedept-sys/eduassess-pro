@@ -49,14 +49,19 @@ export default function Header() {
               <img 
                 src="/logo.png" 
                 alt="LoopLearn Logo" 
-                className="h-10 w-20 border border-red-500 object-contain"
+                style={{ 
+                  width: '80px',
+                  height: '40px',
+                  objectFit: 'contain',
+                  border: '1px solid red'
+                }}
                 onError={(e) => {
                   console.error('Header logo failed to load:', e);
                   console.error('Image src:', (e.target as HTMLImageElement).src);
                   console.error('Natural dimensions:', (e.target as HTMLImageElement).naturalWidth, 'x', (e.target as HTMLImageElement).naturalHeight);
                 }}
                 onLoad={(e) => {
-                  console.log('Header logo loaded successfully');
+                  console.log('Header logo loaded successfully - FIXED');
                   console.log('Natural dimensions:', (e.target as HTMLImageElement).naturalWidth, 'x', (e.target as HTMLImageElement).naturalHeight);
                   console.log('Display dimensions:', (e.target as HTMLImageElement).width, 'x', (e.target as HTMLImageElement).height);
                 }}
