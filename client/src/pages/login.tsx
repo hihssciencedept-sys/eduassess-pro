@@ -47,10 +47,7 @@ export default function Login() {
         {/* Header */}
         <div className="text-center mb-8">
           <div className="flex items-center justify-center mb-4">
-            <BookOpen className="h-8 w-8 text-blue-600 mr-2" />
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-              EduAssess Pro
-            </h1>
+            <img src="/logo.png" alt="LoopLearn Logo" className="h-16 w-auto" />
           </div>
           <p className="text-gray-600 dark:text-gray-300">
             Sign in to access your educational assessments

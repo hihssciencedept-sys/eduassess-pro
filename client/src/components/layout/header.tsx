@@ -46,16 +46,7 @@ export default function Header() {
         <div className="flex justify-between items-center h-16">
           <div className="flex items-center space-x-4">
             <div className="flex items-center" data-testid="logo">
-              <img 
-                src="/logo.png" 
-                alt="Logo" 
-                className="h-10 w-auto" 
-                onError={(e) => {
-                  console.error('Logo failed to load:', e);
-                  (e.target as HTMLImageElement).style.display = 'none';
-                }}
-                onLoad={() => console.log('Logo loaded successfully')}
-              />
+              <img src="/logo.png" alt="LoopLearn Logo" className="h-10 w-auto" />
             </div>
             {/* Desktop Navigation */}
             <nav className="hidden md:flex space-x-8">
