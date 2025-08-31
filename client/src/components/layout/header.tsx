@@ -46,7 +46,21 @@ export default function Header() {
         <div className="flex justify-between items-center h-16">
           <div className="flex items-center space-x-4">
             <div className="flex items-center bg-gray-100 p-2 rounded" data-testid="logo">
-              <img src="/logo.png" alt="LoopLearn Logo" className="h-10 w-20 border border-red-500 object-contain" />
+              <img 
+                src="/logo.png" 
+                alt="LoopLearn Logo" 
+                className="h-10 w-20 border border-red-500 object-contain"
+                onError={(e) => {
+                  console.error('Header logo failed to load:', e);
+                  console.error('Image src:', (e.target as HTMLImageElement).src);
+                  console.error('Natural dimensions:', (e.target as HTMLImageElement).naturalWidth, 'x', (e.target as HTMLImageElement).naturalHeight);
+                }}
+                onLoad={(e) => {
+                  console.log('Header logo loaded successfully');
+                  console.log('Natural dimensions:', (e.target as HTMLImageElement).naturalWidth, 'x', (e.target as HTMLImageElement).naturalHeight);
+                  console.log('Display dimensions:', (e.target as HTMLImageElement).width, 'x', (e.target as HTMLImageElement).height);
+                }}
+              />
             </div>
             {/* Desktop Navigation */}
             <nav className="hidden md:flex space-x-8">
