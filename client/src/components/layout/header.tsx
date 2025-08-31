@@ -46,16 +46,15 @@ export default function Header() {
         <div className="flex justify-between items-center h-16">
           <div className="flex items-center space-x-4">
             <div 
-              className="flex items-center bg-gray-100 p-2 rounded" 
+              className="flex items-center" 
               data-testid="logo"
               style={{
-                width: '80px',
-                height: '40px',
+                width: '120px',
+                height: '60px',
                 backgroundImage: 'url(/logo.png)',
                 backgroundSize: 'contain',
                 backgroundRepeat: 'no-repeat',
-                backgroundPosition: 'center',
-                border: '1px solid red'
+                backgroundPosition: 'center'
               }}
             >
             </div>

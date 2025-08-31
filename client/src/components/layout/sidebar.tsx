@@ -56,7 +56,16 @@ export default function Sidebar({ userRole = 'teacher' }: SidebarProps) {
       <div className="p-4 border-b border-gray-200">
         <div className="flex items-center justify-between">
           <div className={`flex items-center ${collapsed ? 'justify-center' : ''}`}>
-            <img src="/logo.png" alt="LoopLearn Logo" className="h-10 w-auto flex-shrink-0" />
+            <div 
+              style={{
+                width: collapsed ? '40px' : '120px',
+                height: '40px',
+                backgroundImage: 'url(/logo.png)',
+                backgroundSize: 'contain',
+                backgroundRepeat: 'no-repeat',
+                backgroundPosition: 'center'
+              }}
+            />
           </div>
           <Button
             variant="ghost"
