@@ -9,15 +9,9 @@ export default function Landing() {
       <div className="container mx-auto px-4 py-16">
         {/* Header */}
         <div className="text-center mb-16">
-          <div className="flex justify-center mb-6">
-            <img src={logoImage} alt="LoopLearn" className="h-24 w-auto" />
+          <div className="flex justify-center mb-8">
+            <img src={logoImage} alt="LoopLearn" className="h-32 w-auto" />
           </div>
-          <h1 className="text-5xl font-bold text-gray-900 dark:text-white mb-4">
-            LoopLearn
-          </h1>
-          <p className="text-2xl text-primary font-medium mb-6">
-            Close the loop. Open the learning.
-          </p>
           <p className="text-xl text-gray-600 dark:text-gray-300 mb-8 max-w-3xl mx-auto">
             A comprehensive educational assessment platform that enables teachers to create, 
             manage, and analyze student assessments with advanced curriculum management features.
