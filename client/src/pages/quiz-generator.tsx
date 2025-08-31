@@ -83,7 +83,7 @@ export default function QuizGenerator() {
 
   // Query to get available questions count for preview
   const { data: availableQuestions = [] } = useQuery({
-    queryKey: ["/api/questions", config.subjectId, config.selectedChapters],
+    queryKey: ["/api/questions", config.subjectId, config.selectedChapters, config.selectedObjectives],
     queryFn: async () => {
       try {
         const params = new URLSearchParams();
@@ -92,16 +92,34 @@ export default function QuizGenerator() {
         // If specific chapters selected, filter by those
         if (config.selectedChapters.length > 0) {
           const allQuestions = [];
-          for (const chapterId of config.selectedChapters) {
-            const chapterParams = new URLSearchParams();
-            if (config.subjectId) chapterParams.append('subjectId', config.subjectId);
-            chapterParams.append('chapterId', chapterId);
-            
-            const response = await fetch(`/api/questions?${chapterParams}`);
-            if (response.ok) {
-              const data = await response.json();
-              const questions = Array.isArray(data.questions) ? data.questions : data;
-              allQuestions.push(...questions);
+          
+          // If learning objectives are selected, query by objectives instead of chapters
+          if (config.selectedObjectives.length > 0) {
+            for (const objectiveId of config.selectedObjectives) {
+              const objectiveParams = new URLSearchParams();
+              if (config.subjectId) objectiveParams.append('subjectId', config.subjectId);
+              objectiveParams.append('learningObjectiveId', objectiveId);
+              
+              const response = await fetch(`/api/questions?${objectiveParams}`);
+              if (response.ok) {
+                const data = await response.json();
+                const questions = Array.isArray(data.questions) ? data.questions : data;
+                allQuestions.push(...questions);
+              }
+            }
+          } else {
+            // No learning objectives selected, query by chapters
+            for (const chapterId of config.selectedChapters) {
+              const chapterParams = new URLSearchParams();
+              if (config.subjectId) chapterParams.append('subjectId', config.subjectId);
+              chapterParams.append('chapterId', chapterId);
+              
+              const response = await fetch(`/api/questions?${chapterParams}`);
+              if (response.ok) {
+                const data = await response.json();
+                const questions = Array.isArray(data.questions) ? data.questions : data;
+                allQuestions.push(...questions);
+              }
             }
           }
           return allQuestions;
