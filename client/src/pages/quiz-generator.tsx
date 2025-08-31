@@ -497,6 +497,44 @@ export default function QuizGenerator() {
                 )}
               </div>
 
+              {/* Available Questions Summary */}
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-sm font-medium text-blue-900">Available Questions</span>
+                  <span className={`text-sm font-medium ${availableQuestions.length === 0 ? 'text-red-500' : 'text-blue-600'}`} data-testid="text-total-selected">
+                    {availableQuestions.length === 0 ? 'No questions available' : `${availableQuestions.length} available`}
+                  </span>
+                </div>
+                {availableQuestions.length === 0 && (
+                  <div className="bg-yellow-50 border border-yellow-200 rounded-md p-3 mb-3">
+                    <p className="text-sm text-yellow-700">
+                      💡 No questions assigned to this subject yet. Import questions and assign them to subjects, or check the Question Bank for unassigned questions.
+                    </p>
+                  </div>
+                )}
+                {availableQuestions.length > 0 && availableQuestions.some((q: any) => !q.subjectId) && (
+                  <div className="bg-blue-100 border border-blue-300 rounded-md p-3 mb-3">
+                    <p className="text-sm text-blue-700">
+                      ℹ️ Including {availableQuestions.filter((q: any) => !q.subjectId).length} unassigned questions. You can use these or assign them to subjects first.
+                    </p>
+                  </div>
+                )}
+                <div className="grid grid-cols-3 gap-4 text-sm text-blue-700">
+                  <div className="flex justify-between">
+                    <span>Easy:</span>
+                    <span className="font-medium" data-testid="text-easy-count">{availableQuestions.filter((q: any) => q.difficulty === 'easy').length}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Medium:</span>
+                    <span className="font-medium" data-testid="text-medium-count">{availableQuestions.filter((q: any) => q.difficulty === 'medium').length}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Hard:</span>
+                    <span className="font-medium" data-testid="text-hard-count">{availableQuestions.filter((q: any) => q.difficulty === 'hard').length}</span>
+                  </div>
+                </div>
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="questionCount" className="text-sm font-medium text-gray-700">
@@ -667,45 +705,6 @@ export default function QuizGenerator() {
             <div className="bg-gray-50 rounded-lg p-6">
               <h4 className="text-lg font-medium text-gray-900 mb-4">Quiz Preview</h4>
               <div className="space-y-4">
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-sm font-medium text-gray-900">Available Questions</span>
-                      <span className={`text-sm font-medium ${availableQuestions.length === 0 ? 'text-red-500' : 'text-primary'}`} data-testid="text-total-selected">
-                        {availableQuestions.length === 0 ? 'No questions available' : `${availableQuestions.length} available`}
-                      </span>
-                    </div>
-                    {availableQuestions.length === 0 && (
-                      <div className="bg-yellow-50 border border-yellow-200 rounded-md p-3 mb-3">
-                        <p className="text-sm text-yellow-700">
-                          💡 No questions assigned to this subject yet. Import questions and assign them to subjects, or check the Question Bank for unassigned questions.
-                        </p>
-                      </div>
-                    )}
-                    {availableQuestions.length > 0 && availableQuestions.some((q: any) => !q.subjectId) && (
-                      <div className="bg-blue-50 border border-blue-200 rounded-md p-3 mb-3">
-                        <p className="text-sm text-blue-700">
-                          ℹ️ Showing {availableQuestions.filter((q: any) => !q.subjectId).length} unassigned questions. You can use these or assign them to subjects first.
-                        </p>
-                      </div>
-                    )}
-                    <div className="space-y-2 text-sm text-gray-600">
-                      <div className="flex justify-between">
-                        <span>Easy questions:</span>
-                        <span data-testid="text-easy-count">{availableQuestions.filter((q: any) => q.difficulty === 'easy').length}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Medium questions:</span>
-                        <span data-testid="text-medium-count">{availableQuestions.filter((q: any) => q.difficulty === 'medium').length}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Hard questions:</span>
-                        <span data-testid="text-hard-count">{availableQuestions.filter((q: any) => q.difficulty === 'hard').length}</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
                 <Card>
                   <CardContent className="p-4">
                     <div className="text-sm font-medium text-gray-900 mb-3">
