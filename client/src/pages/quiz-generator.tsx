@@ -10,7 +10,7 @@ import { Slider } from "@/components/ui/slider";
 import { useToast } from "@/hooks/use-toast";
 import { RotateCcw, Save } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
-import type { Quiz, Subject, Chapter, LearningObjective } from "@shared/schema";
+import type { Quiz, Subject, Chapter, LearningObjective, Question } from "@shared/schema";
 
 interface QuizConfig {
   title: string;
@@ -199,23 +199,23 @@ export default function QuizGenerator() {
     const { questionCount, easyPercentage, mediumPercentage, hardPercentage } = currentConfig;
     
     // Convert to numbers
-    const numQuestionCount = typeof questionCount === 'string' ? 10 : questionCount;
-    const numEasyPercentage = typeof easyPercentage === 'string' ? 30 : easyPercentage;
-    const numMediumPercentage = typeof mediumPercentage === 'string' ? 50 : mediumPercentage;
-    const numHardPercentage = typeof hardPercentage === 'string' ? 20 : hardPercentage;
+    const numQuestionCount = typeof questionCount === 'string' ? parseInt(questionCount) || 10 : questionCount;
+    const numEasyPercentage = typeof easyPercentage === 'string' ? parseInt(easyPercentage) || 30 : easyPercentage;
+    const numMediumPercentage = typeof mediumPercentage === 'string' ? parseInt(mediumPercentage) || 50 : mediumPercentage;
+    const numHardPercentage = typeof hardPercentage === 'string' ? parseInt(hardPercentage) || 20 : hardPercentage;
     
     if (availableQuestions.length === 0 || numQuestionCount === 0) {
       setPreviewQuestions([]);
       return;
     }
 
-    // Filter questions by current selection (same logic as backend)
+    // Use the same filtering logic as the available questions
     let filteredQuestions = [...availableQuestions];
     
     // Separate by difficulty
-    const easyQuestions = filteredQuestions.filter(q => q.difficulty === 'easy');
-    const mediumQuestions = filteredQuestions.filter(q => q.difficulty === 'medium');
-    const hardQuestions = filteredQuestions.filter(q => q.difficulty === 'hard');
+    const easyQuestions = filteredQuestions.filter((q: any) => q.difficulty === 'easy');
+    const mediumQuestions = filteredQuestions.filter((q: any) => q.difficulty === 'medium');
+    const hardQuestions = filteredQuestions.filter((q: any) => q.difficulty === 'hard');
     
     // Calculate target counts
     const easyCount = Math.round((numQuestionCount * numEasyPercentage) / 100);
@@ -223,7 +223,7 @@ export default function QuizGenerator() {
     const hardCount = Math.round((numQuestionCount * numHardPercentage) / 100);
     
     // Select questions (shuffle for variety)
-    const selectedQuestions: Question[] = [];
+    const selectedQuestions: any[] = [];
     
     // Select easy questions
     const shuffledEasy = [...easyQuestions].sort(() => Math.random() - 0.5);
@@ -245,7 +245,8 @@ export default function QuizGenerator() {
       selectedQuestions.push(...shuffledUnused.slice(0, remaining));
     }
     
-    setPreviewQuestions(selectedQuestions.slice(0, numQuestionCount));
+    const finalQuestions = selectedQuestions.slice(0, numQuestionCount);
+    setPreviewQuestions(finalQuestions);
   };
 
   const updatePreview = (currentConfig: QuizConfig) => {
@@ -255,7 +256,7 @@ export default function QuizGenerator() {
 
   const replaceQuestion = (questionToReplace: Question) => {
     // Find available questions that can replace this one (same difficulty, not already selected)
-    const availableReplacements = availableQuestions.filter(q => 
+    const availableReplacements = availableQuestions.filter((q: any) => 
       q.difficulty === questionToReplace.difficulty && 
       !previewQuestions.find(pq => pq.id === q.id)
     );
@@ -872,13 +873,18 @@ export default function QuizGenerator() {
                               </Button>
                             </div>
                             <div className="text-sm text-gray-700 mb-2">
-                              <div className="font-medium">{question.questionText}</div>
-                              {question.optionA && (
+                              <div className="font-medium">{question.questionStem}</div>
+                              {question.options && (
                                 <div className="mt-1 text-xs text-gray-500 space-y-0.5">
-                                  <div>A) {question.optionA}</div>
-                                  <div>B) {question.optionB}</div>
-                                  <div>C) {question.optionC}</div>
-                                  <div>D) {question.optionD}</div>
+                                  {Array.isArray(question.options) ? (
+                                    question.options.map((option: any, idx: number) => (
+                                      <div key={idx}>{String.fromCharCode(65 + idx)}) {option}</div>
+                                    ))
+                                  ) : typeof question.options === 'object' && question.options ? (
+                                    Object.entries(question.options as any).map(([key, value]) => (
+                                      <div key={key}>{key.toUpperCase()}) {value as string}</div>
+                                    ))
+                                  ) : null}
                                   <div className="font-medium text-green-600">Answer: {question.correctAnswer}</div>
                                 </div>
                               )}
