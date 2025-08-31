@@ -569,15 +569,15 @@ export default function QuizGenerator() {
                   </div>
                 )}
                 <div className="grid grid-cols-3 gap-4 text-sm text-blue-700">
-                  <div className="flex justify-between">
+                  <div className="flex items-center space-x-1">
                     <span>Easy:</span>
                     <span className="font-medium" data-testid="text-easy-count">{availableQuestions.filter((q: any) => q.difficulty === 'easy').length}</span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex items-center space-x-1">
                     <span>Medium:</span>
                     <span className="font-medium" data-testid="text-medium-count">{availableQuestions.filter((q: any) => q.difficulty === 'medium').length}</span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex items-center space-x-1">
                     <span>Hard:</span>
                     <span className="font-medium" data-testid="text-hard-count">{availableQuestions.filter((q: any) => q.difficulty === 'hard').length}</span>
                   </div>
