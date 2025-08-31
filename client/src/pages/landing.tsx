@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BookOpen, Users, BarChart3, Trophy } from "lucide-react";
-import logoImage from "@assets/ChatGPT Image Sep 1, 2025, 12_12_22 AM_1756656780272.png";
+import logoImage from "@assets/looplearn-logo.png";
 
 export default function Landing() {
   return (
@@ -10,7 +10,7 @@ export default function Landing() {
         {/* Header */}
         <div className="text-center mb-16">
           <div className="flex justify-center mb-8">
-            <img src={logoImage} alt="LoopLearn" className="h-32 w-auto" />
+            <img src={logoImage} alt="Logo" className="h-32 w-auto" />
           </div>
           <p className="text-xl text-gray-600 dark:text-gray-300 mb-8 max-w-3xl mx-auto">
             A comprehensive educational assessment platform that enables teachers to create, 
