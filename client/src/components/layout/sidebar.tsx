@@ -3,6 +3,7 @@ import {
   LayoutDashboard, HelpCircle, Zap, BarChart3, Users,
   Settings, LogOut, GraduationCap, ChevronLeft, ChevronRight
 } from "lucide-react";
+import logoImage from "@assets/ChatGPT Image Sep 1, 2025, 12_12_22 AM_1756656780272.png";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -56,9 +57,9 @@ export default function Sidebar({ userRole = 'teacher' }: SidebarProps) {
       <div className="p-4 border-b border-gray-200">
         <div className="flex items-center justify-between">
           <div className={`flex items-center space-x-2 ${collapsed ? 'justify-center' : ''}`}>
-            <GraduationCap className="h-8 w-8 text-primary flex-shrink-0" />
+            <img src={logoImage} alt="LoopLearn" className="h-8 w-auto flex-shrink-0" />
             {!collapsed && (
-              <h1 className="text-xl font-bold text-gray-900">EduAssess</h1>
+              <h1 className="text-xl font-bold text-gray-900">LoopLearn</h1>
             )}
           </div>
           <Button

@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BookOpen, Users, BarChart3, Trophy } from "lucide-react";
+import logoImage from "@assets/ChatGPT Image Sep 1, 2025, 12_12_22 AM_1756656780272.png";
 
 export default function Landing() {
   return (
@@ -8,9 +9,15 @@ export default function Landing() {
       <div className="container mx-auto px-4 py-16">
         {/* Header */}
         <div className="text-center mb-16">
-          <h1 className="text-5xl font-bold text-gray-900 dark:text-white mb-6">
-            EduAssess Pro
+          <div className="flex justify-center mb-6">
+            <img src={logoImage} alt="LoopLearn" className="h-24 w-auto" />
+          </div>
+          <h1 className="text-5xl font-bold text-gray-900 dark:text-white mb-4">
+            LoopLearn
           </h1>
+          <p className="text-2xl text-primary font-medium mb-6">
+            Close the loop. Open the learning.
+          </p>
           <p className="text-xl text-gray-600 dark:text-gray-300 mb-8 max-w-3xl mx-auto">
             A comprehensive educational assessment platform that enables teachers to create, 
             manage, and analyze student assessments with advanced curriculum management features.

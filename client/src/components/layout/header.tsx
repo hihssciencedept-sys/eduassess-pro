@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { GraduationCap, LogOut, Settings, Menu, X } from "lucide-react";
+import logoImage from "@assets/ChatGPT Image Sep 1, 2025, 12_12_22 AM_1756656780272.png";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
@@ -46,8 +47,8 @@ export default function Header() {
         <div className="flex justify-between items-center h-16">
           <div className="flex items-center space-x-4">
             <div className="flex items-center space-x-2" data-testid="logo">
-              <GraduationCap className="h-8 w-8 text-primary" />
-              <h1 className="text-xl font-bold text-gray-900">EduAssess Pro</h1>
+              <img src={logoImage} alt="LoopLearn" className="h-8 w-auto" />
+              <h1 className="text-xl font-bold text-gray-900">LoopLearn</h1>
             </div>
             {/* Desktop Navigation */}
             <nav className="hidden md:flex space-x-8">
