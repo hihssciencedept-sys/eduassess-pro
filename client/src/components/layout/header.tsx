@@ -1,6 +1,5 @@
 import { Link, useLocation } from "wouter";
 import { GraduationCap, LogOut, Settings, Menu, X } from "lucide-react";
-import logoImage from "@assets/looplearn-logo.png";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
@@ -47,7 +46,7 @@ export default function Header() {
         <div className="flex justify-between items-center h-16">
           <div className="flex items-center space-x-4">
             <div className="flex items-center" data-testid="logo">
-              <img src={logoImage} alt="Logo" className="h-8 w-auto" />
+              <img src="/logo.png" alt="Logo" className="h-10 w-auto" />
             </div>
             {/* Desktop Navigation */}
             <nav className="hidden md:flex space-x-8">
