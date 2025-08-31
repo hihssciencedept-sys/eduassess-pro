@@ -671,11 +671,11 @@ export default function QuizGenerator() {
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between mb-3">
                       <span className="text-sm font-medium text-gray-900">Available Questions</span>
-                      <span className={`text-sm font-medium ${preview.totalQuestions === 0 ? 'text-red-500' : 'text-primary'}`} data-testid="text-total-selected">
-                        {preview.totalQuestions === 0 ? 'No questions available' : `${preview.totalQuestions} available`}
+                      <span className={`text-sm font-medium ${availableQuestions.length === 0 ? 'text-red-500' : 'text-primary'}`} data-testid="text-total-selected">
+                        {availableQuestions.length === 0 ? 'No questions available' : `${availableQuestions.length} available`}
                       </span>
                     </div>
-                    {preview.totalQuestions === 0 && (
+                    {availableQuestions.length === 0 && (
                       <div className="bg-yellow-50 border border-yellow-200 rounded-md p-3 mb-3">
                         <p className="text-sm text-yellow-700">
                           💡 No questions assigned to this subject yet. Import questions and assign them to subjects, or check the Question Bank for unassigned questions.
@@ -692,15 +692,15 @@ export default function QuizGenerator() {
                     <div className="space-y-2 text-sm text-gray-600">
                       <div className="flex justify-between">
                         <span>Easy questions:</span>
-                        <span data-testid="text-easy-count">{preview.easyQuestions}</span>
+                        <span data-testid="text-easy-count">{availableQuestions.filter((q: any) => q.difficulty === 'easy').length}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Medium questions:</span>
-                        <span data-testid="text-medium-count">{preview.mediumQuestions}</span>
+                        <span data-testid="text-medium-count">{availableQuestions.filter((q: any) => q.difficulty === 'medium').length}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Hard questions:</span>
-                        <span data-testid="text-hard-count">{preview.hardQuestions}</span>
+                        <span data-testid="text-hard-count">{availableQuestions.filter((q: any) => q.difficulty === 'hard').length}</span>
                       </div>
                     </div>
                   </CardContent>
