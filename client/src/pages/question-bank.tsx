@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { 
   Filter, Plus, Search, Edit, Copy, Trash2,
-  ChevronLeft, ChevronRight
+  ChevronLeft, ChevronRight, Check
 } from "lucide-react";
 import type { Question } from "@shared/schema";
 import QuestionForm from "@/components/quiz/question-form";
@@ -34,6 +34,8 @@ export default function QuestionBank() {
 
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
   const [showQuestionForm, setShowQuestionForm] = useState(false);
+  const [selectedQuestions, setSelectedQuestions] = useState<string[]>([]);
+  const [showBulkActions, setShowBulkActions] = useState(false);
 
   // Convert filters object to query string for proper API call
   const queryString = new URLSearchParams();
@@ -61,6 +63,23 @@ export default function QuestionBank() {
   const { data: chapters = [] } = useQuery<Array<{ id: string; name: string; subjectId: string }>>({
     queryKey: ['/api/subjects', filters.subjectId, 'chapters'],
     enabled: !!filters.subjectId,
+  });
+
+  // Get all chapters for bulk assignment
+  const { data: allChapters = [] } = useQuery<Array<{ id: string; name: string; subjectId: string }>>({
+    queryKey: ['/api/chapters/all'],
+    queryFn: async () => {
+      const allChapters = [];
+      for (const subject of subjects) {
+        const response = await fetch(`/api/subjects/${subject.id}/chapters`);
+        if (response.ok) {
+          const subjectChapters = await response.json();
+          allChapters.push(...subjectChapters);
+        }
+      }
+      return allChapters;
+    },
+    enabled: subjects.length > 0,
   });
 
   // Get chapter question counts for the overview display
@@ -132,6 +151,36 @@ export default function QuestionBank() {
     },
   });
 
+  // Bulk assignment mutation
+  const bulkAssignMutation = useMutation({
+    mutationFn: async ({ questionIds, chapterId, subjectId }: { questionIds: string[], chapterId?: string, subjectId?: string }) => {
+      const response = await apiRequest("PUT", "/api/questions/bulk", {
+        questionIds,
+        chapterId,
+        subjectId
+      });
+      return response.json();
+    },
+    onSuccess: (data: any) => {
+      toast({
+        title: "Questions Updated",
+        description: `Successfully assigned ${data.updatedCount} questions to chapter.`,
+      });
+      setSelectedQuestions([]);
+      setShowBulkActions(false);
+      queryClient.invalidateQueries({ queryKey: [`/api/questions?${queryString.toString()}`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/chapters/stats"] });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to assign questions. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const difficultyColors = {
     easy: "bg-green-100 text-green-800",
     medium: "bg-yellow-100 text-yellow-800", 
@@ -146,19 +195,27 @@ export default function QuestionBank() {
 
   const handleSearch = (value: string) => {
     setFilters(prev => ({ ...prev, search: value, offset: 0 }));
+    // Clear selections when search changes
+    setSelectedQuestions([]);
   };
 
   const handleFilterChange = (key: string, value: string) => {
     const filterValue = value === "all" ? "" : value;
     setFilters(prev => ({ ...prev, [key]: filterValue, offset: 0 }));
+    // Clear selections when filters change
+    setSelectedQuestions([]);
   };
 
   const nextPage = () => {
     setFilters(prev => ({ ...prev, offset: prev.offset + prev.limit }));
+    // Clear selections when page changes
+    setSelectedQuestions([]);
   };
 
   const prevPage = () => {
     setFilters(prev => ({ ...prev, offset: Math.max(0, prev.offset - prev.limit) }));
+    // Clear selections when page changes
+    setSelectedQuestions([]);
   };
 
   const handleEditQuestion = (question: Question) => {
@@ -184,6 +241,39 @@ export default function QuestionBank() {
   const handleCloseQuestionForm = () => {
     setShowQuestionForm(false);
     setEditingQuestion(null);
+  };
+
+  const handleQuestionSelect = (questionId: string, checked: boolean) => {
+    if (checked) {
+      setSelectedQuestions(prev => [...prev, questionId]);
+    } else {
+      setSelectedQuestions(prev => prev.filter(id => id !== questionId));
+    }
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedQuestions(questions.map(q => q.id));
+    } else {
+      setSelectedQuestions([]);
+    }
+  };
+
+  const handleBulkAssign = (chapterId: string, subjectId: string) => {
+    if (selectedQuestions.length === 0) {
+      toast({
+        title: "No Questions Selected",
+        description: "Please select questions to assign.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    bulkAssignMutation.mutate({
+      questionIds: selectedQuestions,
+      chapterId,
+      subjectId
+    });
   };
 
   const resetFilters = () => {
@@ -384,6 +474,46 @@ export default function QuestionBank() {
           </div>
         </div>
 
+        {/* Bulk Actions */}
+        {selectedQuestions.length > 0 && (
+          <CardContent className="bg-blue-50 border-b">
+            <div className="flex items-center justify-between py-3">
+              <div className="text-sm text-blue-800 font-medium">
+                {selectedQuestions.length} question{selectedQuestions.length !== 1 ? 's' : ''} selected
+              </div>
+              <div className="flex items-center gap-3">
+                <Select onValueChange={(value) => {
+                  const [subjectId, chapterId] = value.split(':');
+                  handleBulkAssign(chapterId, subjectId);
+                }}>
+                  <SelectTrigger className="w-64" data-testid="select-bulk-chapter">
+                    <SelectValue placeholder="Assign to Chapter" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {subjects.map((subject) => 
+                      allChapters
+                        .filter(chapter => chapter.subjectId === subject.id)
+                        .map((chapter) => (
+                          <SelectItem key={chapter.id} value={`${subject.id}:${chapter.id}`}>
+                            {subject.name} - {chapter.name}
+                          </SelectItem>
+                        ))
+                    )}
+                  </SelectContent>
+                </Select>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setSelectedQuestions([])}
+                  data-testid="button-clear-selection"
+                >
+                  Clear Selection
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        )}
+
         {/* Questions Table */}
         <CardContent className="p-0">
           {isLoading ? (
@@ -410,6 +540,13 @@ export default function QuestionBank() {
                 <thead className="bg-gray-50">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <Checkbox
+                        checked={questions.length > 0 && selectedQuestions.length === questions.length}
+                        onCheckedChange={handleSelectAll}
+                        data-testid="checkbox-select-all"
+                      />
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Question
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -429,6 +566,13 @@ export default function QuestionBank() {
                 <tbody className="bg-white divide-y divide-gray-200">
                   {questions.map((question: Question) => (
                     <tr key={question.id} className="hover:bg-gray-50" data-testid={`row-question-${question.id}`}>
+                      <td className="px-6 py-4">
+                        <Checkbox
+                          checked={selectedQuestions.includes(question.id)}
+                          onCheckedChange={(checked) => handleQuestionSelect(question.id, !!checked)}
+                          data-testid={`checkbox-question-${question.id}`}
+                        />
+                      </td>
                       <td className="px-6 py-4">
                         <div className="text-sm font-medium text-gray-900">
                           {/* Preserve basic formatting in preview */}

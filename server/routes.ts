@@ -800,6 +800,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Bulk update questions - assign multiple questions to a chapter
+  app.put("/api/questions/bulk", isAuthenticated, async (req: any, res) => {
+    try {
+      const { questionIds, chapterId, subjectId, learningObjectiveId } = req.body;
+      
+      if (!Array.isArray(questionIds) || questionIds.length === 0) {
+        return res.status(400).json({ message: "questionIds array is required" });
+      }
+
+      const updates: { chapterId?: string; subjectId?: string; learningObjectiveId?: string } = {};
+      if (chapterId) updates.chapterId = chapterId;
+      if (subjectId) updates.subjectId = subjectId;
+      if (learningObjectiveId) updates.learningObjectiveId = learningObjectiveId;
+
+      if (Object.keys(updates).length === 0) {
+        return res.status(400).json({ message: "At least one assignment field is required" });
+      }
+
+      const updatedQuestions = [];
+      const errors = [];
+
+      for (const questionId of questionIds) {
+        try {
+          const updatedQuestion = await storage.updateQuestion(questionId, updates);
+          updatedQuestions.push(updatedQuestion);
+        } catch (error) {
+          errors.push(`Failed to update question ${questionId}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        }
+      }
+
+      res.json({ 
+        message: `Successfully updated ${updatedQuestions.length} questions${errors.length > 0 ? ` with ${errors.length} errors` : ''}`,
+        updatedCount: updatedQuestions.length,
+        errors: errors.length > 0 ? errors : undefined
+      });
+    } catch (error) {
+      console.error("Bulk question update error:", error);
+      res.status(500).json({ message: "Failed to update questions" });
+    }
+  });
+
   // Bulk delete questions - for cleanup operations
   app.delete("/api/questions", async (req, res) => {
     try {
