@@ -766,41 +766,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put("/api/questions/:id", isAuthenticated, async (req: any, res) => {
-    try {
-      // Add the authenticated user's ID to the question data (for update tracking)
-      const userId = (req.session as any).userId;
-      const questionDataWithUser = {
-        ...req.body,
-        createdBy: userId
-      };
-      
-      // Use the more flexible update schema that allows partial updates
-      const questionData = updateQuestionSchema.parse(questionDataWithUser);
-      const question = await storage.updateQuestion(req.params.id, questionData);
-      res.json(question);
-    } catch (error) {
-      console.error("Question update error:", error);
-      console.error("Request body:", req.body);
-      console.error("Validation error details:", error instanceof Error ? error.message : error);
-      res.status(400).json({ 
-        message: "Invalid question data",
-        error: error instanceof Error ? error.message : 'Unknown error'
-      });
-    }
-  });
-
-  app.delete("/api/questions/:id", async (req, res) => {
-    try {
-      await storage.deleteQuestion(req.params.id);
-      res.status(204).send();
-    } catch (error) {
-      console.error("Question delete error:", error);
-      res.status(500).json({ message: "Failed to delete question" });
-    }
-  });
-
-  // Bulk update questions - assign multiple questions to a chapter
+  // Bulk update questions - assign multiple questions to a chapter (MUST come before :id route)
   app.put("/api/questions/bulk", isAuthenticated, async (req: any, res) => {
     try {
       const { questionIds, chapterId, subjectId, learningObjectiveId } = req.body;
@@ -838,6 +804,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Bulk question update error:", error);
       res.status(500).json({ message: "Failed to update questions" });
+    }
+  });
+
+  app.put("/api/questions/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      // Add the authenticated user's ID to the question data (for update tracking)
+      const userId = (req.session as any).userId;
+      const questionDataWithUser = {
+        ...req.body,
+        createdBy: userId
+      };
+      
+      // Use the more flexible update schema that allows partial updates
+      const questionData = updateQuestionSchema.parse(questionDataWithUser);
+      const question = await storage.updateQuestion(req.params.id, questionData);
+      res.json(question);
+    } catch (error) {
+      console.error("Question update error:", error);
+      console.error("Request body:", req.body);
+      console.error("Validation error details:", error instanceof Error ? error.message : error);
+      res.status(400).json({ 
+        message: "Invalid question data",
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  app.delete("/api/questions/:id", async (req, res) => {
+    try {
+      await storage.deleteQuestion(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Question delete error:", error);
+      res.status(500).json({ message: "Failed to delete question" });
     }
   });
 
