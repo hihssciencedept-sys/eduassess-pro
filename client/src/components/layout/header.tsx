@@ -46,7 +46,7 @@ export default function Header() {
         <div className="flex justify-between items-center h-16">
           <div className="flex items-center space-x-4">
             <div className="flex items-center bg-gray-100 p-2 rounded" data-testid="logo">
-              <img src="/logo.png" alt="LoopLearn Logo" className="h-10 w-auto border border-red-500" />
+              <img src="/logo.png" alt="LoopLearn Logo" className="h-10 w-20 border border-red-500 object-contain" />
             </div>
             {/* Desktop Navigation */}
             <nav className="hidden md:flex space-x-8">
