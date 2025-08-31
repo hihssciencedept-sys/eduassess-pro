@@ -45,19 +45,19 @@ export default function Header() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           <div className="flex items-center space-x-4">
-            <div className="flex items-center bg-gray-100 p-2 rounded" data-testid="logo">
-              <img 
-                src="/logo.png" 
-                alt="LoopLearn Logo" 
-                width="80"
-                height="40"
-                style={{ border: '1px solid red', minWidth: '80px !important', display: 'block !important' }}
-                onLoad={(e) => {
-                  console.log('BASIC IMG - Header logo loaded');
-                  console.log('Natural dimensions:', (e.target as HTMLImageElement).naturalWidth, 'x', (e.target as HTMLImageElement).naturalHeight);
-                  console.log('Display dimensions:', (e.target as HTMLImageElement).width, 'x', (e.target as HTMLImageElement).height);
-                }}
-              />
+            <div 
+              className="flex items-center bg-gray-100 p-2 rounded" 
+              data-testid="logo"
+              style={{
+                width: '80px',
+                height: '40px',
+                backgroundImage: 'url(/logo.png)',
+                backgroundSize: 'contain',
+                backgroundRepeat: 'no-repeat',
+                backgroundPosition: 'center',
+                border: '1px solid red'
+              }}
+            >
             </div>
             {/* Desktop Navigation */}
             <nav className="hidden md:flex space-x-8">
