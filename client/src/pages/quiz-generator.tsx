@@ -52,6 +52,8 @@ export default function QuizGenerator() {
     }
   });
 
+  const [previewQuestions, setPreviewQuestions] = useState<Question[]>([]);
+
   const { data: subjects = [] } = useQuery<Subject[]>({
     queryKey: ["/api/subjects"],
   });
@@ -193,53 +195,99 @@ export default function QuizGenerator() {
     setConfig(prev => ({ ...prev, [field]: value }));
   };
 
-  // Update preview whenever config or available questions change
-  useEffect(() => {
-    updatePreview(config);
-  }, [config, availableQuestions]);
-
-  const updatePreview = (currentConfig: QuizConfig) => {
+  const generatePreviewQuestions = (currentConfig: QuizConfig) => {
     const { questionCount, easyPercentage, mediumPercentage, hardPercentage } = currentConfig;
     
-    // Convert to numbers, defaulting to current values if empty
+    // Convert to numbers
     const numQuestionCount = typeof questionCount === 'string' ? 10 : questionCount;
     const numEasyPercentage = typeof easyPercentage === 'string' ? 30 : easyPercentage;
     const numMediumPercentage = typeof mediumPercentage === 'string' ? 50 : mediumPercentage;
     const numHardPercentage = typeof hardPercentage === 'string' ? 20 : hardPercentage;
     
-    // Calculate available questions by difficulty if we have data
-    let actualTotal = availableQuestions.length;
-    let easyCount = availableQuestions.filter((q: any) => q.difficulty === 'easy').length;
-    let mediumCount = availableQuestions.filter((q: any) => q.difficulty === 'medium').length;  
-    let hardCount = availableQuestions.filter((q: any) => q.difficulty === 'hard').length;
-
-    // If no available questions, show 0
-    if (actualTotal === 0) {
-      setPreview({
-        totalQuestions: 0,
-        easyQuestions: 0,
-        mediumQuestions: 0,
-        hardQuestions: 0,
-        bloomCoverage: { recall: 0, understanding: 0, apply: 0 }
-      });
+    if (availableQuestions.length === 0 || numQuestionCount === 0) {
+      setPreviewQuestions([]);
       return;
     }
 
-    // Show the minimum between requested and available
-    const maxPossible = Math.min(numQuestionCount, actualTotal);
+    // Filter questions by current selection (same logic as backend)
+    let filteredQuestions = [...availableQuestions];
     
-    setPreview({
-      totalQuestions: maxPossible,
-      easyQuestions: Math.min(Math.round((maxPossible * numEasyPercentage) / 100), easyCount),
-      mediumQuestions: Math.min(Math.round((maxPossible * numMediumPercentage) / 100), mediumCount),
-      hardQuestions: Math.min(Math.round((maxPossible * numHardPercentage) / 100), hardCount),
-      bloomCoverage: {
-        recall: Math.round((availableQuestions.filter((q: any) => q.bloomLevel === 'recall').length / actualTotal) * 100),
-        understanding: Math.round((availableQuestions.filter((q: any) => q.bloomLevel === 'understanding').length / actualTotal) * 100),
-        apply: Math.round((availableQuestions.filter((q: any) => q.bloomLevel === 'apply').length / actualTotal) * 100)
-      }
+    // Separate by difficulty
+    const easyQuestions = filteredQuestions.filter(q => q.difficulty === 'easy');
+    const mediumQuestions = filteredQuestions.filter(q => q.difficulty === 'medium');
+    const hardQuestions = filteredQuestions.filter(q => q.difficulty === 'hard');
+    
+    // Calculate target counts
+    const easyCount = Math.round((numQuestionCount * numEasyPercentage) / 100);
+    const mediumCount = Math.round((numQuestionCount * numMediumPercentage) / 100);
+    const hardCount = Math.round((numQuestionCount * numHardPercentage) / 100);
+    
+    // Select questions (shuffle for variety)
+    const selectedQuestions: Question[] = [];
+    
+    // Select easy questions
+    const shuffledEasy = [...easyQuestions].sort(() => Math.random() - 0.5);
+    selectedQuestions.push(...shuffledEasy.slice(0, Math.min(easyCount, easyQuestions.length)));
+    
+    // Select medium questions
+    const shuffledMedium = [...mediumQuestions].sort(() => Math.random() - 0.5);
+    selectedQuestions.push(...shuffledMedium.slice(0, Math.min(mediumCount, mediumQuestions.length)));
+    
+    // Select hard questions
+    const shuffledHard = [...hardQuestions].sort(() => Math.random() - 0.5);
+    selectedQuestions.push(...shuffledHard.slice(0, Math.min(hardCount, hardQuestions.length)));
+    
+    // Fill remaining slots with any available questions
+    const remaining = numQuestionCount - selectedQuestions.length;
+    if (remaining > 0) {
+      const unusedQuestions = filteredQuestions.filter(q => !selectedQuestions.find(sq => sq.id === q.id));
+      const shuffledUnused = [...unusedQuestions].sort(() => Math.random() - 0.5);
+      selectedQuestions.push(...shuffledUnused.slice(0, remaining));
+    }
+    
+    setPreviewQuestions(selectedQuestions.slice(0, numQuestionCount));
+  };
+
+  const updatePreview = (currentConfig: QuizConfig) => {
+    // This function now just updates simple preview data
+    // The actual question selection is handled by generatePreviewQuestions
+  };
+
+  const replaceQuestion = (questionToReplace: Question) => {
+    // Find available questions that can replace this one (same difficulty, not already selected)
+    const availableReplacements = availableQuestions.filter(q => 
+      q.difficulty === questionToReplace.difficulty && 
+      !previewQuestions.find(pq => pq.id === q.id)
+    );
+    
+    if (availableReplacements.length === 0) {
+      toast({
+        title: "No Replacement Available",
+        description: `No other ${questionToReplace.difficulty} questions available to replace this one.`,
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Select a random replacement
+    const replacement = availableReplacements[Math.floor(Math.random() * availableReplacements.length)];
+    
+    // Replace the question in preview
+    setPreviewQuestions(prev => 
+      prev.map(q => q.id === questionToReplace.id ? replacement : q)
+    );
+    
+    toast({
+      title: "Question Replaced",
+      description: `Replaced with another ${replacement.difficulty} question.`,
     });
   };
+
+  // Update preview whenever config or available questions change
+  useEffect(() => {
+    updatePreview(config);
+    generatePreviewQuestions(config);
+  }, [config, availableQuestions]);
 
   const handleChapterToggle = (chapterId: string, checked: boolean) => {
     const newChapters = checked
@@ -705,37 +753,152 @@ export default function QuizGenerator() {
             <div className="bg-gray-50 rounded-lg p-6">
               <h4 className="text-lg font-medium text-gray-900 mb-4">Quiz Preview</h4>
               <div className="space-y-4">
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="text-sm font-medium text-gray-900 mb-3">
-                      Bloom's Taxonomy Coverage
-                    </div>
-                    <div className="space-y-2">
-                      {Object.entries(preview.bloomCoverage).map(([level, percentage]) => (
-                        <div key={level} className="flex items-center justify-between text-sm">
-                          <span className="text-gray-600 capitalize">{level}</span>
-                          <div className="w-20 bg-gray-200 rounded-full h-2">
-                            <div 
-                              className="bg-blue-500 h-2 rounded-full transition-all"
-                              style={{ width: `${percentage}%` }}
-                              data-testid={`bar-bloom-${level}`}
-                            />
+                {/* Quiz Composition Analysis */}
+                <div className="grid grid-cols-2 gap-4">
+                  <Card>
+                    <CardContent className="p-4">
+                      <div className="text-sm font-medium text-gray-900 mb-3">
+                        Difficulty Distribution
+                      </div>
+                      <div className="space-y-2">
+                        {previewQuestions.length > 0 ? (
+                          <>
+                            <div className="flex justify-between items-center text-sm">
+                              <span className="text-green-600">Easy</span>
+                              <span className="font-medium">
+                                {previewQuestions.filter(q => q.difficulty === 'easy').length} 
+                                ({Math.round((previewQuestions.filter(q => q.difficulty === 'easy').length / previewQuestions.length) * 100)}%)
+                              </span>
+                            </div>
+                            <div className="flex justify-between items-center text-sm">
+                              <span className="text-yellow-600">Medium</span>
+                              <span className="font-medium">
+                                {previewQuestions.filter(q => q.difficulty === 'medium').length} 
+                                ({Math.round((previewQuestions.filter(q => q.difficulty === 'medium').length / previewQuestions.length) * 100)}%)
+                              </span>
+                            </div>
+                            <div className="flex justify-between items-center text-sm">
+                              <span className="text-red-600">Hard</span>
+                              <span className="font-medium">
+                                {previewQuestions.filter(q => q.difficulty === 'hard').length} 
+                                ({Math.round((previewQuestions.filter(q => q.difficulty === 'hard').length / previewQuestions.length) * 100)}%)
+                              </span>
+                            </div>
+                          </>
+                        ) : (
+                          <p className="text-sm text-gray-500">No questions selected</p>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardContent className="p-4">
+                      <div className="text-sm font-medium text-gray-900 mb-3">
+                        Bloom's Taxonomy Distribution
+                      </div>
+                      <div className="space-y-2">
+                        {previewQuestions.length > 0 ? (
+                          <>
+                            <div className="flex justify-between items-center text-sm">
+                              <span className="text-blue-600">Recall</span>
+                              <span className="font-medium">
+                                {previewQuestions.filter(q => q.bloomLevel === 'recall').length} 
+                                ({Math.round((previewQuestions.filter(q => q.bloomLevel === 'recall').length / previewQuestions.length) * 100)}%)
+                              </span>
+                            </div>
+                            <div className="flex justify-between items-center text-sm">
+                              <span className="text-purple-600">Understanding</span>
+                              <span className="font-medium">
+                                {previewQuestions.filter(q => q.bloomLevel === 'understanding').length} 
+                                ({Math.round((previewQuestions.filter(q => q.bloomLevel === 'understanding').length / previewQuestions.length) * 100)}%)
+                              </span>
+                            </div>
+                            <div className="flex justify-between items-center text-sm">
+                              <span className="text-green-600">Apply</span>
+                              <span className="font-medium">
+                                {previewQuestions.filter(q => q.bloomLevel === 'apply').length} 
+                                ({Math.round((previewQuestions.filter(q => q.bloomLevel === 'apply').length / previewQuestions.length) * 100)}%)
+                              </span>
+                            </div>
+                          </>
+                        ) : (
+                          <p className="text-sm text-gray-500">No questions selected</p>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Selected Questions Display */}
+                {previewQuestions.length > 0 && (
+                  <Card>
+                    <CardContent className="p-4">
+                      <div className="text-sm font-medium text-gray-900 mb-3">
+                        Selected Questions ({previewQuestions.length})
+                      </div>
+                      <div className="space-y-3 max-h-96 overflow-y-auto">
+                        {previewQuestions.map((question, index) => (
+                          <div key={question.id} className="border rounded-lg p-3 bg-white">
+                            <div className="flex justify-between items-start mb-2">
+                              <div className="flex items-center space-x-2">
+                                <span className="text-xs font-medium px-2 py-1 rounded-full bg-gray-100">
+                                  Q{index + 1}
+                                </span>
+                                <span className={`text-xs px-2 py-1 rounded-full font-medium ${
+                                  question.difficulty === 'easy' ? 'bg-green-100 text-green-700' :
+                                  question.difficulty === 'medium' ? 'bg-yellow-100 text-yellow-700' :
+                                  'bg-red-100 text-red-700'
+                                }`}>
+                                  {question.difficulty}
+                                </span>
+                                <span className={`text-xs px-2 py-1 rounded-full font-medium ${
+                                  question.bloomLevel === 'recall' ? 'bg-blue-100 text-blue-700' :
+                                  question.bloomLevel === 'understanding' ? 'bg-purple-100 text-purple-700' :
+                                  'bg-green-100 text-green-700'
+                                }`}>
+                                  {question.bloomLevel}
+                                </span>
+                              </div>
+                              <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                onClick={() => replaceQuestion(question)}
+                                className="text-blue-600 hover:text-blue-700"
+                                data-testid={`button-replace-question-${index}`}
+                              >
+                                <RotateCcw className="w-4 h-4 mr-1" />
+                                Replace
+                              </Button>
+                            </div>
+                            <div className="text-sm text-gray-700 mb-2">
+                              <div className="font-medium">{question.questionText}</div>
+                              {question.optionA && (
+                                <div className="mt-1 text-xs text-gray-500 space-y-0.5">
+                                  <div>A) {question.optionA}</div>
+                                  <div>B) {question.optionB}</div>
+                                  <div>C) {question.optionC}</div>
+                                  <div>D) {question.optionD}</div>
+                                  <div className="font-medium text-green-600">Answer: {question.correctAnswer}</div>
+                                </div>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
 
                 <div className="flex space-x-3">
                   <Button 
                     variant="outline" 
                     className="flex-1"
-                    onClick={regenerateQuiz}
+                    onClick={() => generatePreviewQuestions(config)}
                     data-testid="button-regenerate"
                   >
                     <RotateCcw className="w-4 h-4 mr-2" />
-                    Regenerate
+                    Regenerate Preview
                   </Button>
                   <Button 
                     className="flex-1 bg-primary text-white hover:bg-primary/90"
