@@ -31,6 +31,19 @@ export const users = pgTable("users", {
   parentEmail: text("parent_email"),
   parentPhone: text("parent_phone"),
   updatedAt: timestamp("updated_at").defaultNow(),
+  // System email configuration
+  systemEmail: text("system_email"), // Email address to send from
+});
+
+// System settings table for email configuration
+export const systemSettings = pgTable("system_settings", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  key: text("key").notNull().unique(),
+  value: text("value").notNull(),
+  description: text("description"),
+  createdBy: uuid("created_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 export const subjects = pgTable("subjects", {
@@ -473,3 +486,12 @@ export type InsertClass = z.infer<typeof insertClassSchema>;
 
 export type ClassEnrollment = typeof classEnrollments.$inferSelect;
 export type InsertClassEnrollment = z.infer<typeof insertClassEnrollmentSchema>;
+
+// System settings types
+export const insertSystemSettingSchema = createInsertSchema(systemSettings).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertSystemSetting = z.infer<typeof insertSystemSettingSchema>;
+export type SystemSetting = typeof systemSettings.$inferSelect;
