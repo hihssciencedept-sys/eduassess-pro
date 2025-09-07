@@ -92,14 +92,19 @@ export default function QuizManagement() {
       return response;
     },
     onSuccess: () => {
+      // Invalidate all quiz-related caches for real-time data synchronization
       queryClient.invalidateQueries({ queryKey: ["/api/quizzes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/quizzes/archived"] });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard/activities"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/classes"] }); // Class assignment data
+      queryClient.invalidateQueries({ queryKey: ["/api/subjects"] }); // Subject statistics
+      queryClient.invalidateQueries({ queryKey: ["/api/chapters/stats"] }); // Chapter question counts
       setDeleteDialogOpen(false);
       setSelectedQuizForDeletion(null);
       toast({
         title: "Quiz Deleted",
-        description: "Quiz has been successfully deleted.",
+        description: "Quiz and all related data have been successfully deleted.",
       });
     },
     onError: () => {

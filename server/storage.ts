@@ -769,6 +769,27 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteQuiz(id: string): Promise<void> {
+    // Handle cascading deletes in correct order to avoid foreign key constraint violations
+    
+    // 1. First, get all student quiz attempts for this quiz to clean up answers
+    const attempts = await db
+      .select({ id: studentQuizAttempts.id })
+      .from(studentQuizAttempts)
+      .where(eq(studentQuizAttempts.quizId, id));
+    
+    // 2. Delete all student answers for attempts related to this quiz
+    if (attempts.length > 0) {
+      const attemptIds = attempts.map(a => a.id);
+      await db.delete(studentAnswers).where(inArray(studentAnswers.attemptId, attemptIds));
+    }
+    
+    // 3. Delete all student quiz attempts for this quiz
+    await db.delete(studentQuizAttempts).where(eq(studentQuizAttempts.quizId, id));
+    
+    // 4. Delete all quiz questions for this quiz
+    await db.delete(quizQuestions).where(eq(quizQuestions.quizId, id));
+    
+    // 5. Finally, delete the quiz itself
     await db.delete(quizzes).where(eq(quizzes.id, id));
   }
 
