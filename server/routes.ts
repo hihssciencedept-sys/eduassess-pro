@@ -2442,6 +2442,116 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Send report notifications to all parents in a class
+  app.post('/api/reports/send-parent-notifications', isAuthenticated, async (req: any, res) => {
+    try {
+      const { classId, shareUrl, reportType } = req.body;
+
+      // Get system email setting
+      const systemEmailSetting = await storage.getSystemSetting('system_email');
+      if (!systemEmailSetting) {
+        return res.status(400).json({ message: 'System email not configured. Please set up your sending email address first.' });
+      }
+
+      // Get all students in the class
+      const students = await storage.getClassStudents(classId);
+      if (!students || students.length === 0) {
+        return res.status(404).json({ message: 'No students found in this class' });
+      }
+
+      // Get class information for the email
+      const classInfo = await storage.getClass(classId);
+      const className = classInfo?.name || 'Your Class';
+
+      // Filter students who have parent email addresses
+      const studentsWithParentEmails = students.filter(student => student.parentEmail);
+      
+      if (studentsWithParentEmails.length === 0) {
+        return res.status(400).json({ message: 'No parent email addresses found for students in this class' });
+      }
+
+      // Send emails to all parents
+      let emailsSent = 0;
+      let emailsFailed = 0;
+
+      for (const student of studentsWithParentEmails) {
+        const emailContent = `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #333;">Student Performance Report Available</h2>
+            <p>Dear Parent/Guardian,</p>
+            <p>A new <strong>${reportType}</strong> performance report is now available for your child <strong>${student.name}</strong> in class <strong>${className}</strong>.</p>
+            
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center;">
+              <h3 style="margin: 0 0 15px 0; color: #2563eb;">Access Your Child's Report</h3>
+              <a href="${shareUrl}" style="display: inline-block; background: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">View Performance Report</a>
+            </div>
+            
+            <p><strong>How to access the report:</strong></p>
+            <ol style="color: #666;">
+              <li>Click the button above or visit: <a href="${shareUrl}">${shareUrl}</a></li>
+              <li>Enter your child's email address: <strong>${student.email}</strong></li>
+              <li>View the detailed performance analysis</li>
+            </ol>
+            
+            <p style="color: #666; font-size: 14px;">This report contains detailed information about your child's academic performance, learning objectives mastery, and personalized recommendations for improvement.</p>
+            
+            <p>If you have any questions about the report, please don't hesitate to contact us.</p>
+            
+            <p>Best regards,<br>
+            <strong>EduAssess Pro Academic Team</strong></p>
+            
+            <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">
+            <p style="color: #999; font-size: 12px;">This is an automated notification. Please do not reply to this email.</p>
+          </div>
+        `;
+
+        const success = await sendEmail({
+          to: student.parentEmail!,
+          from: systemEmailSetting.value,
+          subject: `${reportType} Performance Report Available for ${student.name}`,
+          html: emailContent,
+          text: `
+            Student Performance Report Available
+            
+            Dear Parent/Guardian,
+            
+            A new ${reportType} performance report is now available for your child ${student.name} in class ${className}.
+            
+            To access the report:
+            1. Visit: ${shareUrl}
+            2. Enter your child's email address: ${student.email}
+            3. View the detailed performance analysis
+            
+            This report contains detailed information about your child's academic performance, learning objectives mastery, and personalized recommendations for improvement.
+            
+            If you have any questions about the report, please don't hesitate to contact us.
+            
+            Best regards,
+            EduAssess Pro Academic Team
+          `
+        });
+
+        if (success) {
+          emailsSent++;
+        } else {
+          emailsFailed++;
+        }
+      }
+
+      res.json({
+        message: 'Parent notifications processed',
+        emailsSent,
+        emailsFailed,
+        totalParents: studentsWithParentEmails.length,
+        studentsWithoutParentEmails: students.length - studentsWithParentEmails.length
+      });
+
+    } catch (error) {
+      console.error('Error sending parent notifications:', error);
+      res.status(500).json({ message: 'Failed to send parent notifications' });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

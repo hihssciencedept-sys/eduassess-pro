@@ -84,22 +84,27 @@ export default function StudentPerformanceReporting() {
     enabled: !!selectedStudentId && !!selectedClassId,
   });
 
-  // Email sending mutation
-  const sendEmailMutation = useMutation({
-    mutationFn: async (emailData: { studentIds: string[]; recipients: 'students' | 'parents' | 'both' }) => {
-      const response = await apiRequest("POST", "/api/reports/send-email", emailData);
-      return response.json();
+  // Email sending mutation for parent notifications
+  const sendParentEmailsMutation = useMutation({
+    mutationFn: async (emailData: { classId: string; shareUrl: string; reportType: string }) => {
+      return apiRequest(
+        "/api/reports/send-parent-notifications", 
+        {
+          method: "POST",
+          body: JSON.stringify(emailData),
+        }
+      );
     },
-    onSuccess: () => {
+    onSuccess: (response: any) => {
       toast({
-        title: "Reports Sent Successfully",
-        description: "Performance reports have been sent via email.",
+        title: "Parent Notifications Sent",
+        description: `Successfully sent report links to ${response.emailsSent || 'all'} parents.`,
       });
     },
-    onError: () => {
+    onError: (error: any) => {
       toast({
-        title: "Error",
-        description: "Failed to send reports. Please try again.",
+        title: "Email Sending Failed",
+        description: error.message || "Failed to send notifications to parents. Please try again.",
         variant: "destructive",
       });
     },
@@ -245,16 +250,27 @@ export default function StudentPerformanceReporting() {
                     } else if (selectedReportType !== "topical") {
                       shareUrl += `?reportType=${selectedReportType}`;
                     }
+                    
+                    // Copy to clipboard
                     navigator.clipboard.writeText(shareUrl);
+                    
+                    // Send emails to all parents in the class
+                    sendParentEmailsMutation.mutate({
+                      classId: selectedClassId,
+                      shareUrl: shareUrl,
+                      reportType: selectedReportType
+                    });
+                    
                     toast({
-                      title: "Share Link Copied!",
-                      description: `The shareable ${selectedReportType} report link has been copied to your clipboard. You can now distribute it to parents.`,
+                      title: "Share Link Created!",
+                      description: `The shareable ${selectedReportType} report link has been copied to your clipboard and emails are being sent to all parents.`,
                     });
                   }}
+                  disabled={sendParentEmailsMutation.isPending}
                   data-testid="button-share-link"
                 >
                   <Send className="w-4 h-4 mr-2" />
-                  Create Share Link
+                  {sendParentEmailsMutation.isPending ? "Sending Emails..." : "Create Share Link & Email Parents"}
                 </Button>
               </div>
             </CardContent>
