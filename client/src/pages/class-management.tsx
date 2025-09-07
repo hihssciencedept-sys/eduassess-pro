@@ -197,11 +197,13 @@ export default function ClassManagement() {
   });
 
   const updateStudentMutation = useMutation({
-    mutationFn: async (data: { id: string; name: string; email: string; currentClassId?: string }) => {
+    mutationFn: async (data: { id: string; name: string; email: string; parentEmail?: string; parentPhone?: string; currentClassId?: string }) => {
       // Handle class changes - first update student info, then handle enrollment
       const response = await apiRequest("PUT", `/api/students/${data.id}`, {
         name: data.name,
-        email: data.email
+        email: data.email,
+        parentEmail: data.parentEmail,
+        parentPhone: data.parentPhone
       });
       
       // If class changed, handle enrollment changes
@@ -691,7 +693,7 @@ export default function ClassManagement() {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="student-email">Email</Label>
+                    <Label htmlFor="student-email">Student Email</Label>
                     <Input
                       id="student-email"
                       type="email"
@@ -702,6 +704,28 @@ export default function ClassManagement() {
                     />
                   </div>
                   <div>
+                    <Label htmlFor="parent-email">Parent Email</Label>
+                    <Input
+                      id="parent-email"
+                      type="email"
+                      value={newStudent.parentEmail || ""}
+                      onChange={(e) => setNewStudent({ ...newStudent, parentEmail: e.target.value })}
+                      placeholder="parent@email.com"
+                      data-testid="input-parent-email"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="parent-phone">Parent Phone (Optional)</Label>
+                    <Input
+                      id="parent-phone"
+                      type="tel"
+                      value={newStudent.parentPhone || ""}
+                      onChange={(e) => setNewStudent({ ...newStudent, parentPhone: e.target.value })}
+                      placeholder="+1-555-123-4567"
+                      data-testid="input-parent-phone"
+                    />
+                  </div>
+                  <div className="md:col-span-2">
                     <Label htmlFor="student-class">Class (Optional)</Label>
                     <Select
                       value={newStudent.classId || ""}
@@ -754,6 +778,11 @@ export default function ClassManagement() {
                         <p className="text-sm text-gray-500">
                           {student.email}
                         </p>
+                        {student.parentEmail && (
+                          <p className="text-xs text-green-600">
+                            Parent: {student.parentEmail}
+                          </p>
+                        )}
                         {student.enrollments && student.enrollments.length > 0 && (
                           <p className="text-xs text-blue-600 mt-1">
                             Classes: {student.enrollments.map((e: any) => `${e.class.name} (${e.class.subject.name})`).join(', ')}
@@ -797,7 +826,7 @@ export default function ClassManagement() {
             <h3 className="text-lg font-semibold mb-4">Edit Student</h3>
             <div className="space-y-4">
               <div>
-                <Label htmlFor="edit-student-name">Name</Label>
+                <Label htmlFor="edit-student-name">Full Name</Label>
                 <Input
                   id="edit-student-name"
                   value={editingStudent.name}
@@ -806,13 +835,35 @@ export default function ClassManagement() {
                 />
               </div>
               <div>
-                <Label htmlFor="edit-student-email">Email</Label>
+                <Label htmlFor="edit-student-email">Student Email</Label>
                 <Input
                   id="edit-student-email"
                   type="email"
                   value={editingStudent.email}
                   onChange={(e) => setEditingStudent({ ...editingStudent, email: e.target.value })}
                   data-testid="input-edit-student-email"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-parent-email">Parent Email</Label>
+                <Input
+                  id="edit-parent-email"
+                  type="email"
+                  value={editingStudent.parentEmail || ""}
+                  onChange={(e) => setEditingStudent({ ...editingStudent, parentEmail: e.target.value })}
+                  placeholder="parent@email.com"
+                  data-testid="input-edit-parent-email"
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-parent-phone">Parent Phone (Optional)</Label>
+                <Input
+                  id="edit-parent-phone"
+                  type="tel"
+                  value={editingStudent.parentPhone || ""}
+                  onChange={(e) => setEditingStudent({ ...editingStudent, parentPhone: e.target.value })}
+                  placeholder="+1-555-123-4567"
+                  data-testid="input-edit-parent-phone"
                 />
               </div>
               <div>
@@ -847,6 +898,8 @@ export default function ClassManagement() {
                     id: editingStudent.id,
                     name: editingStudent.name,
                     email: editingStudent.email,
+                    parentEmail: editingStudent.parentEmail,
+                    parentPhone: editingStudent.parentPhone,
                     currentClassId: editingStudent.currentClassId
                   })}
                   disabled={updateStudentMutation.isPending}
