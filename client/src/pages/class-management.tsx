@@ -343,10 +343,10 @@ export default function ClassManagement() {
   };
 
   const downloadStudentTemplate = () => {
-    const csvContent = 'name,email,class_name\n' +
-      'John Smith,john.smith@school.edu,Class 10A\n' +
-      'Jane Doe,jane.doe@school.edu,Class 10B\n' +
-      'Alice Johnson,alice.johnson@school.edu,Class 10A\n';
+    const csvContent = 'name,email,parent_email,parent_phone,class_name\n' +
+      'John Smith,john.smith@school.edu,parent.smith@email.com,+1-555-123-4567,Class 10A\n' +
+      'Jane Doe,jane.doe@school.edu,parent.doe@email.com,+1-555-234-5678,Class 10B\n' +
+      'Alice Johnson,alice.johnson@school.edu,parent.johnson@email.com,+1-555-345-6789,Class 10A\n';
 
     const blob = new Blob([csvContent], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);

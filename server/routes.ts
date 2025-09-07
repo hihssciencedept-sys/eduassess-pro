@@ -2135,11 +2135,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const cleanValues = values.map(v => v.replace(/^["']|["']$/g, ''));
 
           if (cleanValues.length < 2) {
-            errors.push(`Row ${i + 1}: Insufficient columns (expected: name,email,class_name)`);
+            errors.push(`Row ${i + 1}: Insufficient columns (expected: name,email,parent_email,parent_phone,class_name)`);
             continue;
           }
 
-          const [name, email, className] = cleanValues;
+          const [name, email, parentEmail, parentPhone, className] = cleanValues;
 
           if (!name || !email) {
             errors.push(`Row ${i + 1}: Missing required fields`);
@@ -2162,6 +2162,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           students.push({
             name,
             email,
+            parentEmail: parentEmail || undefined,
+            parentPhone: parentPhone || undefined,
             password: email, // Default password as email
             role: "student",
             classId
