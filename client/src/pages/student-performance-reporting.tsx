@@ -87,13 +87,7 @@ export default function StudentPerformanceReporting() {
   // Email sending mutation for parent notifications
   const sendParentEmailsMutation = useMutation({
     mutationFn: async (emailData: { classId: string; shareUrl: string; reportType: string }) => {
-      return apiRequest(
-        "/api/reports/send-parent-notifications", 
-        {
-          method: "POST",
-          body: JSON.stringify(emailData),
-        }
-      );
+      return apiRequest("POST", "/api/reports/send-parent-notifications", emailData);
     },
     onSuccess: (response: any) => {
       toast({
