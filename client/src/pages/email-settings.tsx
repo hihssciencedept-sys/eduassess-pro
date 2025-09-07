@@ -33,6 +33,21 @@ export default function EmailSettings() {
   // Fetch system email setting
   const { data: systemEmailSetting, isLoading: isLoadingSettings } = useQuery({
     queryKey: ['/api/settings/system_email'],
+    queryFn: async () => {
+      try {
+        const response = await fetch('/api/settings/system_email');
+        if (response.status === 404) {
+          return null; // Setting doesn't exist yet
+        }
+        if (!response.ok) {
+          throw new Error('Failed to fetch system email setting');
+        }
+        return response.json();
+      } catch (error) {
+        console.log('System email setting not found, will create new one');
+        return null;
+      }
+    },
   });
 
   // Form for email configuration
@@ -65,26 +80,14 @@ export default function EmailSettings() {
     mutationFn: async (data: EmailConfig) => {
       if (systemEmailSetting) {
         // Update existing setting
-        return apiRequest(
-          `/api/settings/system_email`,
-          {
-            method: "PUT",
-            body: JSON.stringify({ value: data.systemEmail }),
-          }
-        );
+        return apiRequest("PUT", `/api/settings/system_email`, { value: data.systemEmail });
       } else {
         // Create new setting
-        return apiRequest(
-          "/api/settings",
-          {
-            method: "POST",
-            body: JSON.stringify({
-              key: "system_email",
-              value: data.systemEmail,
-              description: "System email address for sending emails",
-            }),
-          }
-        );
+        return apiRequest("POST", "/api/settings", {
+          key: "system_email",
+          value: data.systemEmail,
+          description: "System email address for sending emails",
+        });
       }
     },
     onSuccess: () => {
@@ -106,18 +109,12 @@ export default function EmailSettings() {
   // Mutation to send test email
   const sendTestEmailMutation = useMutation({
     mutationFn: async (data: TestEmail) => {
-      return apiRequest(
-        "/api/email/send",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            to: data.to,
-            subject: data.subject,
-            text: data.message,
-            html: `<p>${data.message.replace(/\n/g, '<br>')}</p>`,
-          }),
-        }
-      );
+      return apiRequest("POST", "/api/email/send", {
+        to: data.to,
+        subject: data.subject,
+        text: data.message,
+        html: `<p>${data.message.replace(/\n/g, '<br>')}</p>`,
+      });
     },
     onSuccess: () => {
       toast({
