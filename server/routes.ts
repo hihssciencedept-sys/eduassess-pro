@@ -6,8 +6,9 @@ import bcrypt from "bcrypt";
 import { 
   insertUserSchema, insertSubjectSchema, insertChapterSchema, insertLearningObjectiveSchema,
   insertQuestionSchema, updateQuestionSchema, insertQuizSchema, insertStudentQuizAttemptSchema, insertStudentAnswerSchema,
-  insertClassSchema
+  insertClassSchema, insertSystemSettingSchema
 } from "@shared/schema";
+import { sendEmail, sendQuizResultEmail, sendReportEmail } from "./services/email";
 import multer from "multer";
 import AdmZip from "adm-zip";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
@@ -2288,6 +2289,156 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Validate student error:", error);
       res.status(500).json({ message: "Failed to validate student" });
+    }
+  });
+
+  // System settings routes
+  app.get('/api/settings', isAuthenticated, async (req: any, res) => {
+    try {
+      const settings = await storage.getAllSystemSettings();
+      res.json(settings);
+    } catch (error) {
+      console.error('Error fetching settings:', error);
+      res.status(500).json({ message: 'Failed to fetch settings' });
+    }
+  });
+
+  app.get('/api/settings/:key', isAuthenticated, async (req: any, res) => {
+    try {
+      const setting = await storage.getSystemSetting(req.params.key);
+      if (!setting) {
+        return res.status(404).json({ message: 'Setting not found' });
+      }
+      res.json(setting);
+    } catch (error) {
+      console.error('Error fetching setting:', error);
+      res.status(500).json({ message: 'Failed to fetch setting' });
+    }
+  });
+
+  app.post('/api/settings', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = (req.session as any).userId;
+      const validatedData = insertSystemSettingSchema.parse({
+        ...req.body,
+        createdBy: userId
+      });
+      
+      const setting = await storage.setSystemSetting(validatedData);
+      res.json(setting);
+    } catch (error) {
+      console.error('Error creating setting:', error);
+      res.status(500).json({ message: 'Failed to create setting' });
+    }
+  });
+
+  app.put('/api/settings/:key', isAuthenticated, async (req: any, res) => {
+    try {
+      const { value } = req.body;
+      const setting = await storage.updateSystemSetting(req.params.key, value);
+      res.json(setting);
+    } catch (error) {
+      console.error('Error updating setting:', error);
+      res.status(500).json({ message: 'Failed to update setting' });
+    }
+  });
+
+  app.delete('/api/settings/:key', isAuthenticated, async (req: any, res) => {
+    try {
+      await storage.deleteSystemSetting(req.params.key);
+      res.json({ message: 'Setting deleted successfully' });
+    } catch (error) {
+      console.error('Error deleting setting:', error);
+      res.status(500).json({ message: 'Failed to delete setting' });
+    }
+  });
+
+  // Email routes
+  app.post('/api/email/send', isAuthenticated, async (req: any, res) => {
+    try {
+      const { to, subject, text, html } = req.body;
+      
+      // Get system email setting
+      const systemEmailSetting = await storage.getSystemSetting('system_email');
+      if (!systemEmailSetting) {
+        return res.status(400).json({ message: 'System email not configured. Please set up your sending email address first.' });
+      }
+
+      const success = await sendEmail({
+        to,
+        from: systemEmailSetting.value,
+        subject,
+        text,
+        html
+      });
+
+      if (success) {
+        res.json({ message: 'Email sent successfully' });
+      } else {
+        res.status(500).json({ message: 'Failed to send email' });
+      }
+    } catch (error) {
+      console.error('Error sending email:', error);
+      res.status(500).json({ message: 'Failed to send email' });
+    }
+  });
+
+  app.post('/api/email/send-quiz-result', isAuthenticated, async (req: any, res) => {
+    try {
+      const { studentEmail, studentName, quizTitle, score, totalQuestions } = req.body;
+      
+      // Get system email setting
+      const systemEmailSetting = await storage.getSystemSetting('system_email');
+      if (!systemEmailSetting) {
+        return res.status(400).json({ message: 'System email not configured. Please set up your sending email address first.' });
+      }
+
+      const success = await sendQuizResultEmail(
+        studentEmail,
+        systemEmailSetting.value,
+        studentName,
+        quizTitle,
+        score,
+        totalQuestions
+      );
+
+      if (success) {
+        res.json({ message: 'Quiz result email sent successfully' });
+      } else {
+        res.status(500).json({ message: 'Failed to send quiz result email' });
+      }
+    } catch (error) {
+      console.error('Error sending quiz result email:', error);
+      res.status(500).json({ message: 'Failed to send quiz result email' });
+    }
+  });
+
+  app.post('/api/email/send-report', isAuthenticated, async (req: any, res) => {
+    try {
+      const { recipientEmail, recipientName, reportType, reportContent } = req.body;
+      
+      // Get system email setting
+      const systemEmailSetting = await storage.getSystemSetting('system_email');
+      if (!systemEmailSetting) {
+        return res.status(400).json({ message: 'System email not configured. Please set up your sending email address first.' });
+      }
+
+      const success = await sendReportEmail(
+        recipientEmail,
+        systemEmailSetting.value,
+        recipientName,
+        reportType,
+        reportContent
+      );
+
+      if (success) {
+        res.json({ message: 'Report email sent successfully' });
+      } else {
+        res.status(500).json({ message: 'Failed to send report email' });
+      }
+    } catch (error) {
+      console.error('Error sending report email:', error);
+      res.status(500).json({ message: 'Failed to send report email' });
     }
   });
 
