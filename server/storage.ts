@@ -1,12 +1,12 @@
 import { 
   users, subjects, chapters, learningObjectives, questions, quizzes, quizQuestions,
-  studentQuizAttempts, studentAnswers, studentProgress, classes, classEnrollments,
+  studentQuizAttempts, studentAnswers, studentProgress, classes, classEnrollments, systemSettings,
   type User, type InsertUser, type UpsertUser, type Subject, type InsertSubject, type Chapter, type InsertChapter,
   type LearningObjective, type InsertLearningObjective, type Question, type InsertQuestion,
   type Quiz, type InsertQuiz, type QuizQuestion, type InsertQuizQuestion,
   type StudentQuizAttempt, type InsertStudentQuizAttempt, type StudentAnswer, type InsertStudentAnswer,
   type StudentProgress, type InsertStudentProgress, type Class, type InsertClass, 
-  type ClassEnrollment, type InsertClassEnrollment
+  type ClassEnrollment, type InsertClassEnrollment, type SystemSetting, type InsertSystemSetting
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, inArray, sql, getTableColumns } from "drizzle-orm";
@@ -127,6 +127,13 @@ export interface IStorage {
   getQuizzesByClass(classId: string): Promise<Quiz[]>;
   getStudents(): Promise<User[]>;
   updateStudent(id: string, data: Partial<User>): Promise<User>;
+
+  // System settings operations
+  getSystemSetting(key: string): Promise<SystemSetting | undefined>;
+  setSystemSetting(setting: InsertSystemSetting): Promise<SystemSetting>;
+  updateSystemSetting(key: string, value: string): Promise<SystemSetting>;
+  deleteSystemSetting(key: string): Promise<void>;
+  getAllSystemSettings(): Promise<SystemSetting[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2296,6 +2303,33 @@ export class DatabaseStorage implements IStorage {
       .from(quizzes)
       .where(eq(quizzes.classId, classId))
       .orderBy(desc(quizzes.createdAt));
+  }
+
+  // System settings operations
+  async getSystemSetting(key: string): Promise<SystemSetting | undefined> {
+    const [setting] = await db.select().from(systemSettings).where(eq(systemSettings.key, key));
+    return setting;
+  }
+
+  async setSystemSetting(setting: InsertSystemSetting): Promise<SystemSetting> {
+    const [created] = await db.insert(systemSettings).values(setting).returning();
+    return created;
+  }
+
+  async updateSystemSetting(key: string, value: string): Promise<SystemSetting> {
+    const [updated] = await db.update(systemSettings).set({
+      value,
+      updatedAt: new Date(),
+    }).where(eq(systemSettings.key, key)).returning();
+    return updated;
+  }
+
+  async deleteSystemSetting(key: string): Promise<void> {
+    await db.delete(systemSettings).where(eq(systemSettings.key, key));
+  }
+
+  async getAllSystemSettings(): Promise<SystemSetting[]> {
+    return db.select().from(systemSettings);
   }
 
 }
