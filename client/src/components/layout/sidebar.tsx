@@ -1,7 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { 
   LayoutDashboard, HelpCircle, Zap, BarChart3, Users,
-  Settings, LogOut, GraduationCap, ChevronLeft, ChevronRight
+  Settings, LogOut, GraduationCap, ChevronLeft, ChevronRight, Mail
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ const teacherNavigation = [
   { name: "Quiz Generator", href: "/quiz-generator", icon: Zap },
   { name: "Student Reports", href: "/reports", icon: BarChart3 },
   { name: "Class Management", href: "/classes", icon: Users },
+  { name: "Email Settings", href: "/email-settings", icon: Mail },
 ];
 
 const studentNavigation = [

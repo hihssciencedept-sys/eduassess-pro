@@ -27,6 +27,7 @@ import Header from "@/components/layout/header";
 import Login from "@/pages/login";
 import Home from "@/pages/home";
 import Settings from "@/pages/settings";
+import EmailSettings from "@/pages/email-settings";
 import SharedReport from "@/pages/shared-report";
 
 function Router() {
@@ -194,6 +195,12 @@ function Router() {
               <Header />
               <main>
                 <Settings />
+              </main>
+            </Route>
+            <Route path="/email-settings">
+              <Header />
+              <main>
+                <EmailSettings />
               </main>
             </Route>
           </>
