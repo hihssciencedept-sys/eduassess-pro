@@ -20,6 +20,7 @@ const navigation = [
   { name: "Subject Management", href: "/subject-management", id: "subject-management" },
   { name: "Classes", href: "/classes", id: "classes" },
   { name: "Reports", href: "/reports", id: "reports" },
+  { name: "Email Settings", href: "/email-settings", id: "email-settings" },
 ];
 
 export default function Header() {
