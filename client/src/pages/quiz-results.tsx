@@ -58,9 +58,19 @@ export default function QuizResults() {
   // Generate remedial quiz mutation
   const generateRemedialQuizMutation = useMutation({
     mutationFn: async ({ studentId, quizId }: { studentId: string; quizId: string }) => {
-      return apiRequest(`/api/quizzes/${quizId}/remedial/${studentId}`, {
+      const response = await fetch(`/api/quizzes/${quizId}/remedial/${studentId}`, {
         method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
       });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to generate remedial quiz');
+      }
+      
+      return response.json();
     },
     onSuccess: () => {
       alert('Remedial quiz generated successfully! Students can find it in their quiz list.');
