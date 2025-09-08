@@ -1796,6 +1796,110 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Generate remedial quiz based on student's learning gaps
+  app.post("/api/quizzes/:quizId/remedial/:studentId", async (req, res) => {
+    try {
+      const { quizId, studentId } = req.params;
+      
+      // Get the original quiz to determine subject
+      const originalQuiz = await storage.getQuiz(quizId);
+      if (!originalQuiz) {
+        return res.status(404).json({ message: "Original quiz not found" });
+      }
+      
+      // Get student's learning gaps for this subject
+      const learningGaps = await storage.getLearningGaps(studentId, originalQuiz.subjectId);
+      const gaps = learningGaps.filter(gap => gap.hasGap && gap.questionsAttempted >= 1);
+      
+      if (gaps.length === 0) {
+        return res.status(400).json({ message: "No learning gaps found for remedial quiz generation" });
+      }
+      
+      // Generate questions for each learning gap (2 easy, 1 medium, 1 hard)
+      let allQuestions: string[] = [];
+      
+      for (const gap of gaps) {
+        const questionsResult = await storage.getQuestions({
+          learningObjectiveId: gap.learningObjectiveId,
+          subjectId: originalQuiz.subjectId
+        });
+        
+        // Filter by difficulty
+        const easyQuestions = questionsResult.questions.filter(q => q.difficulty === 'easy');
+        const mediumQuestions = questionsResult.questions.filter(q => q.difficulty === 'medium');
+        const hardQuestions = questionsResult.questions.filter(q => q.difficulty === 'hard');
+        
+        // Select 2 easy, 1 medium, 1 hard (or as many as available)
+        const selectedEasy = easyQuestions.slice(0, 2).map(q => q.id);
+        const selectedMedium = mediumQuestions.slice(0, 1).map(q => q.id);
+        const selectedHard = hardQuestions.slice(0, 1).map(q => q.id);
+        
+        allQuestions.push(...selectedEasy, ...selectedMedium, ...selectedHard);
+      }
+      
+      if (allQuestions.length === 0) {
+        return res.status(400).json({ message: "No suitable questions found for remedial quiz" });
+      }
+      
+      // Create remedial quiz
+      const remedialQuiz = await storage.createQuiz({
+        title: `Remedial Quiz - ${originalQuiz.title}`,
+        description: `Personalized remedial quiz based on learning gaps from ${originalQuiz.title}`,
+        subjectId: originalQuiz.subjectId,
+        chapterId: originalQuiz.chapterId,
+        timeLimit: Math.max(30, Math.ceil(allQuestions.length * 2)), // 2 minutes per question, minimum 30
+        totalPoints: allQuestions.length,
+        passingScore: 70,
+        isActive: true,
+        instructions: `This quiz focuses on areas where you need additional practice. Take your time and review the explanations.`,
+        easyPercentage: 50,
+        mediumPercentage: 25,
+        hardPercentage: 25,
+        createdBy: originalQuiz.createdBy
+      });
+      
+      // Add questions to the quiz
+      await storage.addQuestionsToQuiz(remedialQuiz.id, allQuestions);
+      
+      // Update total points based on actual question points
+      const quizQuestions = await storage.getQuizQuestions(remedialQuiz.id);
+      const totalPoints = quizQuestions.reduce((sum, qq) => sum + (qq.points || 1), 0);
+      await storage.updateQuiz(remedialQuiz.id, { totalPoints });
+      
+      // Get student's class to assign the quiz
+      // Find a class that matches the quiz's subject
+      const allClasses = await storage.getAllClasses();
+      let targetClass = null;
+      
+      for (const classItem of allClasses) {
+        if (classItem.subjectId === originalQuiz.subjectId) {
+          // Check if student is enrolled in this class
+          const classStudents = await storage.getStudentsByClass(classItem.id);
+          if (classStudents.some(s => s.id === studentId)) {
+            targetClass = classItem;
+            break;
+          }
+        }
+      }
+      
+      if (targetClass) {
+        await storage.assignQuizToClass(remedialQuiz.id, targetClass.id);
+      }
+      
+      res.json({
+        success: true,
+        message: "Remedial quiz generated successfully",
+        quiz: remedialQuiz,
+        questionsGenerated: allQuestions.length,
+        learningGapsAddressed: gaps.length
+      });
+      
+    } catch (error) {
+      console.error("Error generating remedial quiz:", error);
+      res.status(500).json({ message: "Failed to generate remedial quiz" });
+    }
+  });
+
   app.get("/api/students/:studentId/attempts", async (req, res) => {
     try {
       const attempts = await storage.getStudentAttempts(req.params.studentId);

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useRoute, Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   Users, Clock, TrendingUp, BarChart3, CheckCircle, 
   XCircle, Search, Calendar, ArrowLeft, Download,
-  User, Target, AlertCircle
+  User, Target, AlertCircle, BookOpen
 } from "lucide-react";
 import type { Quiz } from "@shared/schema";
 
@@ -53,6 +54,22 @@ export default function QuizResults() {
   const [match, params] = useRoute("/quiz-results/:id");
   const [searchQuery, setSearchQuery] = useState("");
   const [showIncompleteOnly, setShowIncompleteOnly] = useState(false);
+  
+  // Generate remedial quiz mutation
+  const generateRemedialQuizMutation = useMutation({
+    mutationFn: async ({ studentId, quizId }: { studentId: string; quizId: string }) => {
+      return apiRequest(`/api/quizzes/${quizId}/remedial/${studentId}`, {
+        method: 'POST',
+      });
+    },
+    onSuccess: () => {
+      alert('Remedial quiz generated successfully! Students can find it in their quiz list.');
+    },
+    onError: (error: any) => {
+      console.error('Error generating remedial quiz:', error);
+      alert('Failed to generate remedial quiz. Please try again.');
+    },
+  });
   
   const quizId = params?.id;
 
@@ -297,6 +314,7 @@ export default function QuizResults() {
                       <th className="text-left p-4 font-medium">Time</th>
                       <th className="text-left p-4 font-medium">Started</th>
                       <th className="text-left p-4 font-medium">Completed</th>
+                      <th className="text-left p-4 font-medium">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -365,6 +383,23 @@ export default function QuizResults() {
                                 <Calendar className="w-3 h-3" />
                                 <span>{formatDate(attempt.completedAt)}</span>
                               </div>
+                            ) : (
+                              <span className="text-sm text-gray-500">-</span>
+                            )}
+                          </td>
+                          <td className="p-4">
+                            {attempt && attempt.status === 'completed' && attempt.percentage < (quiz.passingScore || 60) ? (
+                              <Button 
+                                size="sm" 
+                                variant="outline"
+                                onClick={() => generateRemedialQuizMutation.mutate({ studentId: student.id, quizId: quiz.id })}
+                                disabled={generateRemedialQuizMutation.isPending}
+                                className="text-xs"
+                                data-testid={`button-generate-remedial-${student.id}`}
+                              >
+                                <BookOpen className="w-3 h-3 mr-1" />
+                                {generateRemedialQuizMutation.isPending ? 'Generating...' : 'Remedial Quiz'}
+                              </Button>
                             ) : (
                               <span className="text-sm text-gray-500">-</span>
                             )}
