@@ -72,8 +72,11 @@ export default function QuizResults() {
       
       return response.json();
     },
-    onSuccess: () => {
-      alert('Remedial quiz generated successfully! Students can find it in their quiz list.');
+    onSuccess: (data: any) => {
+      const message = data.reusedExisting 
+        ? `Assigned to existing remedial quiz "${data.quiz.title}" covering ${data.learningGapsAddressed} learning gaps. ${data.studentsAssigned} students with matching gaps were assigned.`
+        : `Created new remedial quiz "${data.quiz.title}" with ${data.questionsGenerated} questions covering ${data.learningGapsAddressed} learning gaps. ${data.studentsAssigned} students with matching gaps were assigned.`;
+      alert(message);
     },
     onError: (error: any) => {
       console.error('Error generating remedial quiz:', error);
