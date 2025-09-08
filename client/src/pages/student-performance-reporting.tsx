@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { 
   Users, Clock, BookOpen, Calendar, FileText, Send, CheckCircle, 
-  AlertCircle, ArrowLeft
+  AlertCircle, ArrowLeft, Link as LinkIcon
 } from "lucide-react";
 import { useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
@@ -232,40 +232,65 @@ export default function StudentPerformanceReporting() {
               </p>
             </CardHeader>
             <CardContent>
-              <div className="flex items-center justify-between">
+              <div className="space-y-4">
                 <div className="text-sm text-gray-600">
                   Generate a secure link where students and parents can access individual reports by entering the student's email address
                 </div>
-                <Button
-                  onClick={() => {
-                    let shareUrl = `${window.location.origin}/shared-report/${selectedClassId}`;
-                    if (selectedReportType === "topical" && selectedQuizId && selectedQuizId !== 'all') {
-                      shareUrl += `?quizId=${selectedQuizId}`;
-                    } else if (selectedReportType !== "topical") {
-                      shareUrl += `?reportType=${selectedReportType}`;
-                    }
-                    
-                    // Copy to clipboard
-                    navigator.clipboard.writeText(shareUrl);
-                    
-                    // Send emails to all parents in the class
-                    sendParentEmailsMutation.mutate({
-                      classId: selectedClassId,
-                      shareUrl: shareUrl,
-                      reportType: selectedReportType
-                    });
-                    
-                    toast({
-                      title: "Share Link Created!",
-                      description: `The shareable ${selectedReportType} report link has been copied to your clipboard and emails are being sent to all parents.`,
-                    });
-                  }}
-                  disabled={sendParentEmailsMutation.isPending}
-                  data-testid="button-share-link"
-                >
-                  <Send className="w-4 h-4 mr-2" />
-                  {sendParentEmailsMutation.isPending ? "Sending Emails..." : "Create Share Link & Email Parents"}
-                </Button>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <Button
+                    onClick={() => {
+                      let shareUrl = `${window.location.origin}/shared-report/${selectedClassId}`;
+                      if (selectedReportType === "topical" && selectedQuizId && selectedQuizId !== 'all') {
+                        shareUrl += `?quizId=${selectedQuizId}`;
+                      } else if (selectedReportType !== "topical") {
+                        shareUrl += `?reportType=${selectedReportType}`;
+                      }
+                      
+                      // Copy to clipboard
+                      navigator.clipboard.writeText(shareUrl);
+                      
+                      toast({
+                        title: "Share Link Created!",
+                        description: `The shareable ${selectedReportType} report link has been copied to your clipboard.`,
+                      });
+                    }}
+                    variant="outline"
+                    data-testid="button-create-share-link"
+                  >
+                    <LinkIcon className="w-4 h-4 mr-2" />
+                    Create Share Link
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      let shareUrl = `${window.location.origin}/shared-report/${selectedClassId}`;
+                      if (selectedReportType === "topical" && selectedQuizId && selectedQuizId !== 'all') {
+                        shareUrl += `?quizId=${selectedQuizId}`;
+                      } else if (selectedReportType !== "topical") {
+                        shareUrl += `?reportType=${selectedReportType}`;
+                      }
+                      
+                      // Copy to clipboard
+                      navigator.clipboard.writeText(shareUrl);
+                      
+                      // Send emails to all parents in the class
+                      sendParentEmailsMutation.mutate({
+                        classId: selectedClassId,
+                        shareUrl: shareUrl,
+                        reportType: selectedReportType
+                      });
+                      
+                      toast({
+                        title: "Share Link Created!",
+                        description: `The shareable ${selectedReportType} report link has been copied to your clipboard and emails are being sent to all parents.`,
+                      });
+                    }}
+                    disabled={sendParentEmailsMutation.isPending}
+                    data-testid="button-share-link-and-email"
+                  >
+                    <Send className="w-4 h-4 mr-2" />
+                    {sendParentEmailsMutation.isPending ? "Sending Emails..." : "Create Share Link & Email Parents"}
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
