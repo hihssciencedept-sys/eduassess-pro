@@ -1855,6 +1855,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         easyPercentage: 50,
         mediumPercentage: 25,
         hardPercentage: 25,
+        isRemedial: true,
+        originalQuizId: quizId,
+        targetStudentId: studentId,
         createdBy: originalQuiz.createdBy
       });
       

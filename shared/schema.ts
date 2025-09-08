@@ -113,6 +113,9 @@ export const quizzes = pgTable("quizzes", {
   easyPercentage: integer("easy_percentage").default(30),
   mediumPercentage: integer("medium_percentage").default(50),
   hardPercentage: integer("hard_percentage").default(20),
+  isRemedial: boolean("is_remedial").default(false), // Track if this is a remedial quiz
+  originalQuizId: uuid("original_quiz_id").references(() => quizzes.id), // Reference to original quiz that generated this remedial quiz
+  targetStudentId: uuid("target_student_id").references(() => users.id), // Specific student this remedial quiz was generated for
   createdBy: uuid("created_by").references(() => users.id).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
