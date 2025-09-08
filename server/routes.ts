@@ -1815,86 +1815,141 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "No learning gaps found for remedial quiz generation" });
       }
       
-      // Generate questions for each learning gap (2 easy, 1 medium, 1 hard)
-      let allQuestions: string[] = [];
+      // Create learning gap fingerprint for identifying similar gap patterns
+      const gapFingerprint = gaps
+        .map(gap => gap.learningObjectiveId)
+        .sort()
+        .join('|');
       
-      for (const gap of gaps) {
-        const questionsResult = await storage.getQuestions({
-          learningObjectiveId: gap.learningObjectiveId,
-          subjectId: originalQuiz.subjectId
+      // Check if a remedial quiz already exists for this gap pattern
+      const existingQuizzes = await storage.getQuizzes();
+      const existingRemedialQuiz = existingQuizzes.find(quiz => 
+        quiz.isRemedial && 
+        quiz.originalQuizId === quizId &&
+        quiz.description?.includes(gapFingerprint)
+      );
+      
+      let remedialQuiz;
+      
+      if (existingRemedialQuiz) {
+        // Use existing quiz that matches this gap pattern
+        remedialQuiz = existingRemedialQuiz;
+      } else {
+        // Generate questions for each learning gap (2 easy, 1 medium, 1 hard)
+        let allQuestions: string[] = [];
+        
+        for (const gap of gaps) {
+          const questionsResult = await storage.getQuestions({
+            learningObjectiveId: gap.learningObjectiveId,
+            subjectId: originalQuiz.subjectId
+          });
+          
+          // Filter by difficulty
+          const easyQuestions = questionsResult.questions.filter(q => q.difficulty === 'easy');
+          const mediumQuestions = questionsResult.questions.filter(q => q.difficulty === 'medium');
+          const hardQuestions = questionsResult.questions.filter(q => q.difficulty === 'hard');
+          
+          // Select 2 easy, 1 medium, 1 hard (or as many as available)
+          const selectedEasy = easyQuestions.slice(0, 2).map(q => q.id);
+          const selectedMedium = mediumQuestions.slice(0, 1).map(q => q.id);
+          const selectedHard = hardQuestions.slice(0, 1).map(q => q.id);
+          
+          allQuestions.push(...selectedEasy, ...selectedMedium, ...selectedHard);
+        }
+        
+        if (allQuestions.length === 0) {
+          return res.status(400).json({ message: "No suitable questions found for remedial quiz" });
+        }
+        
+        // Create descriptive title based on learning objectives
+        const objectiveNames = gaps.map(gap => gap.objectiveName).slice(0, 2); // Limit to first 2 for readability
+        const titleSuffix = objectiveNames.length > 1 
+          ? `${objectiveNames[0]} & ${gaps.length - 1} more`
+          : objectiveNames[0] || 'Learning Gaps';
+        
+        // Create new remedial quiz
+        remedialQuiz = await storage.createQuiz({
+          title: `Remedial: ${titleSuffix}`,
+          description: `Learning gaps: ${gaps.map(g => g.objectiveName).join(', ')} | Pattern: ${gapFingerprint}`,
+          subjectId: originalQuiz.subjectId,
+          chapterId: originalQuiz.chapterId,
+          timeLimit: Math.max(30, Math.ceil(allQuestions.length * 2)), // 2 minutes per question, minimum 30
+          totalPoints: allQuestions.length,
+          passingScore: 70,
+          isActive: true,
+          instructions: `This quiz focuses on specific learning areas where you need additional practice: ${gaps.map(g => g.objectiveName).join(', ')}. Take your time and review the explanations.`,
+          easyPercentage: 50,
+          mediumPercentage: 25,
+          hardPercentage: 25,
+          isRemedial: true,
+          originalQuizId: quizId,
+          targetStudentId: null, // Remove individual targeting
+          createdBy: originalQuiz.createdBy
         });
         
-        // Filter by difficulty
-        const easyQuestions = questionsResult.questions.filter(q => q.difficulty === 'easy');
-        const mediumQuestions = questionsResult.questions.filter(q => q.difficulty === 'medium');
-        const hardQuestions = questionsResult.questions.filter(q => q.difficulty === 'hard');
+        // Add questions to the quiz
+        await storage.addQuestionsToQuiz(remedialQuiz.id, allQuestions);
         
-        // Select 2 easy, 1 medium, 1 hard (or as many as available)
-        const selectedEasy = easyQuestions.slice(0, 2).map(q => q.id);
-        const selectedMedium = mediumQuestions.slice(0, 1).map(q => q.id);
-        const selectedHard = hardQuestions.slice(0, 1).map(q => q.id);
+        // Update total points based on actual question points
+        const quizQuestions = await storage.getQuizQuestions(remedialQuiz.id);
+        const totalPoints = quizQuestions.reduce((sum, qq) => sum + (qq.points || 1), 0);
+        await storage.updateQuiz(remedialQuiz.id, { totalPoints });
         
-        allQuestions.push(...selectedEasy, ...selectedMedium, ...selectedHard);
-      }
-      
-      if (allQuestions.length === 0) {
-        return res.status(400).json({ message: "No suitable questions found for remedial quiz" });
-      }
-      
-      // Create remedial quiz
-      const remedialQuiz = await storage.createQuiz({
-        title: `Remedial Quiz - ${originalQuiz.title}`,
-        description: `Personalized remedial quiz based on learning gaps from ${originalQuiz.title}`,
-        subjectId: originalQuiz.subjectId,
-        chapterId: originalQuiz.chapterId,
-        timeLimit: Math.max(30, Math.ceil(allQuestions.length * 2)), // 2 minutes per question, minimum 30
-        totalPoints: allQuestions.length,
-        passingScore: 70,
-        isActive: true,
-        instructions: `This quiz focuses on areas where you need additional practice. Take your time and review the explanations.`,
-        easyPercentage: 50,
-        mediumPercentage: 25,
-        hardPercentage: 25,
-        isRemedial: true,
-        originalQuizId: quizId,
-        targetStudentId: studentId,
-        createdBy: originalQuiz.createdBy
-      });
-      
-      // Add questions to the quiz
-      await storage.addQuestionsToQuiz(remedialQuiz.id, allQuestions);
-      
-      // Update total points based on actual question points
-      const quizQuestions = await storage.getQuizQuestions(remedialQuiz.id);
-      const totalPoints = quizQuestions.reduce((sum, qq) => sum + (qq.points || 1), 0);
-      await storage.updateQuiz(remedialQuiz.id, { totalPoints });
-      
-      // Get student's class to assign the quiz
-      // Find a class that matches the quiz's subject
-      const allClasses = await storage.getAllClasses();
-      let targetClass = null;
-      
-      for (const classItem of allClasses) {
-        if (classItem.subjectId === originalQuiz.subjectId) {
-          // Check if student is enrolled in this class
-          const classStudents = await storage.getStudentsByClass(classItem.id);
-          if (classStudents.some(s => s.id === studentId)) {
-            targetClass = classItem;
-            break;
+        // Get student's class for assignment
+        const allClasses = await storage.getAllClasses();
+        let targetClass = null;
+        
+        for (const classItem of allClasses) {
+          if (classItem.subjectId === originalQuiz.subjectId) {
+            // Check if student is enrolled in this class
+            const classStudents = await storage.getStudentsByClass(classItem.id);
+            if (classStudents.some(s => s.id === studentId)) {
+              targetClass = classItem;
+              break;
+            }
           }
+        }
+        
+        if (targetClass) {
+          await storage.assignQuizToClass(remedialQuiz.id, targetClass.id);
         }
       }
       
-      if (targetClass) {
-        await storage.assignQuizToClass(remedialQuiz.id, targetClass.id);
+      // Check for other students in the same class with matching learning gaps
+      // Find all students in the same class
+      const allClasses = await storage.getAllClasses();
+      let studentsWithSameGaps = [studentId]; // Start with the requesting student
+      
+      for (const classItem of allClasses) {
+        if (classItem.subjectId === originalQuiz.subjectId) {
+          const classStudents = await storage.getStudentsByClass(classItem.id);
+          
+          for (const classStudent of classStudents) {
+            if (classStudent.id !== studentId) {
+              // Check if this student has the same learning gaps
+              const studentGaps = await storage.getLearningGaps(classStudent.id, originalQuiz.subjectId);
+              const studentFilteredGaps = studentGaps.filter(gap => gap.hasGap && gap.questionsAttempted >= 1);
+              const studentFingerprint = studentFilteredGaps
+                .map(gap => gap.learningObjectiveId)
+                .sort()
+                .join('|');
+              
+              if (studentFingerprint === gapFingerprint && studentFingerprint !== '') {
+                studentsWithSameGaps.push(classStudent.id);
+              }
+            }
+          }
+        }
       }
       
       res.json({
         success: true,
         message: "Remedial quiz generated successfully",
         quiz: remedialQuiz,
-        questionsGenerated: allQuestions.length,
-        learningGapsAddressed: gaps.length
+        questionsGenerated: existingRemedialQuiz ? 'reused' : allQuestions?.length || 0,
+        learningGapsAddressed: gaps.length,
+        studentsAssigned: studentsWithSameGaps.length,
+        reusedExisting: !!existingRemedialQuiz
       });
       
     } catch (error) {
