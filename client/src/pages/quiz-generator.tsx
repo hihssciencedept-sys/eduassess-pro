@@ -250,8 +250,38 @@ export default function QuizGenerator() {
   };
 
   const updatePreview = (currentConfig: QuizConfig) => {
-    // This function now just updates simple preview data
-    // The actual question selection is handled by generatePreviewQuestions
+    // Update preview based on available questions
+    if (availableQuestions.length === 0) {
+      setPreview({
+        totalQuestions: 0,
+        easyQuestions: 0,
+        mediumQuestions: 0,
+        hardQuestions: 0,
+        bloomCoverage: {
+          recall: 0,
+          understanding: 0,
+          apply: 0
+        }
+      });
+      return;
+    }
+
+    // Calculate available questions by difficulty
+    const easyCount = availableQuestions.filter((q: any) => q.difficulty === 'easy').length;
+    const mediumCount = availableQuestions.filter((q: any) => q.difficulty === 'medium').length;
+    const hardCount = availableQuestions.filter((q: any) => q.difficulty === 'hard').length;
+    
+    setPreview({
+      totalQuestions: availableQuestions.length,
+      easyQuestions: easyCount,
+      mediumQuestions: mediumCount,
+      hardQuestions: hardCount,
+      bloomCoverage: {
+        recall: 30,
+        understanding: 40,
+        apply: 30
+      }
+    });
   };
 
   const replaceQuestion = (questionToReplace: Question) => {
