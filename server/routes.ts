@@ -8,7 +8,7 @@ import {
   insertQuestionSchema, updateQuestionSchema, insertQuizSchema, insertStudentQuizAttemptSchema, insertStudentAnswerSchema,
   insertClassSchema, insertSystemSettingSchema
 } from "@shared/schema";
-import { sendEmail, sendQuizResultEmail, sendReportEmail } from "./services/email";
+import { sendEmail, sendQuizResultEmail, sendReportEmail, sendQuizInvitationEmail } from "./services/email";
 import multer from "multer";
 import AdmZip from "adm-zip";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
@@ -2441,6 +2441,78 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error sending report email:', error);
       res.status(500).json({ message: 'Failed to send report email' });
+    }
+  });
+
+  // Send quiz invitations to all students in a class
+  app.post('/api/quizzes/:quizId/send-student-notifications', isAuthenticated, async (req: any, res) => {
+    try {
+      const { quizId } = req.params;
+
+      // Get system email setting
+      const systemEmailSetting = await storage.getSystemSetting('system_email');
+      if (!systemEmailSetting?.value) {
+        return res.status(400).json({ message: 'System email not configured. Please set up your sending email address first.' });
+      }
+
+      // Get quiz information
+      const quiz = await storage.getQuiz(quizId);
+      if (!quiz) {
+        return res.status(404).json({ message: 'Quiz not found' });
+      }
+
+      if (!quiz.classId) {
+        return res.status(400).json({ message: 'Quiz is not assigned to a class' });
+      }
+
+      // Get class information
+      const classInfo = await storage.getClass(quiz.classId);
+      const className = classInfo?.name || 'Your Class';
+
+      // Get all students in the class
+      const students = await storage.getStudentsByClass(quiz.classId);
+
+      if (students.length === 0) {
+        return res.status(400).json({ message: 'No students found in this class' });
+      }
+
+      const quizUrl = `${req.get('origin') || req.get('host')}/quiz/${quizId}`;
+      let emailsSent = 0;
+      let emailsFailed = 0;
+
+      // Send email to each student
+      for (const student of students) {
+        try {
+          const success = await sendQuizInvitationEmail(
+            student.email,
+            systemEmailSetting.value,
+            student.name,
+            quiz.title,
+            quizUrl,
+            className
+          );
+          
+          if (success) {
+            emailsSent++;
+          } else {
+            emailsFailed++;
+          }
+        } catch (error) {
+          console.error(`Failed to send quiz invitation to ${student.email}:`, error);
+          emailsFailed++;
+        }
+      }
+
+      res.json({
+        message: 'Student quiz invitations processed',
+        emailsSent,
+        emailsFailed,
+        totalStudents: students.length
+      });
+
+    } catch (error) {
+      console.error('Error sending student quiz invitations:', error);
+      res.status(500).json({ message: 'Failed to send student quiz invitations' });
     }
   });
 

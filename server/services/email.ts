@@ -90,3 +90,65 @@ export async function sendReportEmail(
     text: `${reportType} Report\n\nDear ${recipientName},\n\n${reportContent.replace(/<[^>]*>/g, '')}\n\nBest regards,\nEduAssess Pro`
   });
 }
+
+export async function sendQuizInvitationEmail(
+  studentEmail: string,
+  fromEmail: string,
+  studentName: string,
+  quizTitle: string,
+  quizUrl: string,
+  className: string
+): Promise<boolean> {
+  const subject = `Quiz Assignment: ${quizTitle}`;
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <h2 style="color: #333;">Quiz Assignment</h2>
+      <p>Dear ${studentName},</p>
+      <p>You have been assigned a new quiz: <strong>${quizTitle}</strong></p>
+      <p>Class: <strong>${className}</strong></p>
+      
+      <div style="background: #f0f9ff; padding: 20px; border-radius: 8px; margin: 20px 0; text-align: center;">
+        <h3 style="margin: 0 0 15px 0; color: #2563eb;">Ready to take your quiz?</h3>
+        <a href="${quizUrl}" style="display: inline-block; background: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">
+          Start Quiz
+        </a>
+      </div>
+      
+      <p><strong>How to access your quiz:</strong></p>
+      <ol style="color: #666;">
+        <li>Click the "Start Quiz" button above or visit: <a href="${quizUrl}">${quizUrl}</a></li>
+        <li>Enter your email address: <strong>${studentEmail}</strong></li>
+        <li>Complete the quiz within the time limit</li>
+      </ol>
+      
+      <p style="color: #666; font-size: 14px;">Make sure you have a stable internet connection and complete the quiz in one session. Good luck!</p>
+      
+      <p>Best regards,<br>Your Teacher</p>
+    </div>
+  `;
+  
+  const text = `Quiz Assignment: ${quizTitle}
+
+Dear ${studentName},
+
+You have been assigned a new quiz: ${quizTitle}
+Class: ${className}
+
+To access your quiz:
+1. Visit: ${quizUrl}
+2. Enter your email address: ${studentEmail}
+3. Complete the quiz within the time limit
+
+Make sure you have a stable internet connection and complete the quiz in one session. Good luck!
+
+Best regards,
+Your Teacher`;
+  
+  return sendEmail({
+    to: studentEmail,
+    from: fromEmail,
+    subject,
+    html,
+    text
+  });
+}

@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
-  Play, Users, BarChart3, Search, Share2, Settings,
+  Play, Users, BarChart3, Search, Share2, Settings, Mail,
   Calendar, Clock, Target, TrendingUp, GraduationCap, CheckCircle, UserPlus, Trash2, RefreshCw, Archive
 } from "lucide-react";
 import { Link } from "wouter";
@@ -168,6 +168,26 @@ export default function QuizManagement() {
       description: "Quiz link has been copied to clipboard.",
     });
   };
+
+  const sendQuizToStudents = useMutation({
+    mutationFn: async (quizId: string) => {
+      const response = await apiRequest("POST", `/api/quizzes/${quizId}/send-student-notifications`);
+      return response.json();
+    },
+    onSuccess: (data: any) => {
+      toast({
+        title: "Quiz Invitations Sent!",
+        description: `Quiz invitations sent to ${data.emailsSent} students. ${data.emailsFailed > 0 ? `${data.emailsFailed} failed to send.` : ""}`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Failed to Send Invitations",
+        description: error.message || "Failed to send quiz invitations to students.",
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleAssignClick = (quiz: QuizWithStats) => {
     setSelectedQuizForAssignment(quiz);
@@ -453,6 +473,21 @@ export default function QuizManagement() {
                       <Share2 className="w-3 h-3 mr-1" />
                       <span className="hidden sm:inline">Share</span>
                     </Button>
+                    
+                    {quiz.class && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => sendQuizToStudents.mutate(quiz.id)}
+                        disabled={sendQuizToStudents.isPending}
+                        data-testid={`button-email-students-${quiz.id}`}
+                      >
+                        <Mail className="w-3 h-3 mr-1" />
+                        <span className="hidden sm:inline">
+                          {sendQuizToStudents.isPending ? "Sending..." : "Email Students"}
+                        </span>
+                      </Button>
+                    )}
                     
                     {!showArchivedQuizzes && (
                       <Button
