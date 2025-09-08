@@ -10,7 +10,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useToast } from "@/hooks/use-toast";
 import { 
   Plus, Edit2, Trash2, Upload, Download, Users, BookOpen, 
-  GraduationCap, Calendar, X 
+  GraduationCap, Calendar, X, Search, Filter
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import type { Class, User, Subject } from "@shared/schema";
@@ -32,8 +32,12 @@ export default function ClassManagement() {
   const [selectedClass, setSelectedClass] = useState<string>("");
   const [showStudentForm, setShowStudentForm] = useState(false);
   const [newStudent, setNewStudent] = useState<any>({});
-  const [editingStudent, setEditingStudent] = useState<User | null>(null);
+  const [editingStudent, setEditingStudent] = useState<any>(null);
   const [deletingStudent, setDeletingStudent] = useState<User | null>(null);
+  
+  // Student filtering states
+  const [studentSearchQuery, setStudentSearchQuery] = useState("");
+  const [selectedClassFilter, setSelectedClassFilter] = useState<string>("all");
   
   // File upload refs
   const studentFileRef = useRef<HTMLInputElement>(null);
@@ -47,7 +51,7 @@ export default function ClassManagement() {
     queryKey: ["/api/subjects"],
   });
 
-  const { data: students = [] } = useQuery<User[]>({
+  const { data: students = [] } = useQuery<any[]>({
     queryKey: ["/api/students"],
   });
 
@@ -358,6 +362,24 @@ export default function ClassManagement() {
     document.body.removeChild(a);
     window.URL.revokeObjectURL(url);
   };
+
+  // Filter students based on search query and class filter
+  const filteredStudents = students.filter((student: any) => {
+    // Search by name filter
+    const matchesSearch = student.name.toLowerCase().includes(studentSearchQuery.toLowerCase());
+    
+    // Class filter
+    let matchesClassFilter = true;
+    if (selectedClassFilter === "all") {
+      matchesClassFilter = true;
+    } else if (selectedClassFilter === "unassigned") {
+      matchesClassFilter = !student.enrollments || student.enrollments.length === 0;
+    } else {
+      matchesClassFilter = student.enrollments?.some((e: any) => e.class.id === selectedClassFilter) || false;
+    }
+    
+    return matchesSearch && matchesClassFilter;
+  });
 
   return (
     <div className="p-6 max-w-7xl mx-auto">
@@ -759,7 +781,50 @@ export default function ClassManagement() {
           {/* Students List */}
           <Card>
             <CardHeader>
-              <CardTitle>All Students ({students.length})</CardTitle>
+              <div className="flex flex-col space-y-4">
+                <div className="flex items-center justify-between">
+                  <CardTitle>All Students ({students.length})</CardTitle>
+                </div>
+                
+                {/* Search and Filter Controls */}
+                <div className="flex flex-col sm:flex-row gap-4">
+                  <div className="flex-1">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                      <Input
+                        placeholder="Search students by name..."
+                        value={studentSearchQuery}
+                        onChange={(e) => setStudentSearchQuery(e.target.value)}
+                        className="pl-10"
+                        data-testid="input-search-students"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div className="w-full sm:w-48">
+                    <Select
+                      value={selectedClassFilter}
+                      onValueChange={setSelectedClassFilter}
+                    >
+                      <SelectTrigger data-testid="select-class-filter">
+                        <div className="flex items-center">
+                          <Filter className="w-4 h-4 mr-2" />
+                          <SelectValue placeholder="Filter by class" />
+                        </div>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Classes</SelectItem>
+                        <SelectItem value="unassigned">Unassigned Students</SelectItem>
+                        {classes.map((classItem) => (
+                          <SelectItem key={classItem.id} value={classItem.id}>
+                            {classItem.name} - {classItem.subject?.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
             </CardHeader>
             <CardContent>
               {students.length === 0 ? (
@@ -767,9 +832,18 @@ export default function ClassManagement() {
                   <Users className="w-12 h-12 mx-auto mb-4 text-gray-300" />
                   <p>No students yet. Add students using the forms above.</p>
                 </div>
+              ) : filteredStudents.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  <Search className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                  <p>No students found matching your search criteria.</p>
+                  <p className="text-sm mt-2">Try adjusting your search or filter settings.</p>
+                </div>
               ) : (
                 <div className="space-y-2">
-                  {students.map((student) => (
+                  <p className="text-sm text-gray-600 mb-4">
+                    Showing {filteredStudents.length} of {students.length} students
+                  </p>
+                  {filteredStudents.map((student: any) => (
                     <div key={student.id} className="flex items-center justify-between p-3 border rounded hover:bg-gray-50">
                       <div>
                         <p className="font-medium" data-testid={`text-student-${student.id}`}>
@@ -851,18 +925,16 @@ export default function ClassManagement() {
                   type="email"
                   value={editingStudent.parentEmail || ""}
                   onChange={(e) => setEditingStudent({ ...editingStudent, parentEmail: e.target.value })}
-                  placeholder="parent@email.com"
                   data-testid="input-edit-parent-email"
                 />
               </div>
               <div>
-                <Label htmlFor="edit-parent-phone">Parent Phone (Optional)</Label>
+                <Label htmlFor="edit-parent-phone">Parent Phone</Label>
                 <Input
                   id="edit-parent-phone"
                   type="tel"
                   value={editingStudent.parentPhone || ""}
                   onChange={(e) => setEditingStudent({ ...editingStudent, parentPhone: e.target.value })}
-                  placeholder="+1-555-123-4567"
                   data-testid="input-edit-parent-phone"
                 />
               </div>
@@ -870,7 +942,10 @@ export default function ClassManagement() {
                 <Label htmlFor="edit-student-class">Class</Label>
                 <Select
                   value={editingStudent.currentClassId || "none"}
-                  onValueChange={(value) => setEditingStudent({ ...editingStudent, currentClassId: value === "none" ? undefined : value })}
+                  onValueChange={(value) => setEditingStudent({ 
+                    ...editingStudent, 
+                    currentClassId: value === "none" ? "" : value 
+                  })}
                 >
                   <SelectTrigger data-testid="select-edit-student-class">
                     <SelectValue placeholder="Select class" />
@@ -885,55 +960,57 @@ export default function ClassManagement() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="flex gap-2 justify-end">
-                <Button
-                  variant="outline"
-                  onClick={() => setEditingStudent(null)}
-                  data-testid="button-cancel-edit"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  onClick={() => updateStudentMutation.mutate({
-                    id: editingStudent.id,
-                    name: editingStudent.name,
-                    email: editingStudent.email,
-                    parentEmail: editingStudent.parentEmail,
-                    parentPhone: editingStudent.parentPhone,
-                    currentClassId: editingStudent.currentClassId
-                  })}
-                  disabled={updateStudentMutation.isPending}
-                  data-testid="button-save-student"
-                >
-                  {updateStudentMutation.isPending ? "Saving..." : "Save"}
-                </Button>
-              </div>
+            </div>
+            <div className="flex space-x-2 mt-6">
+              <Button
+                onClick={() => updateStudentMutation.mutate({
+                  id: editingStudent.id,
+                  name: editingStudent.name,
+                  email: editingStudent.email,
+                  parentEmail: editingStudent.parentEmail || undefined,
+                  parentPhone: editingStudent.parentPhone || undefined,
+                  currentClassId: editingStudent.currentClassId
+                })}
+                disabled={updateStudentMutation.isPending}
+                data-testid="button-update-student"
+              >
+                Update Student
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setEditingStudent(null)}
+                data-testid="button-cancel-edit-student"
+              >
+                Cancel
+              </Button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Delete Student Dialog */}
-      <AlertDialog open={!!deletingStudent} onOpenChange={() => setDeletingStudent(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Student</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to delete {deletingStudent?.name}? This action cannot be undone.
-              The student will be removed from all classes.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => deletingStudent && deleteStudentMutation.mutate(deletingStudent.id)}
-              data-testid="button-confirm-delete"
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* Delete Student Confirmation Dialog */}
+      {deletingStudent && (
+        <AlertDialog open={!!deletingStudent} onOpenChange={() => setDeletingStudent(null)}>
+          <AlertDialogContent data-testid="dialog-delete-student">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete Student</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to delete {deletingStudent.name}? This action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel data-testid="button-cancel-delete-student">Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => deleteStudentMutation.mutate(deletingStudent.id)}
+                className="bg-red-600 hover:bg-red-700"
+                data-testid="button-confirm-delete-student"
+              >
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
     </div>
   );
 }
