@@ -1809,34 +1809,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Get student's learning gaps for this subject
       const learningGaps = await storage.getLearningGaps(studentId, originalQuiz.subjectId);
-      const gaps = learningGaps.filter(gap => gap.hasGap && gap.questionsAttempted >= 1);
+      const gaps = learningGaps.filter(gap => Boolean(gap.hasGap) === true && gap.questionsAttempted >= 1);
+      
+      console.log(`🔍 Student ${studentId} learning gaps:`, gaps.map(g => ({ id: g.learningObjectiveId, name: g.objectiveName })));
       
       if (gaps.length === 0) {
         return res.status(400).json({ message: "No learning gaps found for remedial quiz generation" });
       }
       
       // Create learning gap fingerprint for identifying similar gap patterns
-      const gapFingerprint = gaps
-        .map(gap => gap.learningObjectiveId)
-        .sort()
-        .join('|');
+      // Use Set to ensure uniqueness and sort for consistency
+      const gapObjectiveIds = [...new Set(gaps.map(gap => gap.learningObjectiveId))].sort();
+      const gapFingerprint = gapObjectiveIds.join('|');
       
-      // Check if a remedial quiz already exists for this gap pattern
+      console.log(`🔍 Student ${studentId} gap fingerprint: "${gapFingerprint}"`);
+      
+      // Check if a remedial quiz already exists for this EXACT gap pattern
       const existingQuizzes = await storage.getQuizzes();
-      const existingRemedialQuiz = existingQuizzes.find(quiz => 
-        quiz.isRemedial && 
-        quiz.originalQuizId === quizId &&
-        quiz.description?.includes(gapFingerprint)
-      );
+      const existingRemedialQuiz = existingQuizzes.find(quiz => {
+        if (!quiz.isRemedial || quiz.originalQuizId !== quizId || !quiz.description) {
+          return false;
+        }
+        // Extract fingerprint from description and compare exactly
+        const patternMatch = quiz.description.match(/Pattern: ([^|]+(?:\|[^|]+)*)/);
+        const existingFingerprint = patternMatch ? patternMatch[1] : null;
+        return existingFingerprint === gapFingerprint;
+      });
       
       let remedialQuiz;
+      let allQuestions: string[] = []; // Declare at function scope
       
       if (existingRemedialQuiz) {
         // Use existing quiz that matches this gap pattern
         remedialQuiz = existingRemedialQuiz;
       } else {
         // Generate questions for each learning gap (2 easy, 1 medium, 1 hard)
-        let allQuestions: string[] = [];
         
         for (const gap of gaps) {
           const questionsResult = await storage.getQuestions({
@@ -1928,14 +1935,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
             if (classStudent.id !== studentId) {
               // Check if this student has the same learning gaps
               const studentGaps = await storage.getLearningGaps(classStudent.id, originalQuiz.subjectId);
-              const studentFilteredGaps = studentGaps.filter(gap => gap.hasGap && gap.questionsAttempted >= 1);
-              const studentFingerprint = studentFilteredGaps
-                .map(gap => gap.learningObjectiveId)
-                .sort()
-                .join('|');
+              const studentFilteredGaps = studentGaps.filter(gap => Boolean(gap.hasGap) === true && gap.questionsAttempted >= 1);
+              // Use same standardized fingerprint calculation
+              const studentObjectiveIds = [...new Set(studentFilteredGaps.map(gap => gap.learningObjectiveId))].sort();
+              const studentFingerprint = studentObjectiveIds.join('|');
+              
+              console.log(`🔍 Comparing student ${classStudent.id} fingerprint: "${studentFingerprint}" vs "${gapFingerprint}"`);
               
               if (studentFingerprint === gapFingerprint && studentFingerprint !== '') {
+                console.log(`✅ Match found! Adding student ${classStudent.id} to same quiz`);
                 studentsWithSameGaps.push(classStudent.id);
+              } else {
+                console.log(`❌ No match for student ${classStudent.id}`);
               }
             }
           }
@@ -1946,10 +1957,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         success: true,
         message: "Remedial quiz generated successfully",
         quiz: remedialQuiz,
-        questionsGenerated: existingRemedialQuiz ? 'reused' : allQuestions?.length || 0,
+        questionsGenerated: existingRemedialQuiz ? 'reused' : allQuestions.length,
         learningGapsAddressed: gaps.length,
         studentsAssigned: studentsWithSameGaps.length,
-        reusedExisting: !!existingRemedialQuiz
+        reusedExisting: !!existingRemedialQuiz,
+        gapFingerprint: gapFingerprint // Add for debugging
       });
       
     } catch (error) {

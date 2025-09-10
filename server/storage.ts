@@ -1386,7 +1386,7 @@ export class DatabaseStorage implements IStorage {
       
       // Show gap if student has attempted questions and performance is below threshold
       // OR if no questions attempted yet (to show what they need to work on)
-      const hasGap = (questionsAttempted >= 2 && actualPerformance < threshold) || questionsAttempted === 0;
+      const hasGap = (questionsAttempted >= 1 && actualPerformance < threshold) || questionsAttempted === 0;
       
       return {
         learningObjectiveId: row.learningObjectiveId,
