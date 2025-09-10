@@ -1361,12 +1361,10 @@ export class DatabaseStorage implements IStorage {
         eq(studentProgress.learningObjectiveId, learningObjectives.id)
       ))
       .leftJoin(questions, eq(questions.learningObjectiveId, learningObjectives.id))
+      .leftJoin(studentQuizAttempts, eq(studentQuizAttempts.studentId, studentId))
       .leftJoin(studentAnswers, and(
-        eq(studentAnswers.questionId, questions.id)
-      ))
-      .leftJoin(studentQuizAttempts, and(
-        eq(studentAnswers.attemptId, studentQuizAttempts.id),
-        eq(studentQuizAttempts.studentId, studentId)
+        eq(studentAnswers.questionId, questions.id),
+        eq(studentAnswers.attemptId, studentQuizAttempts.id)
       ))
       .where(eq(chapters.subjectId, subjectId))
       .groupBy(
