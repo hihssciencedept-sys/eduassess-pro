@@ -2420,31 +2420,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Student Performance Reporting routes
   
   // Shared report access - lookup student by email for a specific class
+  // IMPORTANT: This route is PUBLIC and should NOT use authentication middleware
   app.get('/api/shared-report/:classId', async (req, res) => {
     try {
       const { classId } = req.params;
       const { email, quizId, reportType } = req.query;
 
+      console.log(`[SHARED-REPORT] Request for classId: ${classId}, email: ${email}, quizId: ${quizId}`);
+
       if (!email) {
+        console.log(`[SHARED-REPORT] Missing email parameter`);
         return res.status(400).json({ error: 'Email is required' });
       }
 
-      // Find student by email in the specified class
+      // Find student by email in the specified class (with case-insensitive matching)
       const student = await storage.getStudentByEmailInClass(classId, email as string);
       
       if (!student) {
+        console.log(`[SHARED-REPORT] Student not found: email=${email}, classId=${classId}`);
         return res.status(404).json({ error: 'Student not found in this class' });
       }
+
+      console.log(`[SHARED-REPORT] Student found: ${student.id}, email: ${student.email}`);
 
       // Get the student's performance report with strengths and learning gaps
       // If quizId is provided, get specific quiz performance report
       let report;
       if (quizId) {
+        console.log(`[SHARED-REPORT] Fetching specific quiz report for quizId: ${quizId}`);
         report = await storage.getStudentPerformanceReport(student.id, classId, quizId as string);
       } else {
+        console.log(`[SHARED-REPORT] Fetching general performance report`);
         report = await storage.getStudentPerformance(student.id, classId);
       }
       
+      console.log(`[SHARED-REPORT] Report generated successfully`);
       res.json(report);
     } catch (error) {
       console.error('Error fetching shared student report:', error);

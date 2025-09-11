@@ -2338,6 +2338,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getStudentByEmailInClass(classId: string, email: string): Promise<User | null> {
+    // Normalize email input - trim whitespace and convert to lowercase for case-insensitive matching
+    const normalizedEmail = email.trim().toLowerCase();
+    
     const [student] = await db
       .select({
         id: users.id,
@@ -2359,7 +2362,7 @@ export class DatabaseStorage implements IStorage {
         eq(classEnrollments.classId, classId),
         eq(classEnrollments.isActive, true),
         eq(users.role, "student"),
-        eq(users.email, email)
+        sql`LOWER(${users.email}) = ${normalizedEmail}`
       ));
 
     return student || null;
