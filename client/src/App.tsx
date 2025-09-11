@@ -86,6 +86,13 @@ function Router() {
           </div>
         </Route>
         
+        {/* Shared report route - accessible for authenticated users too */}
+        <Route path="/shared-report/:classId">
+          <div className="min-h-screen">
+            <SharedReport />
+          </div>
+        </Route>
+        
         {/* Teacher routes */}
         {userRole === 'teacher' && (
           <>
