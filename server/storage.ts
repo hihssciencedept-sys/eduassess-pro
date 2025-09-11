@@ -2425,9 +2425,9 @@ export class DatabaseStorage implements IStorage {
         // Get detailed learning objective performance for this quiz
         const objectivePerformance = await db
           .select({
-            objectiveId: sql<string>`COALESCE(${learningObjectives.id}, 'unknown')`,
+            objectiveId: learningObjectives.id,
             objectiveName: sql<string>`COALESCE(${learningObjectives.name}, 'Unknown Objective')`,
-            chapterId: sql<string>`COALESCE(${chapters.id}, 'unknown')`,
+            chapterId: chapters.id,
             chapterName: sql<string>`COALESCE(${chapters.name}, 'Unknown Chapter')`,
             questionId: questions.id,
             isCorrect: studentAnswers.isCorrect,
@@ -2448,7 +2448,7 @@ export class DatabaseStorage implements IStorage {
         const chapterMap = new Map();
         
         objectivePerformance.forEach(row => {
-          if (!row.chapterId || !row.objectiveId) return;
+          if (!row.chapterId || !row.objectiveId || row.chapterId === null || row.objectiveId === null) return;
 
           if (!chapterMap.has(row.chapterId)) {
             chapterMap.set(row.chapterId, {
@@ -2593,9 +2593,9 @@ export class DatabaseStorage implements IStorage {
         // Get detailed learning objective performance for the remedial quiz
         const remedialObjectivePerformance = await db
           .select({
-            objectiveId: sql<string>`COALESCE(${learningObjectives.id}, 'unknown')`,
+            objectiveId: learningObjectives.id,
             objectiveName: sql<string>`COALESCE(${learningObjectives.name}, 'Unknown Objective')`,
-            chapterId: sql<string>`COALESCE(${chapters.id}, 'unknown')`,
+            chapterId: chapters.id,
             chapterName: sql<string>`COALESCE(${chapters.name}, 'Unknown Chapter')`,
             questionId: questions.id,
             isCorrect: studentAnswers.isCorrect,
@@ -2616,7 +2616,7 @@ export class DatabaseStorage implements IStorage {
         const chapterMap = new Map();
         
         remedialObjectivePerformance.forEach(row => {
-          if (!row.chapterId || !row.objectiveId) return;
+          if (!row.chapterId || !row.objectiveId || row.chapterId === null || row.objectiveId === null) return;
 
           if (!chapterMap.has(row.chapterId)) {
             chapterMap.set(row.chapterId, {
