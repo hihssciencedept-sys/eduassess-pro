@@ -490,7 +490,7 @@ export default function QuizManagement() {
                       <span className="hidden sm:inline">Share</span>
                     </Button>
                     
-                    {quiz.class && (
+                    {(quiz.class || (quiz.isRemedial && quiz.assignedStudents && quiz.assignedStudents.length > 0)) && (
                       <Button
                         size="sm"
                         variant="outline"
