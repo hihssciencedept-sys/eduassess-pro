@@ -591,6 +591,7 @@ export class DatabaseStorage implements IStorage {
     .leftJoin(subjects, eq(classes.subjectId, subjects.id))
     .where(and(
       eq(quizzes.isArchived, false),
+      eq(quizzes.isRemedial, false), // Exclude remedial quizzes from main listing
       createdBy ? eq(quizzes.createdBy, createdBy) : undefined
     ));
 
@@ -834,6 +835,7 @@ export class DatabaseStorage implements IStorage {
     .leftJoin(subjects, eq(classes.subjectId, subjects.id))
     .where(and(
       eq(quizzes.isArchived, true),
+      eq(quizzes.isRemedial, false), // Exclude remedial quizzes from archived listing
       createdBy ? eq(quizzes.createdBy, createdBy) : undefined
     ));
 
