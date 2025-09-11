@@ -1930,28 +1930,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const totalPoints = quizQuestions.reduce((sum, qq) => sum + (qq.points || 1), 0);
         await storage.updateQuiz(remedialQuiz.id, { totalPoints });
         
-        // Get student's class for assignment
-        const allClasses = await storage.getAllClasses();
-        let targetClass = null;
-        
-        for (const classItem of allClasses) {
-          if (classItem.subjectId === originalQuiz.subjectId) {
-            // Check if student is enrolled in this class
-            const classStudents = await storage.getStudentsByClass(classItem.id);
-            if (classStudents.some(s => s.id === targetStudentId)) {
-              targetClass = classItem;
-              break;
-            }
-          }
-        }
-        
-        if (targetClass) {
-          await storage.assignQuizToClass(remedialQuiz.id, targetClass.id);
-        }
+        // Don't assign to class - remedial quizzes will be accessible based on fingerprint matching
+        console.info(`[remedial] Created new remedial quiz for fingerprint: "${targetStudentFingerprint}"`);
       }
       
-      // Check for other students in the same class with matching learning gaps
-      // Find all students in the same class
+      // Check for other students in the same class with matching learning gaps  
+      // This is for counting purposes and logging only - no assignments needed
       const allClasses = await storage.getAllClasses();
       let studentsWithSameGaps = [targetStudentId]; // Start with the requesting student
       
@@ -1971,7 +1955,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               console.info(`[remedial] Comparing student ${classStudent.id} fingerprint: "${studentFingerprint}" vs "${targetStudentFingerprint}"`);
               
               if (studentFingerprint === targetStudentFingerprint && studentFingerprint !== '') {
-                console.info(`[remedial] Match found! Adding student ${classStudent.id} to same quiz`);
+                console.info(`[remedial] Match found! Student ${classStudent.id} has same learning gaps`);
                 studentsWithSameGaps.push(classStudent.id);
               } else {
                 console.info(`[remedial] No match for student ${classStudent.id}`);
@@ -1981,13 +1965,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
+      console.info(`[remedial] Total students with matching fingerprint "${targetStudentFingerprint}": ${studentsWithSameGaps.length}`);
+      
       res.json({
         success: true,
         message: "Remedial quiz generated successfully",
         quiz: remedialQuiz,
         questionsGenerated: existingRemedialQuiz ? 'reused' : allQuestions.length,
         learningGapsAddressed: targetStudentFilteredGaps.length,
-        studentsAssigned: studentsWithSameGaps.length,
+        studentsWithMatchingGaps: studentsWithSameGaps.length,
         reusedExisting: !!existingRemedialQuiz,
         gapFingerprint: targetStudentFingerprint, // Add for debugging
         ...(process.env.NODE_ENV === 'development' && {
