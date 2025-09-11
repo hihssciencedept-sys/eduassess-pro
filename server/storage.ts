@@ -808,10 +808,13 @@ export class DatabaseStorage implements IStorage {
     // 3. Delete all student quiz attempts for this quiz
     await db.delete(studentQuizAttempts).where(eq(studentQuizAttempts.quizId, id));
     
-    // 4. Delete all quiz questions for this quiz
+    // 4. Delete all student quiz assignments for this quiz (individual assignments)
+    await db.delete(studentQuizAssignments).where(eq(studentQuizAssignments.quizId, id));
+    
+    // 5. Delete all quiz questions for this quiz
     await db.delete(quizQuestions).where(eq(quizQuestions.quizId, id));
     
-    // 5. Finally, delete the quiz itself
+    // 6. Finally, delete the quiz itself
     await db.delete(quizzes).where(eq(quizzes.id, id));
   }
 
