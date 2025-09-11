@@ -505,7 +505,7 @@ export default function QuizManagement() {
                       </Button>
                     )}
                     
-                    {!showArchivedQuizzes && (
+                    {!showArchivedQuizzes && !quiz.isRemedial && (
                       <Button
                         size="sm"
                         variant="outline"

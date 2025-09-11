@@ -2917,12 +2917,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: 'Only the quiz creator can send student notifications' });
       }
 
-      if (!quiz.classId) {
+      // For regular quizzes, ensure they have a class assignment
+      if (!quiz.isRemedial && !quiz.classId) {
         return res.status(400).json({ message: 'Quiz is not assigned to a class' });
       }
 
-      // For class-wide emails, verify the user is the teacher of the class
-      if (!quiz.isRemedial) {
+      // For class-wide emails (regular quizzes), verify the user is the teacher of the class
+      if (!quiz.isRemedial && quiz.classId) {
         const classInfo = await storage.getClass(quiz.classId);
         if (!classInfo) {
           return res.status(404).json({ message: 'Class not found' });
@@ -2933,9 +2934,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      // Get class information
-      const classInfo = await storage.getClass(quiz.classId);
-      const className = classInfo?.name || 'Your Class';
+      // Get class information (for regular quizzes or remedial quiz context)
+      let classInfo = null;
+      let className = 'Your Class';
+      
+      if (quiz.classId) {
+        classInfo = await storage.getClass(quiz.classId);
+        className = classInfo?.name || 'Your Class';
+      } else if (quiz.isRemedial && quiz.originalQuizId) {
+        // For remedial quizzes, get class info from the original quiz
+        const originalQuiz = await storage.getQuiz(quiz.originalQuizId);
+        if (originalQuiz?.classId) {
+          classInfo = await storage.getClass(originalQuiz.classId);
+          className = classInfo?.name || 'Your Class';
+        }
+      }
 
       // Get students - use individual assignments for remedial quizzes, class enrollment for regular quizzes
       let students;
