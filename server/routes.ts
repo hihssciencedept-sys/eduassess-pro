@@ -1490,10 +1490,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/quizzes", async (req, res) => {
     try {
       const createdBy = req.query.createdBy as string;
-      const quizzes = await storage.getQuizzes(createdBy);
+      const includeRemedial = req.query.includeRemedial === 'true';
+      const quizzes = await storage.getQuizzes(createdBy, includeRemedial);
       res.json(quizzes);
     } catch (error) {
       res.status(500).json({ message: "Failed to get quizzes" });
+    }
+  });
+
+  app.get("/api/quizzes/remedial", async (req, res) => {
+    try {
+      const createdBy = req.query.createdBy as string;
+      const remedialQuizzes = await storage.getRemedialQuizzes(createdBy);
+      res.json(remedialQuizzes);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get remedial quizzes" });
     }
   });
 

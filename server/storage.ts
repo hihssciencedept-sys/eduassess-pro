@@ -575,7 +575,68 @@ export class DatabaseStorage implements IStorage {
     return result;
   }
 
-  async getQuizzes(createdBy?: string): Promise<(Quiz & { class?: { id: string; name: string; subject: { name: string } }; submissionCount: number; totalStudents: number })[]> {
+  async getRemedialQuizzes(createdBy?: string): Promise<(Quiz & { class?: { id: string; name: string; subject: { name: string } }; submissionCount: number; totalStudents: number; assignedStudents?: Array<{ id: string; name: string; email: string }> })[]> {
+    // Get remedial quizzes with basic info
+    const remedialQuizzes = await db.select({
+      ...getTableColumns(quizzes),
+      class: {
+        id: classes.id,
+        name: classes.name,
+        subject: {
+          name: subjects.name
+        }
+      }
+    })
+    .from(quizzes)
+    .leftJoin(classes, eq(quizzes.classId, classes.id))
+    .leftJoin(subjects, eq(classes.subjectId, subjects.id))
+    .where(and(
+      eq(quizzes.isArchived, false),
+      eq(quizzes.isRemedial, true), // Only include remedial quizzes
+      createdBy ? eq(quizzes.createdBy, createdBy) : undefined
+    ))
+    .orderBy(desc(quizzes.createdAt));
+
+    // Add additional stats for each quiz
+    const results = [];
+    for (const quiz of remedialQuizzes) {
+      // Get submission count
+      const submissionCountResult = await db
+        .select({ count: sql<number>`count(distinct student_quiz_attempts.student_id)` })
+        .from(studentQuizAttempts)
+        .where(and(
+          eq(studentQuizAttempts.quizId, quiz.id),
+          eq(studentQuizAttempts.status, "completed")
+        ));
+
+      const submissionCount = submissionCountResult[0]?.count || 0;
+
+      // Get assigned students
+      const assignedStudentsResult = await db
+        .select({
+          id: users.id,
+          name: users.name,
+          email: users.email
+        })
+        .from(studentQuizAssignments)
+        .innerJoin(users, eq(studentQuizAssignments.studentId, users.id))
+        .where(and(
+          eq(studentQuizAssignments.quizId, quiz.id),
+          eq(studentQuizAssignments.isActive, true)
+        ));
+
+      results.push({
+        ...quiz,
+        submissionCount,
+        totalStudents: assignedStudentsResult.length,
+        assignedStudents: assignedStudentsResult
+      });
+    }
+
+    return results;
+  }
+
+  async getQuizzes(createdBy?: string, includeRemedial = false): Promise<(Quiz & { class?: { id: string; name: string; subject: { name: string } }; submissionCount: number; totalStudents: number; assignedStudents?: Array<{ id: string; name: string; email: string }> })[]> {
     let query = db.select({
       ...getTableColumns(quizzes),
       class: {
@@ -591,7 +652,7 @@ export class DatabaseStorage implements IStorage {
     .leftJoin(subjects, eq(classes.subjectId, subjects.id))
     .where(and(
       eq(quizzes.isArchived, false),
-      eq(quizzes.isRemedial, false), // Exclude remedial quizzes from main listing
+      includeRemedial ? undefined : eq(quizzes.isRemedial, false), // Include or exclude remedial quizzes based on parameter
       createdBy ? eq(quizzes.createdBy, createdBy) : undefined
     ));
 

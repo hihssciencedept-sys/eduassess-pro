@@ -37,9 +37,19 @@ export default function QuizManagement() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedQuizForDeletion, setSelectedQuizForDeletion] = useState<QuizWithStats | null>(null);
   const [showArchivedQuizzes, setShowArchivedQuizzes] = useState(false);
+  const [includeRemedialQuizzes, setIncludeRemedialQuizzes] = useState(true);
 
   const { data: quizzes = [], isLoading, refetch } = useQuery<QuizWithStats[]>({
-    queryKey: showArchivedQuizzes ? ["/api/quizzes/archived"] : ["/api/quizzes"],
+    queryKey: showArchivedQuizzes 
+      ? ["/api/quizzes/archived"] 
+      : ["/api/quizzes", `includeRemedial=${includeRemedialQuizzes}`],
+    refetchInterval: 30000, // Auto-refresh every 30 seconds
+    staleTime: 0, // Always consider data stale
+    gcTime: 0, // Don't cache data in memory
+  });
+
+  const { data: remedialQuizzes = [], isLoading: isLoadingRemedial } = useQuery<QuizWithStats[]>({
+    queryKey: ["/api/quizzes/remedial"],
     refetchInterval: 30000, // Auto-refresh every 30 seconds
     staleTime: 0, // Always consider data stale
     gcTime: 0, // Don't cache data in memory
