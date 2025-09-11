@@ -2719,10 +2719,10 @@ export class DatabaseStorage implements IStorage {
     // Get detailed learning objective performance for the original quiz
     const originalObjectivePerformance = await db
       .select({
-        objectiveId: learningObjectives.id,
-        objectiveName: learningObjectives.name,
-        chapterId: chapters.id,
-        chapterName: chapters.name,
+        objectiveId: sql<string | null>`${learningObjectives.id}`,
+        objectiveName: sql<string>`COALESCE(${learningObjectives.name}, 'Unknown Objective')`,
+        chapterId: sql<string | null>`${chapters.id}`,
+        chapterName: sql<string>`COALESCE(${chapters.name}, 'Unknown Chapter')`,
         questionId: questions.id,
         isCorrect: studentAnswers.isCorrect,
         pointsEarned: studentAnswers.pointsEarned,
@@ -2742,7 +2742,7 @@ export class DatabaseStorage implements IStorage {
     const chapterMap = new Map();
     
     originalObjectivePerformance.forEach(row => {
-      if (!row.chapterId || !row.objectiveId) return;
+      if (!row.chapterId || !row.objectiveId || row.chapterId === null || row.objectiveId === null) return;
 
       if (!chapterMap.has(row.chapterId)) {
         chapterMap.set(row.chapterId, {
