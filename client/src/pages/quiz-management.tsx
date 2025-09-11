@@ -440,21 +440,7 @@ export default function QuizManagement() {
                     
                     {/* Class Assignment and Submission Info */}
                     <div className="flex flex-wrap items-center gap-4 mt-2 text-sm">
-                      {quiz.class ? (
-                        <div className="flex flex-wrap items-center gap-4">
-                          <div className="flex items-center text-green-600">
-                            <GraduationCap className="w-4 h-4 mr-1" />
-                            <span className="font-medium">{quiz.class.name}</span>
-                            <span className="text-gray-500 ml-1">({quiz.class.subject.name})</span>
-                          </div>
-                          <div className="flex items-center">
-                            <CheckCircle className="w-4 h-4 mr-1 text-blue-600" />
-                            <span className="text-blue-600 font-medium">
-                              {quiz.submissionCount} / {quiz.totalStudents} submitted
-                            </span>
-                          </div>
-                        </div>
-                      ) : quiz.isRemedial && quiz.assignedStudents && quiz.assignedStudents.length > 0 ? (
+                      {quiz.isRemedial && quiz.assignedStudents && quiz.assignedStudents.length > 0 ? (
                         <div className="flex flex-wrap items-center gap-4">
                           <div className="flex items-center text-purple-600">
                             <User className="w-4 h-4 mr-1" />
@@ -466,6 +452,20 @@ export default function QuizManagement() {
                             <CheckCircle className="w-4 h-4 mr-1 text-blue-600" />
                             <span className="text-blue-600 font-medium">
                               {quiz.submissionCount} / {quiz.assignedStudents.length} completed
+                            </span>
+                          </div>
+                        </div>
+                      ) : quiz.class ? (
+                        <div className="flex flex-wrap items-center gap-4">
+                          <div className="flex items-center text-green-600">
+                            <GraduationCap className="w-4 h-4 mr-1" />
+                            <span className="font-medium">{quiz.class.name}</span>
+                            <span className="text-gray-500 ml-1">({quiz.class.subject.name})</span>
+                          </div>
+                          <div className="flex items-center">
+                            <CheckCircle className="w-4 h-4 mr-1 text-blue-600" />
+                            <span className="text-blue-600 font-medium">
+                              {quiz.submissionCount} / {quiz.totalStudents} submitted
                             </span>
                           </div>
                         </div>
