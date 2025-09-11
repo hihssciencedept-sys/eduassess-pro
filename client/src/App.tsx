@@ -48,6 +48,13 @@ function Router() {
     return (
       <div className="min-h-screen bg-background">
         <Switch>
+          {/* Shared report route - accessible without authentication */}
+          <Route path="/shared-report/:classId">
+            <div className="min-h-screen">
+              <SharedReport />
+            </div>
+          </Route>
+          
           <Route component={Login} />
         </Switch>
       </div>
@@ -76,13 +83,6 @@ function Router() {
         <Route path="/quiz/:id">
           <div className="min-h-screen">
             <QuizTaking />
-          </div>
-        </Route>
-
-        {/* Shared report route - accessible without authentication */}
-        <Route path="/shared-report/:classId">
-          <div className="min-h-screen">
-            <SharedReport />
           </div>
         </Route>
         
