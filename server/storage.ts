@@ -2425,10 +2425,10 @@ export class DatabaseStorage implements IStorage {
         // Get detailed learning objective performance for this quiz
         const objectivePerformance = await db
           .select({
-            objectiveId: learningObjectives.id,
-            objectiveName: learningObjectives.name,
-            chapterId: chapters.id,
-            chapterName: chapters.name,
+            objectiveId: sql<string>`COALESCE(${learningObjectives.id}, 'unknown')`,
+            objectiveName: sql<string>`COALESCE(${learningObjectives.name}, 'Unknown Objective')`,
+            chapterId: sql<string>`COALESCE(${chapters.id}, 'unknown')`,
+            chapterName: sql<string>`COALESCE(${chapters.name}, 'Unknown Chapter')`,
             questionId: questions.id,
             isCorrect: studentAnswers.isCorrect,
             pointsEarned: studentAnswers.pointsEarned,
@@ -2593,10 +2593,10 @@ export class DatabaseStorage implements IStorage {
         // Get detailed learning objective performance for the remedial quiz
         const remedialObjectivePerformance = await db
           .select({
-            objectiveId: learningObjectives.id,
-            objectiveName: learningObjectives.name,
-            chapterId: chapters.id,
-            chapterName: chapters.name,
+            objectiveId: sql<string>`COALESCE(${learningObjectives.id}, 'unknown')`,
+            objectiveName: sql<string>`COALESCE(${learningObjectives.name}, 'Unknown Objective')`,
+            chapterId: sql<string>`COALESCE(${chapters.id}, 'unknown')`,
+            chapterName: sql<string>`COALESCE(${chapters.name}, 'Unknown Chapter')`,
             questionId: questions.id,
             isCorrect: studentAnswers.isCorrect,
             pointsEarned: studentAnswers.pointsEarned,
