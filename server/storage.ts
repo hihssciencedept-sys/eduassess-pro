@@ -125,6 +125,9 @@ export interface IStorage {
   getClassStudents(classId: string): Promise<(User & { enrolledAt: Date })[]>;
   getStudentByEmailInClass(classId: string, email: string): Promise<User | null>;
   getStudentPerformanceReport(studentId: string, classId: string, quizId?: string): Promise<any>;
+  getRemedialQuizResults(studentId: string, originalQuizId: string): Promise<any[]>;
+  getOriginalQuizObjectivePerformance(studentId: string, quizId: string): Promise<any[]>;
+  analyzeGapClosure(originalPerformance: any[], remedialPerformance: any[]): any;
   getQuizzesByClass(classId: string): Promise<Quiz[]>;
   getStudents(): Promise<User[]>;
   updateStudent(id: string, data: Partial<User>): Promise<User>;
@@ -2403,7 +2406,7 @@ export class DatabaseStorage implements IStorage {
       .where(and(...whereConditions))
       .orderBy(desc(studentQuizAttempts.completedAt));
 
-    // Get real class averages and detailed learning objective data
+    // Get real class averages and detailed learning objective data + linked remedial quiz results
     const quizReports = await Promise.all(
       quizAttempts.map(async (attempt) => {
         // Calculate actual class average for this quiz
@@ -2501,6 +2504,9 @@ export class DatabaseStorage implements IStorage {
 
         const actualTotalPoints = Number(quizTotalPoints[0]?.totalPoints) || attempt.totalPoints || 0;
 
+        // NEW: Get linked remedial quiz results for this student and original quiz
+        const remedialQuizResults = await this.getRemedialQuizResults(studentId, attempt.quizId);
+
         return {
           quizId: attempt.quizId,
           quizName: attempt.quizName,
@@ -2511,7 +2517,8 @@ export class DatabaseStorage implements IStorage {
           totalPoints: actualTotalPoints,
           studentPercentage: Math.round((attempt.percentage || 0) * 10) / 10,
           classAveragePercentage: Math.round((classAvgResult[0]?.averagePercentage || 0) * 10) / 10,
-          chapters: chapterResults
+          chapters: chapterResults,
+          remedialQuizzes: remedialQuizResults // NEW: Linked remedial quiz results
         };
       })
     );
@@ -2525,12 +2532,368 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
+  async getRemedialQuizResults(studentId: string, originalQuizId: string): Promise<any[]> {
+    // Find remedial quizzes linked to the original quiz for this specific student
+    const remedialQuizzes = await db
+      .select({
+        quizId: quizzes.id,
+        quizName: quizzes.title,
+        baseQuizId: quizzes.baseQuizId,
+        attemptId: studentQuizAttempts.id,
+        startedAt: studentQuizAttempts.startedAt,
+        completedAt: studentQuizAttempts.completedAt,
+        totalScore: studentQuizAttempts.totalScore,
+        totalPoints: studentQuizAttempts.totalPoints,
+        percentage: studentQuizAttempts.percentage,
+        timeSpent: studentQuizAttempts.timeSpent
+      })
+      .from(quizzes)
+      .innerJoin(studentQuizAssignments, eq(quizzes.id, studentQuizAssignments.quizId))
+      .leftJoin(studentQuizAttempts, and(
+        eq(studentQuizAttempts.quizId, quizzes.id),
+        eq(studentQuizAttempts.studentId, studentId),
+        eq(studentQuizAttempts.status, "completed")
+      ))
+      .where(and(
+        eq(quizzes.isRemedial, true),
+        eq(quizzes.baseQuizId, originalQuizId),
+        eq(studentQuizAssignments.studentId, studentId),
+        eq(studentQuizAssignments.isActive, true)
+      ))
+      .orderBy(desc(studentQuizAttempts.completedAt));
+
+    if (remedialQuizzes.length === 0) {
+      return [];
+    }
+
+    // Get detailed performance data for each remedial quiz
+    const remedialResults = await Promise.all(
+      remedialQuizzes.map(async (remedialQuiz) => {
+        if (!remedialQuiz.attemptId) {
+          // Quiz assigned but not completed yet
+          return {
+            quizId: remedialQuiz.quizId,
+            quizName: remedialQuiz.quizName,
+            status: "assigned",
+            dateAssigned: new Date().toISOString(),
+            dateCompleted: null,
+            timeTaken: 0,
+            studentScore: 0,
+            totalPoints: 0,
+            studentPercentage: 0,
+            chapters: [],
+            learningGapsClosed: false,
+            gapAnalysis: {
+              status: "not_completed",
+              message: "Remedial quiz assigned but not yet completed"
+            }
+          };
+        }
+
+        // Get detailed learning objective performance for the remedial quiz
+        const remedialObjectivePerformance = await db
+          .select({
+            objectiveId: learningObjectives.id,
+            objectiveName: learningObjectives.name,
+            chapterId: chapters.id,
+            chapterName: chapters.name,
+            questionId: questions.id,
+            isCorrect: studentAnswers.isCorrect,
+            pointsEarned: studentAnswers.pointsEarned,
+            totalPoints: questions.points
+          })
+          .from(studentAnswers)
+          .innerJoin(questions, eq(studentAnswers.questionId, questions.id))
+          .leftJoin(learningObjectives, eq(questions.learningObjectiveId, learningObjectives.id))
+          .leftJoin(chapters, eq(learningObjectives.chapterId, chapters.id))
+          .innerJoin(quizQuestions, eq(questions.id, quizQuestions.questionId))
+          .where(and(
+            eq(studentAnswers.attemptId, remedialQuiz.attemptId),
+            eq(quizQuestions.quizId, remedialQuiz.quizId)
+          ));
+
+        // Group by chapters and learning objectives (same logic as original quiz)
+        const chapterMap = new Map();
+        
+        remedialObjectivePerformance.forEach(row => {
+          if (!row.chapterId || !row.objectiveId) return;
+
+          if (!chapterMap.has(row.chapterId)) {
+            chapterMap.set(row.chapterId, {
+              chapterId: row.chapterId,
+              chapterName: row.chapterName,
+              learningObjectives: new Map()
+            });
+          }
+
+          const chapter = chapterMap.get(row.chapterId);
+          if (!chapter.learningObjectives.has(row.objectiveId)) {
+            chapter.learningObjectives.set(row.objectiveId, {
+              objectiveId: row.objectiveId,
+              objectiveName: row.objectiveName,
+              totalQuestions: 0,
+              correctAnswers: 0,
+              totalPoints: 0,
+              earnedPoints: 0
+            });
+          }
+
+          const objective = chapter.learningObjectives.get(row.objectiveId);
+          objective.totalQuestions++;
+          objective.totalPoints += row.totalPoints || 0;
+          objective.earnedPoints += row.pointsEarned || 0;
+          if (row.isCorrect) {
+            objective.correctAnswers++;
+          }
+        });
+
+        // Convert to result format
+        const remedialChapterResults = Array.from(chapterMap.values()).map(chapter => ({
+          chapterId: chapter.chapterId,
+          chapterName: chapter.chapterName,
+          learningObjectives: Array.from(chapter.learningObjectives.values()).map((obj: any) => ({
+            objectiveId: obj.objectiveId,
+            objectiveName: obj.objectiveName,
+            averageScore: obj.totalQuestions > 0 ? Math.round((obj.correctAnswers / obj.totalQuestions) * 1000) / 10 : 0,
+            totalQuestions: obj.totalQuestions,
+            correctAnswers: obj.correctAnswers
+          }))
+        }));
+
+        // Get original quiz performance for gap analysis
+        const originalPerformance = await this.getOriginalQuizObjectivePerformance(studentId, originalQuizId);
+        const gapAnalysis = this.analyzeGapClosure(originalPerformance, remedialChapterResults);
+
+        // Calculate actual total points from remedial quiz questions
+        const quizTotalPoints = await db
+          .select({
+            totalPoints: sql<number>`SUM(${questions.points})`
+          })
+          .from(quizQuestions)
+          .innerJoin(questions, eq(quizQuestions.questionId, questions.id))
+          .where(eq(quizQuestions.quizId, remedialQuiz.quizId));
+
+        const actualTotalPoints = Number(quizTotalPoints[0]?.totalPoints) || remedialQuiz.totalPoints || 0;
+
+        return {
+          quizId: remedialQuiz.quizId,
+          quizName: remedialQuiz.quizName,
+          status: "completed",
+          dateAssigned: remedialQuiz.startedAt?.toISOString() || new Date().toISOString(),
+          dateCompleted: remedialQuiz.completedAt?.toISOString() || new Date().toISOString(),
+          timeTaken: remedialQuiz.timeSpent || 0,
+          studentScore: remedialQuiz.totalScore || 0,
+          totalPoints: actualTotalPoints,
+          studentPercentage: Math.round((remedialQuiz.percentage || 0) * 10) / 10,
+          chapters: remedialChapterResults,
+          learningGapsClosed: gapAnalysis.overallGapsClosed,
+          gapAnalysis: gapAnalysis
+        };
+      })
+    );
+
+    return remedialResults;
+  }
+
+  async getOriginalQuizObjectivePerformance(studentId: string, quizId: string): Promise<any[]> {
+    // Get the student's attempt on the original quiz
+    const originalAttempt = await db
+      .select({
+        attemptId: studentQuizAttempts.id
+      })
+      .from(studentQuizAttempts)
+      .where(and(
+        eq(studentQuizAttempts.studentId, studentId),
+        eq(studentQuizAttempts.quizId, quizId),
+        eq(studentQuizAttempts.status, "completed")
+      ))
+      .limit(1);
+
+    if (originalAttempt.length === 0) {
+      return [];
+    }
+
+    // Get detailed learning objective performance for the original quiz
+    const originalObjectivePerformance = await db
+      .select({
+        objectiveId: learningObjectives.id,
+        objectiveName: learningObjectives.name,
+        chapterId: chapters.id,
+        chapterName: chapters.name,
+        questionId: questions.id,
+        isCorrect: studentAnswers.isCorrect,
+        pointsEarned: studentAnswers.pointsEarned,
+        totalPoints: questions.points
+      })
+      .from(studentAnswers)
+      .innerJoin(questions, eq(studentAnswers.questionId, questions.id))
+      .leftJoin(learningObjectives, eq(questions.learningObjectiveId, learningObjectives.id))
+      .leftJoin(chapters, eq(learningObjectives.chapterId, chapters.id))
+      .innerJoin(quizQuestions, eq(questions.id, quizQuestions.questionId))
+      .where(and(
+        eq(studentAnswers.attemptId, originalAttempt[0].attemptId),
+        eq(quizQuestions.quizId, quizId)
+      ));
+
+    // Group by chapters and learning objectives
+    const chapterMap = new Map();
+    
+    originalObjectivePerformance.forEach(row => {
+      if (!row.chapterId || !row.objectiveId) return;
+
+      if (!chapterMap.has(row.chapterId)) {
+        chapterMap.set(row.chapterId, {
+          chapterId: row.chapterId,
+          chapterName: row.chapterName,
+          learningObjectives: new Map()
+        });
+      }
+
+      const chapter = chapterMap.get(row.chapterId);
+      if (!chapter.learningObjectives.has(row.objectiveId)) {
+        chapter.learningObjectives.set(row.objectiveId, {
+          objectiveId: row.objectiveId,
+          objectiveName: row.objectiveName,
+          totalQuestions: 0,
+          correctAnswers: 0,
+          totalPoints: 0,
+          earnedPoints: 0
+        });
+      }
+
+      const objective = chapter.learningObjectives.get(row.objectiveId);
+      objective.totalQuestions++;
+      objective.totalPoints += row.totalPoints || 0;
+      objective.earnedPoints += row.pointsEarned || 0;
+      if (row.isCorrect) {
+        objective.correctAnswers++;
+      }
+    });
+
+    // Convert to result format
+    return Array.from(chapterMap.values()).map(chapter => ({
+      chapterId: chapter.chapterId,
+      chapterName: chapter.chapterName,
+      learningObjectives: Array.from(chapter.learningObjectives.values()).map((obj: any) => ({
+        objectiveId: obj.objectiveId,
+        objectiveName: obj.objectiveName,
+        averageScore: obj.totalQuestions > 0 ? Math.round((obj.correctAnswers / obj.totalQuestions) * 1000) / 10 : 0,
+        totalQuestions: obj.totalQuestions,
+        correctAnswers: obj.correctAnswers
+      }))
+    }));
+  }
+
+  analyzeGapClosure(originalPerformance: any[], remedialPerformance: any[]): any {
+    const improvedObjectives: any[] = [];
+    const persistentGaps: any[] = [];
+    const newMasteries: any[] = [];
+    
+    // Create maps for easier lookup
+    const originalMap = new Map();
+    originalPerformance.forEach(chapter => {
+      chapter.learningObjectives.forEach((obj: any) => {
+        originalMap.set(obj.objectiveId, obj);
+      });
+    });
+
+    const remedialMap = new Map();
+    remedialPerformance.forEach(chapter => {
+      chapter.learningObjectives.forEach((obj: any) => {
+        remedialMap.set(obj.objectiveId, obj);
+      });
+    });
+
+    // Analyze each objective that appears in both original and remedial
+    for (const [objectiveId, remedialObj] of remedialMap) {
+      const originalObj = originalMap.get(objectiveId);
+      
+      if (originalObj) {
+        const originalScore = originalObj.averageScore;
+        const remedialScore = remedialObj.averageScore;
+        const improvement = remedialScore - originalScore;
+        
+        // Define thresholds
+        const MASTERY_THRESHOLD = 70; // 70% or above is considered mastery
+        const SIGNIFICANT_IMPROVEMENT = 20; // 20% improvement is significant
+        
+        if (remedialScore >= MASTERY_THRESHOLD && originalScore < MASTERY_THRESHOLD) {
+          // Achieved mastery in remedial after struggling in original
+          newMasteries.push({
+            objectiveId,
+            objectiveName: remedialObj.objectiveName,
+            originalScore,
+            remedialScore,
+            improvement,
+            status: "mastery_achieved"
+          });
+        } else if (improvement >= SIGNIFICANT_IMPROVEMENT) {
+          // Significant improvement
+          improvedObjectives.push({
+            objectiveId,
+            objectiveName: remedialObj.objectiveName,
+            originalScore,
+            remedialScore,
+            improvement,
+            status: "improved"
+          });
+        } else if (remedialScore < MASTERY_THRESHOLD) {
+          // Still struggling
+          persistentGaps.push({
+            objectiveId,
+            objectiveName: remedialObj.objectiveName,
+            originalScore,
+            remedialScore,
+            improvement,
+            status: "persistent_gap"
+          });
+        }
+      }
+    }
+
+    // Determine overall gap closure status
+    const totalObjectives = remedialMap.size;
+    const closedGaps = newMasteries.length + improvedObjectives.length;
+    const overallGapsClosed = totalObjectives > 0 && (closedGaps / totalObjectives) >= 0.7; // 70% of gaps need to be closed
+
+    let overallMessage = "";
+    if (totalObjectives === 0) {
+      overallMessage = "No learning objectives to analyze";
+    } else if (overallGapsClosed) {
+      overallMessage = `Excellent progress! ${closedGaps} out of ${totalObjectives} learning objectives have been improved or mastered.`;
+    } else if (closedGaps > 0) {
+      overallMessage = `Good progress on ${closedGaps} out of ${totalObjectives} learning objectives. ${persistentGaps.length} areas still need attention.`;
+    } else {
+      overallMessage = `Additional practice needed. Focus on the ${persistentGaps.length} learning objectives that require more attention.`;
+    }
+
+    return {
+      overallGapsClosed,
+      overallMessage,
+      totalObjectives,
+      closedGaps,
+      improvedObjectives,
+      persistentGaps,
+      newMasteries,
+      summary: {
+        masteryAchieved: newMasteries.length,
+        improved: improvedObjectives.length,
+        persistentGaps: persistentGaps.length,
+        improvementRate: totalObjectives > 0 ? Math.round((closedGaps / totalObjectives) * 100) : 0
+      }
+    };
+  }
+
 
   async getQuizzesByClass(classId: string): Promise<Quiz[]> {
     return await db
       .select()
       .from(quizzes)
-      .where(eq(quizzes.classId, classId))
+      .where(and(
+        eq(quizzes.classId, classId),
+        eq(quizzes.isRemedial, false), // Exclude remedial quizzes from reporting dropdown
+        eq(quizzes.isArchived, false)
+      ))
       .orderBy(desc(quizzes.createdAt));
   }
 

@@ -29,9 +29,61 @@ interface QuizReport {
   dateCompleted: string;
   timeTaken: number; // in seconds
   studentScore: number;
+  totalPoints: number; // NEW: Total possible points for the quiz
   studentPercentage: number;
   classAveragePercentage: number;
   chapters: ChapterReport[];
+  remedialQuizzes?: RemedialQuizReport[]; // NEW: Linked remedial quiz results
+}
+
+interface RemedialQuizReport {
+  quizId: string;
+  quizName: string;
+  status: "assigned" | "completed";
+  dateAssigned: string;
+  dateCompleted: string | null;
+  timeTaken: number;
+  studentScore: number;
+  totalPoints: number;
+  studentPercentage: number;
+  chapters: ChapterReport[];
+  learningGapsClosed: boolean;
+  gapAnalysis: {
+    overallGapsClosed: boolean;
+    overallMessage: string;
+    totalObjectives: number;
+    closedGaps: number;
+    improvedObjectives: Array<{
+      objectiveId: string;
+      objectiveName: string;
+      originalScore: number;
+      remedialScore: number;
+      improvement: number;
+      status: string;
+    }>;
+    persistentGaps: Array<{
+      objectiveId: string;
+      objectiveName: string;
+      originalScore: number;
+      remedialScore: number;
+      improvement: number;
+      status: string;
+    }>;
+    newMasteries: Array<{
+      objectiveId: string;
+      objectiveName: string;
+      originalScore: number;
+      remedialScore: number;
+      improvement: number;
+      status: string;
+    }>;
+    summary: {
+      masteryAchieved: number;
+      improved: number;
+      persistentGaps: number;
+      improvementRate: number;
+    };
+  };
 }
 
 interface ChapterReport {
@@ -346,9 +398,9 @@ export default function StudentPerformanceReporting() {
                   </div>
                 </div>
 
-                {/* Chapters and Learning Objectives */}
+                {/* Original Quiz: Chapters and Learning Objectives */}
                 <div className="space-y-6">
-                  <h4 className="font-semibold text-gray-900 mb-4">Chapters Assessed in This Quiz:</h4>
+                  <h4 className="font-semibold text-gray-900 mb-4">Original Quiz Results - Chapters Assessed:</h4>
                   {quiz.chapters?.map((chapter) => (
                     <div key={chapter.chapterId} className="border rounded-lg p-4">
                       <h5 className="font-medium text-gray-800 mb-3 flex items-center gap-2">
@@ -382,6 +434,124 @@ export default function StudentPerformanceReporting() {
                     </div>
                   ))}
                 </div>
+
+                {/* Remedial Quiz Results Section */}
+                {quiz.remedialQuizzes && quiz.remedialQuizzes.length > 0 && (
+                  <div className="space-y-6 mt-8 pt-8 border-t-2 border-gray-200">
+                    <div className="flex items-center gap-2 mb-6">
+                      <div className="w-3 h-3 bg-purple-500 rounded-full"></div>
+                      <h4 className="font-semibold text-gray-900 text-lg">Remedial Quiz Results & Learning Gap Analysis</h4>
+                    </div>
+                    
+                    {quiz.remedialQuizzes.map((remedialQuiz, index) => (
+                      <div key={remedialQuiz.quizId} className="border-2 border-purple-200 rounded-lg p-4 bg-purple-50">
+                        <div className="flex items-center justify-between mb-4">
+                          <h5 className="font-medium text-purple-900 text-lg">{remedialQuiz.quizName}</h5>
+                          <Badge variant={remedialQuiz.status === 'completed' ? 'default' : 'secondary'} data-testid={`badge-remedial-status-${index}`}>
+                            {remedialQuiz.status === 'completed' ? 'Completed' : 'Assigned'}
+                          </Badge>
+                        </div>
+
+                        {remedialQuiz.status === 'completed' ? (
+                          <>
+                            {/* Remedial Quiz Score Summary */}
+                            <div className="grid grid-cols-3 gap-4 mb-6 p-4 bg-white rounded-lg border border-purple-200">
+                              <div className="text-center">
+                                <div className="text-xl font-bold text-purple-600">{remedialQuiz.studentScore}/{remedialQuiz.totalPoints}</div>
+                                <div className="text-xs text-gray-600">Remedial Score</div>
+                              </div>
+                              <div className="text-center">
+                                <div className="text-xl font-bold text-purple-600">{remedialQuiz.studentPercentage.toFixed(1)}%</div>
+                                <div className="text-xs text-gray-600">Remedial Percentage</div>
+                              </div>
+                              <div className="text-center">
+                                <div className="text-xs text-gray-600">Completed:</div>
+                                <div className="text-sm font-medium">{formatDate(remedialQuiz.dateCompleted)}</div>
+                              </div>
+                            </div>
+
+                            {/* Learning Gap Closure Analysis */}
+                            {remedialQuiz.gapAnalysis && (
+                              <div className="bg-white rounded-lg p-4 border border-purple-200 mb-4">
+                                <div className="flex items-center gap-2 mb-3">
+                                  <div className={`w-3 h-3 rounded-full ${remedialQuiz.learningGapsClosed ? 'bg-green-500' : 'bg-yellow-500'}`}></div>
+                                  <h6 className="font-semibold text-gray-900">Learning Gap Analysis</h6>
+                                </div>
+                                
+                                <div className={`p-3 rounded-lg mb-3 ${
+                                  remedialQuiz.learningGapsClosed ? 'bg-green-50 border border-green-200' : 'bg-yellow-50 border border-yellow-200'
+                                }`}>
+                                  <p className={`font-medium ${remedialQuiz.learningGapsClosed ? 'text-green-800' : 'text-yellow-800'}`}>
+                                    {remedialQuiz.gapAnalysis.overallMessage}
+                                  </p>
+                                </div>
+
+                                {/* Summary Statistics */}
+                                <div className="grid grid-cols-4 gap-3 text-center text-xs">
+                                  <div className="bg-green-100 p-2 rounded">
+                                    <div className="font-bold text-green-800">{remedialQuiz.gapAnalysis.summary?.masteryAchieved || 0}</div>
+                                    <div className="text-green-600">Mastered</div>
+                                  </div>
+                                  <div className="bg-blue-100 p-2 rounded">
+                                    <div className="font-bold text-blue-800">{remedialQuiz.gapAnalysis.summary?.improved || 0}</div>
+                                    <div className="text-blue-600">Improved</div>
+                                  </div>
+                                  <div className="bg-red-100 p-2 rounded">
+                                    <div className="font-bold text-red-800">{remedialQuiz.gapAnalysis.summary?.persistentGaps || 0}</div>
+                                    <div className="text-red-600">Need Focus</div>
+                                  </div>
+                                  <div className="bg-purple-100 p-2 rounded">
+                                    <div className="font-bold text-purple-800">{remedialQuiz.gapAnalysis.summary?.improvementRate || 0}%</div>
+                                    <div className="text-purple-600">Overall</div>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Remedial Quiz Learning Objectives */}
+                            <div className="space-y-3">
+                              <h6 className="font-medium text-gray-800">Remedial Quiz Performance by Learning Objective:</h6>
+                              {remedialQuiz.chapters?.map((chapter) => (
+                                <div key={chapter.chapterId} className="bg-white border border-purple-200 rounded-lg p-3">
+                                  <h6 className="font-medium text-gray-800 mb-2 text-sm flex items-center gap-2">
+                                    <BookOpen className="w-3 h-3" />
+                                    {chapter.chapterName}
+                                  </h6>
+                                  <div className="space-y-2">
+                                    {chapter.learningObjectives?.map((objective) => (
+                                      <div key={objective.objectiveId} className="flex items-center justify-between p-2 bg-gray-50 border rounded text-sm">
+                                        <div className="flex-1">
+                                          <div className="font-medium text-xs text-gray-800">{objective.objectiveName}</div>
+                                          <div className="text-xs text-gray-500">
+                                            {objective.correctAnswers} of {objective.totalQuestions} questions correct
+                                          </div>
+                                        </div>
+                                        <div className="text-right">
+                                          <div className={`text-sm font-bold ${
+                                            objective.averageScore >= 80 ? 'text-green-600' : 
+                                            objective.averageScore >= 60 ? 'text-yellow-600' : 'text-red-600'
+                                          }`}>
+                                            {objective.averageScore.toFixed(1)}%
+                                          </div>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </>
+                        ) : (
+                          <div className="text-center py-4">
+                            <AlertCircle className="w-8 h-8 text-yellow-500 mx-auto mb-2" />
+                            <p className="text-gray-600 text-sm">Remedial quiz has been assigned but not yet completed.</p>
+                            <p className="text-xs text-gray-500 mt-1">Gap analysis will be available after completion.</p>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
           ))}
