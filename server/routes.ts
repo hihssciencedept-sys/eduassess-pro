@@ -1923,6 +1923,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           title: `Remedial: ${titleSuffix}`,
           description: `Learning gaps: ${targetStudentFilteredGaps.map(g => g.objectiveName).join(', ')} | Pattern: ${targetStudentFingerprint}`,
           subjectId: originalQuiz.subjectId,
+          classId: originalQuiz.classId, // Inherit class assignment from original quiz
           chapterId: originalQuiz.chapterId,
           timeLimit: Math.max(30, Math.ceil(allQuestions.length * 2)), // 2 minutes per question, minimum 30
           totalPoints: allQuestions.length,
@@ -2173,6 +2174,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               title: `Remedial: ${titleSuffix}`,
               description: `Learning gaps: ${filteredGaps.map(g => g.objectiveName).join(', ')} | Pattern: ${fingerprint}`,
               subjectId: originalQuiz.subjectId,
+              classId: originalQuiz.classId, // Inherit class assignment from original quiz
               chapterId: originalQuiz.chapterId,
               timeLimit: Math.max(30, Math.ceil(allQuestions.length * 2)),
               totalPoints: allQuestions.length,
@@ -2917,38 +2919,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: 'Only the quiz creator can send student notifications' });
       }
 
-      // For regular quizzes, ensure they have a class assignment
-      if (!quiz.isRemedial && !quiz.classId) {
+      // Ensure all quizzes have a class assignment (both regular and remedial)
+      if (!quiz.classId) {
         return res.status(400).json({ message: 'Quiz is not assigned to a class' });
       }
 
-      // For class-wide emails (regular quizzes), verify the user is the teacher of the class
-      if (!quiz.isRemedial && quiz.classId) {
-        const classInfo = await storage.getClass(quiz.classId);
-        if (!classInfo) {
-          return res.status(404).json({ message: 'Class not found' });
-        }
-        
-        if (classInfo.teacherId !== currentUserId) {
-          return res.status(403).json({ message: 'Only the class teacher can send notifications to all class students' });
-        }
+      // Verify the user is authorized for this class
+      const classInfo = await storage.getClass(quiz.classId);
+      if (!classInfo) {
+        return res.status(404).json({ message: 'Class not found' });
+      }
+      
+      if (classInfo.teacherId !== currentUserId) {
+        return res.status(403).json({ message: 'Only the class teacher can send notifications to students' });
       }
 
-      // Get class information (for regular quizzes or remedial quiz context)
-      let classInfo = null;
-      let className = 'Your Class';
-      
-      if (quiz.classId) {
-        classInfo = await storage.getClass(quiz.classId);
-        className = classInfo?.name || 'Your Class';
-      } else if (quiz.isRemedial && quiz.originalQuizId) {
-        // For remedial quizzes, get class info from the original quiz
-        const originalQuiz = await storage.getQuiz(quiz.originalQuizId);
-        if (originalQuiz?.classId) {
-          classInfo = await storage.getClass(originalQuiz.classId);
-          className = classInfo?.name || 'Your Class';
-        }
-      }
+      // Get class information  
+      const className = classInfo?.name || 'Your Class';
 
       // Get students - use individual assignments for remedial quizzes, class enrollment for regular quizzes
       let students;
