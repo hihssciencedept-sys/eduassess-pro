@@ -2428,9 +2428,9 @@ export class DatabaseStorage implements IStorage {
         // Get detailed learning objective performance for this quiz
         const objectivePerformance = await db
           .select({
-            objectiveId: learningObjectives.id,
+            objectiveId: sql<string | null>`${learningObjectives.id}`,
             objectiveName: sql<string>`COALESCE(${learningObjectives.name}, 'Unknown Objective')`,
-            chapterId: chapters.id,
+            chapterId: sql<string | null>`${chapters.id}`,
             chapterName: sql<string>`COALESCE(${chapters.name}, 'Unknown Chapter')`,
             questionId: questions.id,
             isCorrect: studentAnswers.isCorrect,
@@ -2596,9 +2596,9 @@ export class DatabaseStorage implements IStorage {
         // Get detailed learning objective performance for the remedial quiz
         const remedialObjectivePerformance = await db
           .select({
-            objectiveId: learningObjectives.id,
+            objectiveId: sql<string | null>`${learningObjectives.id}`,
             objectiveName: sql<string>`COALESCE(${learningObjectives.name}, 'Unknown Objective')`,
-            chapterId: chapters.id,
+            chapterId: sql<string | null>`${chapters.id}`,
             chapterName: sql<string>`COALESCE(${chapters.name}, 'Unknown Chapter')`,
             questionId: questions.id,
             isCorrect: studentAnswers.isCorrect,
