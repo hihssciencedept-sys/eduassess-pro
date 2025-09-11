@@ -83,6 +83,47 @@ export default function QuizResults() {
       alert('Failed to generate remedial quiz. Please try again.');
     },
   });
+
+  // Bulk generate remedial quizzes mutation
+  const generateBulkRemedialQuizzesMutation = useMutation({
+    mutationFn: async ({ quizId, classId }: { quizId: string; classId: string }) => {
+      const response = await fetch(`/api/quizzes/${quizId}/remedial-bulk`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ classId }),
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to generate bulk remedial quizzes');
+      }
+      
+      return response.json();
+    },
+    onSuccess: (data: any) => {
+      const summary = data.summary;
+      const message = `Bulk remedial quiz generation completed!\n\n` +
+        `📊 Summary:\n` +
+        `• Students processed: ${summary.totalStudentsProcessed}\n` +
+        `• New quizzes generated: ${summary.generatedQuizzes}\n` +
+        `• Existing quizzes reused: ${summary.reusedQuizzes}\n` +
+        `• Students with no gaps: ${summary.studentsWithNoGaps}\n` +
+        `• Unique learning patterns: ${summary.uniqueFingerprintsFound}`;
+      
+      alert(message);
+      
+      // Refresh the quiz data to show updated results
+      queryClient.invalidateQueries({
+        queryKey: ["/api/quizzes", quizId, "students"],
+      });
+    },
+    onError: (error: any) => {
+      console.error('Error generating bulk remedial quizzes:', error);
+      alert('Failed to generate bulk remedial quizzes. Please try again.');
+    },
+  });
   
   const quizId = params?.id;
 
@@ -192,6 +233,32 @@ export default function QuizResults() {
         </div>
         
         <div className="mt-4 sm:mt-0 flex space-x-3">
+          {quiz.classId && (
+            <Button 
+              variant="outline"
+              onClick={() => {
+                const confirmMessage = `Generate remedial quizzes for ALL students in this class?\n\n` +
+                  `This will:\n` +
+                  `• Analyze learning gaps for each student\n` +
+                  `• Generate personalized remedial quizzes\n` +
+                  `• Only process students who have learning gaps\n` +
+                  `• Reuse existing quizzes when possible\n\n` +
+                  `Continue?`;
+                
+                if (confirm(confirmMessage)) {
+                  generateBulkRemedialQuizzesMutation.mutate({ 
+                    quizId: quiz.id, 
+                    classId: quiz.classId 
+                  });
+                }
+              }}
+              disabled={generateBulkRemedialQuizzesMutation.isPending}
+              data-testid="button-generate-bulk-remedial"
+            >
+              <BookOpen className="w-4 h-4 mr-2" />
+              {generateBulkRemedialQuizzesMutation.isPending ? 'Generating...' : 'Generate All Remedial Quizzes'}
+            </Button>
+          )}
           <Button variant="outline" data-testid="button-export">
             <Download className="w-4 h-4 mr-2" />
             Export Results

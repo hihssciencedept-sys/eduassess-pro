@@ -184,6 +184,15 @@ export const classEnrollments = pgTable("class_enrollments", {
   isActive: boolean("is_active").default(true),
 });
 
+// Individual student quiz assignments (for remedial quizzes)
+export const studentQuizAssignments = pgTable("student_quiz_assignments", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  quizId: uuid("quiz_id").references(() => quizzes.id).notNull(),
+  studentId: uuid("student_id").references(() => users.id).notNull(),
+  assignedAt: timestamp("assigned_at").defaultNow(),
+  isActive: boolean("is_active").default(true),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   createdSubjects: many(subjects),
@@ -193,6 +202,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   progress: many(studentProgress),
   teachingClasses: many(classes),
   classEnrollments: many(classEnrollments),
+  quizAssignments: many(studentQuizAssignments),
 }));
 
 export const subjectsRelations = relations(subjects, ({ one, many }) => ({
@@ -267,6 +277,7 @@ export const quizzesRelations = relations(quizzes, ({ one, many }) => ({
   }),
   quizQuestions: many(quizQuestions),
   attempts: many(studentQuizAttempts),
+  studentAssignments: many(studentQuizAssignments),
 }));
 
 export const quizQuestionsRelations = relations(quizQuestions, ({ one }) => ({
@@ -323,6 +334,17 @@ export const classEnrollmentsRelations = relations(classEnrollments, ({ one }) =
   }),
   student: one(users, {
     fields: [classEnrollments.studentId],
+    references: [users.id],
+  }),
+}));
+
+export const studentQuizAssignmentsRelations = relations(studentQuizAssignments, ({ one }) => ({
+  quiz: one(quizzes, {
+    fields: [studentQuizAssignments.quizId],
+    references: [quizzes.id],
+  }),
+  student: one(users, {
+    fields: [studentQuizAssignments.studentId],
     references: [users.id],
   }),
 }));
@@ -484,11 +506,19 @@ export const insertClassEnrollmentSchema = createInsertSchema(classEnrollments).
   enrolledAt: true,
 });
 
+export const insertStudentQuizAssignmentSchema = createInsertSchema(studentQuizAssignments).omit({
+  id: true,
+  assignedAt: true,
+});
+
 export type Class = typeof classes.$inferSelect;
 export type InsertClass = z.infer<typeof insertClassSchema>;
 
 export type ClassEnrollment = typeof classEnrollments.$inferSelect;
 export type InsertClassEnrollment = z.infer<typeof insertClassEnrollmentSchema>;
+
+export type StudentQuizAssignment = typeof studentQuizAssignments.$inferSelect;
+export type InsertStudentQuizAssignment = z.infer<typeof insertStudentQuizAssignmentSchema>;
 
 // System settings types
 export const insertSystemSettingSchema = createInsertSchema(systemSettings).omit({

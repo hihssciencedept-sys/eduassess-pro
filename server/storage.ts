@@ -1,12 +1,13 @@
 import { 
   users, subjects, chapters, learningObjectives, questions, quizzes, quizQuestions,
-  studentQuizAttempts, studentAnswers, studentProgress, classes, classEnrollments, systemSettings,
+  studentQuizAttempts, studentAnswers, studentProgress, classes, classEnrollments, studentQuizAssignments, systemSettings,
   type User, type InsertUser, type UpsertUser, type Subject, type InsertSubject, type Chapter, type InsertChapter,
   type LearningObjective, type InsertLearningObjective, type Question, type InsertQuestion,
   type Quiz, type InsertQuiz, type QuizQuestion, type InsertQuizQuestion,
   type StudentQuizAttempt, type InsertStudentQuizAttempt, type StudentAnswer, type InsertStudentAnswer,
   type StudentProgress, type InsertStudentProgress, type Class, type InsertClass, 
-  type ClassEnrollment, type InsertClassEnrollment, type SystemSetting, type InsertSystemSetting
+  type ClassEnrollment, type InsertClassEnrollment, type StudentQuizAssignment, type InsertStudentQuizAssignment,
+  type SystemSetting, type InsertSystemSetting
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, like, inArray, sql, getTableColumns } from "drizzle-orm";
@@ -134,6 +135,13 @@ export interface IStorage {
   updateSystemSetting(key: string, value: string): Promise<SystemSetting>;
   deleteSystemSetting(key: string): Promise<void>;
   getAllSystemSettings(): Promise<SystemSetting[]>;
+
+  // Individual student quiz assignment operations
+  assignQuizToStudent(quizId: string, studentId: string): Promise<StudentQuizAssignment>;
+  assignQuizToStudents(quizId: string, studentIds: string[]): Promise<StudentQuizAssignment[]>;
+  getStudentsAssignedToQuiz(quizId: string): Promise<User[]>;
+  getQuizzesAssignedToStudent(studentId: string): Promise<Quiz[]>;
+  unassignQuizFromStudent(quizId: string, studentId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1578,6 +1586,57 @@ export class DatabaseStorage implements IStorage {
     .orderBy(asc(users.name));
 
     return students.map(s => s.student);
+  }
+
+  // Individual student quiz assignment methods
+  async assignQuizToStudent(quizId: string, studentId: string): Promise<StudentQuizAssignment> {
+    const [assignment] = await db.insert(studentQuizAssignments).values({
+      quizId,
+      studentId,
+    }).returning();
+    return assignment;
+  }
+
+  async assignQuizToStudents(quizId: string, studentIds: string[]): Promise<StudentQuizAssignment[]> {
+    if (studentIds.length === 0) return [];
+    
+    const assignments = await db.insert(studentQuizAssignments).values(
+      studentIds.map(studentId => ({
+        quizId,
+        studentId,
+      }))
+    ).returning();
+    return assignments;
+  }
+
+  async getStudentsAssignedToQuiz(quizId: string): Promise<User[]> {
+    const assignedStudents = await db.select({
+      student: users,
+    })
+    .from(studentQuizAssignments)
+    .innerJoin(users, eq(studentQuizAssignments.studentId, users.id))
+    .where(and(eq(studentQuizAssignments.quizId, quizId), eq(studentQuizAssignments.isActive, true)))
+    .orderBy(asc(users.name));
+
+    return assignedStudents.map(s => s.student);
+  }
+
+  async getQuizzesAssignedToStudent(studentId: string): Promise<Quiz[]> {
+    const assignedQuizzes = await db.select({
+      quiz: quizzes,
+    })
+    .from(studentQuizAssignments)
+    .innerJoin(quizzes, eq(studentQuizAssignments.quizId, quizzes.id))
+    .where(and(eq(studentQuizAssignments.studentId, studentId), eq(studentQuizAssignments.isActive, true)))
+    .orderBy(desc(quizzes.createdAt));
+
+    return assignedQuizzes.map(q => q.quiz);
+  }
+
+  async unassignQuizFromStudent(quizId: string, studentId: string): Promise<void> {
+    await db.update(studentQuizAssignments)
+      .set({ isActive: false })
+      .where(and(eq(studentQuizAssignments.quizId, quizId), eq(studentQuizAssignments.studentId, studentId)));
   }
 
   // Student Performance Analytics methods
