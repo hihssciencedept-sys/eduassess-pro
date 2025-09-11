@@ -1766,7 +1766,7 @@ export class DatabaseStorage implements IStorage {
       ? studentAttempts[0].attempt.completedAt?.toISOString() || ''
       : '';
 
-    // Get detailed quiz attempts with class averages
+    // Get detailed quiz attempts with class averages AND remedial quiz data
     const quizAttemptsDetailed = await Promise.all(
       studentAttempts.map(async (sa) => {
         // Get class average for this quiz
@@ -1794,6 +1794,66 @@ export class DatabaseStorage implements IStorage {
           timeTaken = `${minutes} min`;
         }
 
+        // Get remedial quiz attempts for this original quiz (only if this is not already a remedial quiz)
+        let remedialQuizzes: any[] = [];
+        if (!sa.quiz.isRemedial) {
+          const remedialAttempts = await db.select({
+            attempt: studentQuizAttempts,
+            quiz: quizzes,
+          })
+          .from(studentQuizAttempts)
+          .innerJoin(quizzes, eq(studentQuizAttempts.quizId, quizzes.id))
+          .where(and(
+            eq(studentQuizAttempts.studentId, studentId),
+            eq(quizzes.originalQuizId, sa.quiz.id),
+            eq(quizzes.isRemedial, true),
+            eq(studentQuizAttempts.status, 'completed')
+          ))
+          .orderBy(desc(studentQuizAttempts.completedAt));
+
+          // Process remedial quiz attempts
+          remedialQuizzes = remedialAttempts.map(ra => {
+            let remedialTimeTaken = 'N/A';
+            if (ra.attempt.startedAt && ra.attempt.completedAt) {
+              const timeDiff = ra.attempt.completedAt.getTime() - ra.attempt.startedAt.getTime();
+              const minutes = Math.round(timeDiff / (1000 * 60));
+              remedialTimeTaken = `${minutes} min`;
+            }
+
+            return {
+              quizId: ra.quiz.id,
+              quizName: ra.quiz.title,
+              dateCompleted: ra.attempt.completedAt?.toISOString() || '',
+              timeTaken: remedialTimeTaken,
+              score: ra.attempt.percentage || 0
+            };
+          });
+        }
+
+        // Analyze learning gap closure if remedial quizzes exist
+        let gapClosureStatus = null;
+        let gapClosureComment = null;
+        
+        if (remedialQuizzes.length > 0) {
+          const originalScore = sa.attempt.percentage || 0;
+          const bestRemedialScore = Math.max(...remedialQuizzes.map(rq => rq.score));
+          const improvement = bestRemedialScore - originalScore;
+          
+          if (improvement >= 20) {
+            gapClosureStatus = 'significant_improvement';
+            gapClosureComment = 'Excellent progress! Learning gaps have been significantly addressed through remedial work.';
+          } else if (improvement >= 10) {
+            gapClosureStatus = 'moderate_improvement';
+            gapClosureComment = 'Good improvement shown in remedial assessments. Continue practicing to solidify understanding.';
+          } else if (improvement > 0) {
+            gapClosureStatus = 'slight_improvement';
+            gapClosureComment = 'Some improvement shown. Additional practice and review may be beneficial.';
+          } else {
+            gapClosureStatus = 'needs_attention';
+            gapClosureComment = 'Learning gaps persist. Consider additional instructional support and targeted practice.';
+          }
+        }
+
         return {
           quizId: sa.quiz.id,
           quizName: sa.quiz.title,
@@ -1801,7 +1861,10 @@ export class DatabaseStorage implements IStorage {
           dateCompleted: sa.attempt.completedAt?.toISOString() || '',
           timeTaken,
           score: sa.attempt.percentage || 0,
-          classAverageScore
+          classAverageScore,
+          remedialQuizzes,
+          gapClosureStatus,
+          gapClosureComment
         };
       })
     );

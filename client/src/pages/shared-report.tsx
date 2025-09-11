@@ -332,32 +332,107 @@ export default function SharedReport() {
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
                     {(studentReport.quizAttempts || studentReport.quizzes || []).map((quiz) => (
-                      <tr key={quiz.quizId} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                          {quiz.quizName}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {quiz.marks || `${quiz.studentScore || 0}/${quiz.totalPoints || 0}`}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          <span className={`font-semibold ${
-                            (quiz.score || quiz.percentage || quiz.studentPercentage || 0) >= 80 ? 'text-green-600' :
-                            (quiz.score || quiz.percentage || quiz.studentPercentage || 0) >= 70 ? 'text-blue-600' :
-                            (quiz.score || quiz.percentage || quiz.studentPercentage || 0) >= 60 ? 'text-yellow-600' : 'text-red-600'
-                          }`}>
-                            {quiz.score || quiz.percentage || quiz.studentPercentage || 0}%
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {quiz.classAverageScore || quiz.classAveragePercentage || 0}%
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {formatDate(quiz.dateCompleted)}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          {getPerformanceBadge(quiz.score || quiz.percentage || quiz.studentPercentage || 0)}
-                        </td>
-                      </tr>
+                      <>
+                        {/* Original Quiz Row */}
+                        <tr key={quiz.quizId} className="hover:bg-gray-50">
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                            <div className="flex items-center space-x-2">
+                              <span>{quiz.quizName}</span>
+                              {quiz.remedialQuizzes && quiz.remedialQuizzes.length > 0 && (
+                                <Badge variant="outline" className="text-xs">
+                                  Original
+                                </Badge>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {quiz.marks || `${quiz.studentScore || 0}/${quiz.totalPoints || 0}`}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            <span className={`font-semibold ${
+                              (quiz.score || quiz.percentage || quiz.studentPercentage || 0) >= 80 ? 'text-green-600' :
+                              (quiz.score || quiz.percentage || quiz.studentPercentage || 0) >= 70 ? 'text-blue-600' :
+                              (quiz.score || quiz.percentage || quiz.studentPercentage || 0) >= 60 ? 'text-yellow-600' : 'text-red-600'
+                            }`}>
+                              {quiz.score || quiz.percentage || quiz.studentPercentage || 0}%
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {quiz.classAverageScore || quiz.classAveragePercentage || 0}%
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {formatDate(quiz.dateCompleted)}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            {getPerformanceBadge(quiz.score || quiz.percentage || quiz.studentPercentage || 0)}
+                          </td>
+                        </tr>
+
+                        {/* Remedial Quiz Rows */}
+                        {quiz.remedialQuizzes && quiz.remedialQuizzes.map((remedialQuiz: any, index: number) => (
+                          <tr key={`${quiz.quizId}-remedial-${index}`} className="bg-purple-50 hover:bg-purple-100">
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                              <div className="flex items-center space-x-2 pl-4">
+                                <span className="text-purple-600">↳</span>
+                                <span className="text-purple-800">{remedialQuiz.quizName}</span>
+                                <Badge variant="secondary" className="text-xs bg-purple-200 text-purple-800">
+                                  Remedial
+                                </Badge>
+                              </div>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                              -
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                              <span className={`font-semibold ${
+                                remedialQuiz.score >= 80 ? 'text-green-600' :
+                                remedialQuiz.score >= 70 ? 'text-blue-600' :
+                                remedialQuiz.score >= 60 ? 'text-yellow-600' : 'text-red-600'
+                              }`}>
+                                {remedialQuiz.score}%
+                              </span>
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                              -
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                              {formatDate(remedialQuiz.dateCompleted)}
+                            </td>
+                            <td className="px-6 py-4 whitespace-nowrap">
+                              {getPerformanceBadge(remedialQuiz.score)}
+                            </td>
+                          </tr>
+                        ))}
+
+                        {/* Gap Closure Analysis Row */}
+                        {quiz.gapClosureComment && (
+                          <tr key={`${quiz.quizId}-analysis`} className="bg-blue-50">
+                            <td colSpan={6} className="px-6 py-3">
+                              <div className="flex items-start space-x-3">
+                                <div className={`flex-shrink-0 w-2 h-2 rounded-full mt-2 ${
+                                  quiz.gapClosureStatus === 'significant_improvement' ? 'bg-green-500' :
+                                  quiz.gapClosureStatus === 'moderate_improvement' ? 'bg-blue-500' :
+                                  quiz.gapClosureStatus === 'slight_improvement' ? 'bg-yellow-500' : 'bg-red-500'
+                                }`}></div>
+                                <div className="flex-1">
+                                  <div className="text-sm font-medium text-gray-900 mb-1">
+                                    Learning Gap Analysis
+                                  </div>
+                                  <div className="text-sm text-gray-700">
+                                    {quiz.gapClosureComment}
+                                  </div>
+                                  {quiz.remedialQuizzes && quiz.remedialQuizzes.length > 0 && (
+                                    <div className="text-xs text-gray-600 mt-1">
+                                      Improvement: {Math.max(...quiz.remedialQuizzes.map((rq: any) => rq.score)) - (quiz.score || quiz.percentage || quiz.studentPercentage || 0)}% 
+                                      ({quiz.remedialQuizzes.length} remedial assessment{quiz.remedialQuizzes.length !== 1 ? 's' : ''} completed)
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </>
                     ))}
                   </tbody>
                 </table>
