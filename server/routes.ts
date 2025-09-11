@@ -1870,6 +1870,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (existingRemedialQuiz) {
         // Use existing quiz that matches this gap pattern
         remedialQuiz = existingRemedialQuiz;
+        console.info(`[remedial] Reusing existing remedial quiz for fingerprint: "${targetStudentFingerprint}"`);
+        
+        // Ensure the existing quiz is assigned to the student's class if not already
+        if (!existingRemedialQuiz.classId) {
+          // Find the appropriate class for the student who requested remedial quiz
+          const allClasses = await storage.getAllClasses();
+          let targetClass = null;
+          
+          for (const classItem of allClasses) {
+            if (classItem.subjectId === originalQuiz.subjectId) {
+              // Check if student is enrolled in this class
+              const classStudents = await storage.getStudentsByClass(classItem.id);
+              if (classStudents.some(s => s.id === targetStudentId)) {
+                targetClass = classItem;
+                break;
+              }
+            }
+          }
+          
+          if (targetClass) {
+            console.info(`[remedial] Assigning existing remedial quiz to class: ${targetClass.id} (${targetClass.name})`);
+            await storage.assignQuizToClass(existingRemedialQuiz.id, targetClass.id);
+          }
+        }
       } else {
         // Generate questions for each learning gap (2 easy, 1 medium, 1 hard)
         
@@ -1930,8 +1954,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const totalPoints = quizQuestions.reduce((sum, qq) => sum + (qq.points || 1), 0);
         await storage.updateQuiz(remedialQuiz.id, { totalPoints });
         
-        // Don't assign to class - remedial quizzes will be accessible based on fingerprint matching
+        // Assign to class so students can access the remedial quiz
         console.info(`[remedial] Created new remedial quiz for fingerprint: "${targetStudentFingerprint}"`);
+        
+        // Find the appropriate class for the student who requested remedial quiz
+        const allClasses = await storage.getAllClasses();
+        let targetClass = null;
+        
+        for (const classItem of allClasses) {
+          if (classItem.subjectId === originalQuiz.subjectId) {
+            // Check if student is enrolled in this class
+            const classStudents = await storage.getStudentsByClass(classItem.id);
+            if (classStudents.some(s => s.id === targetStudentId)) {
+              targetClass = classItem;
+              break;
+            }
+          }
+        }
+        
+        if (targetClass) {
+          console.info(`[remedial] Assigning new remedial quiz to class: ${targetClass.id} (${targetClass.name})`);
+          await storage.assignQuizToClass(remedialQuiz.id, targetClass.id);
+        } else {
+          console.warn(`[remedial] No suitable class found for student ${targetStudentId}`);
+        }
       }
       
       // Check for other students in the same class with matching learning gaps  
@@ -1966,6 +2012,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       console.info(`[remedial] Total students with matching fingerprint "${targetStudentFingerprint}": ${studentsWithSameGaps.length}`);
+      console.info(`[remedial] Students with same gaps will now be able to access the remedial quiz through their class assignment`);
       
       res.json({
         success: true,
