@@ -2033,22 +2033,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Authorization: Only quiz creator can generate remedial quizzes
+      console.info(`[remedial-bulk] Authorization check - Quiz creator: ${originalQuiz.createdBy}, Current user: ${currentUserId}`);
       if (originalQuiz.createdBy !== currentUserId) {
+        console.error(`[remedial-bulk] FAILED: Quiz creator check - originalQuiz.createdBy (${originalQuiz.createdBy}) !== currentUserId (${currentUserId})`);
         return res.status(403).json({ message: "Only the quiz creator can generate remedial quizzes" });
       }
 
       // Validate classId matches the quiz's assigned class
+      console.info(`[remedial-bulk] Authorization check - Quiz classId: ${originalQuiz.classId}, Request classId: ${classId}`);
       if (!originalQuiz.classId || originalQuiz.classId !== classId) {
+        console.error(`[remedial-bulk] FAILED: Class ID validation - originalQuiz.classId (${originalQuiz.classId}) !== classId (${classId})`);
         return res.status(400).json({ message: "Invalid class ID for this quiz" });
       }
 
       // Verify the user is the teacher of this class
       const classInfo = await storage.getClass(classId);
       if (!classInfo) {
+        console.error(`[remedial-bulk] FAILED: Class not found for classId: ${classId}`);
         return res.status(404).json({ message: "Class not found" });
       }
       
+      console.info(`[remedial-bulk] Authorization check - Class teacher: ${classInfo.teacherId}, Current user: ${currentUserId}`);
       if (classInfo.teacherId !== currentUserId) {
+        console.error(`[remedial-bulk] FAILED: Class teacher check - classInfo.teacherId (${classInfo.teacherId}) !== currentUserId (${currentUserId})`);
         return res.status(403).json({ message: "Only the class teacher can generate remedial quizzes for this class" });
       }
       
