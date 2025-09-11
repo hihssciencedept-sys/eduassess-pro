@@ -998,8 +998,44 @@ export class DatabaseStorage implements IStorage {
   async getQuizAttemptsWithAllStudents(quizId: string): Promise<Array<{ student: { id: string; name: string; email: string }; attempt?: StudentQuizAttempt }>> {
     // First get the quiz to find the assigned class
     const quiz = await this.getQuiz(quizId);
-    if (!quiz || !quiz.classId) {
-      // If no class assigned, fall back to showing only students who attempted
+    if (!quiz) {
+      return [];
+    }
+
+    // Handle remedial quizzes - they use individual student assignments
+    if (quiz.isRemedial) {
+      // Get individually assigned students for this remedial quiz
+      const assignedStudents = await this.getStudentsAssignedToQuiz(quizId);
+      
+      // Get all attempts for this quiz
+      const attempts = await db
+        .select()
+        .from(studentQuizAttempts)
+        .where(eq(studentQuizAttempts.quizId, quizId));
+
+      // Create a map of attempts by student ID
+      const attemptMap = new Map<string, StudentQuizAttempt>();
+      attempts.forEach(attempt => {
+        const existing = attemptMap.get(attempt.studentId);
+        if (!existing || new Date(attempt.startedAt || new Date()) > new Date(existing.startedAt || new Date())) {
+          attemptMap.set(attempt.studentId, attempt);
+        }
+      });
+
+      // Combine assigned students with their attempts (if any)
+      return assignedStudents.map(student => ({
+        student: {
+          id: student.id,
+          name: student.name,
+          email: student.email
+        },
+        attempt: attemptMap.get(student.id)
+      }));
+    }
+
+    // Handle regular quizzes - they use class assignments
+    if (!quiz.classId) {
+      // If no class assigned and not remedial, fall back to showing only students who attempted
       const attempts = await this.getQuizAttempts(quizId);
       return attempts.map(attempt => ({
         student: {
