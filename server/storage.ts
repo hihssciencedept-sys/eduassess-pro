@@ -596,7 +596,7 @@ export class DatabaseStorage implements IStorage {
 
     const quizzesWithBasicInfo = await query.orderBy(desc(quizzes.createdAt));
 
-    // Add submission counts for each quiz
+    // Add submission counts and student assignment info for each quiz
     const quizzesWithStats = await Promise.all(
       quizzesWithBasicInfo.map(async (quiz) => {
         // Get submission count (completed attempts)
@@ -623,10 +623,17 @@ export class DatabaseStorage implements IStorage {
           totalStudents = Number(totalStudentsResult[0]?.count) || 0;
         }
 
+        // For remedial quizzes, get assigned students
+        let assignedStudents: User[] = [];
+        if (quiz.isRemedial) {
+          assignedStudents = await this.getStudentsAssignedToQuiz(quiz.id);
+        }
+
         return {
           ...quiz,
           submissionCount,
-          totalStudents
+          totalStudents,
+          assignedStudents: quiz.isRemedial ? assignedStudents : undefined
         };
       })
     );

@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Play, Users, BarChart3, Search, Share2, Settings, Mail,
-  Calendar, Clock, Target, TrendingUp, GraduationCap, CheckCircle, UserPlus, Trash2, RefreshCw, Archive
+  Calendar, Clock, Target, TrendingUp, GraduationCap, CheckCircle, UserPlus, Trash2, RefreshCw, Archive, User
 } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -24,6 +24,7 @@ type QuizWithStats = Quiz & {
   };
   submissionCount: number;
   totalStudents: number;
+  assignedStudents?: Array<{ id: string; name: string; email: string }>;
 };
 
 export default function QuizManagement() {
@@ -440,6 +441,21 @@ export default function QuizManagement() {
                             <CheckCircle className="w-4 h-4 mr-1 text-blue-600" />
                             <span className="text-blue-600 font-medium">
                               {quiz.submissionCount} / {quiz.totalStudents} submitted
+                            </span>
+                          </div>
+                        </div>
+                      ) : quiz.isRemedial && quiz.assignedStudents && quiz.assignedStudents.length > 0 ? (
+                        <div className="flex flex-wrap items-center gap-4">
+                          <div className="flex items-center text-purple-600">
+                            <User className="w-4 h-4 mr-1" />
+                            <span className="font-medium">
+                              Assigned to: {quiz.assignedStudents.map(student => student.name).join(', ')}
+                            </span>
+                          </div>
+                          <div className="flex items-center">
+                            <CheckCircle className="w-4 h-4 mr-1 text-blue-600" />
+                            <span className="text-blue-600 font-medium">
+                              {quiz.submissionCount} / {quiz.assignedStudents.length} completed
                             </span>
                           </div>
                         </div>
