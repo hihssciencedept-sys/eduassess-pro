@@ -56,6 +56,59 @@ interface QuizReport {
   classAverageScore?: number;
   classAveragePercentage?: number;
   chapters?: ChapterReport[];
+  remedialQuizzes?: RemedialQuizReport[]; // NEW: Linked remedial quiz results
+  gapClosureComment?: string; // NEW: Gap closure analysis comment
+  gapClosureStatus?: "excellent" | "good" | "needs_attention"; // NEW: Gap closure status
+}
+
+interface RemedialQuizReport {
+  quizId: string;
+  quizName: string;
+  status: "assigned" | "completed";
+  dateAssigned: string;
+  dateCompleted: string | null;
+  timeTaken: number;
+  studentScore: number;
+  totalPoints: number;
+  studentPercentage: number;
+  chapters: ChapterReport[];
+  learningGapsClosed: boolean;
+  gapAnalysis: {
+    overallGapsClosed: boolean;
+    overallMessage: string;
+    totalObjectives: number;
+    closedGaps: number;
+    improvedObjectives: Array<{
+      objectiveId: string;
+      objectiveName: string;
+      originalScore: number;
+      remedialScore: number;
+      improvement: number;
+      status: string;
+    }>;
+    persistentGaps: Array<{
+      objectiveId: string;
+      objectiveName: string;
+      originalScore: number;
+      remedialScore: number;
+      improvement: number;
+      status: string;
+    }>;
+    newMasteries: Array<{
+      objectiveId: string;
+      objectiveName: string;
+      originalScore: number;
+      remedialScore: number;
+      improvement: number;
+      status: string;
+    }>;
+    summary: {
+      masteryAchieved: number;
+      improved: number;
+      persistentGaps: number;
+      improvementRate: number;
+    };
+  };
 }
 
 interface ChapterReport {
