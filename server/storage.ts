@@ -2398,11 +2398,11 @@ export class DatabaseStorage implements IStorage {
         totalPoints: studentQuizAttempts.totalPoints,
         percentage: studentQuizAttempts.percentage,
         timeSpent: studentQuizAttempts.timeSpent,
-        subjectName: subjects.name
+        subjectName: sql<string>`COALESCE(${subjects.name}, 'Unknown Subject')`
       })
       .from(studentQuizAttempts)
       .innerJoin(quizzes, eq(studentQuizAttempts.quizId, quizzes.id))
-      .innerJoin(subjects, eq(quizzes.subjectId, subjects.id))
+      .leftJoin(subjects, eq(quizzes.subjectId, subjects.id))
       .where(and(...whereConditions))
       .orderBy(desc(studentQuizAttempts.completedAt));
 
