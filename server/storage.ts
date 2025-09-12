@@ -1818,7 +1818,7 @@ export class DatabaseStorage implements IStorage {
     let improvement = 0;
     if (studentAttempts.length >= 2) {
       const sortedAttempts = [...studentAttempts].sort((a, b) => 
-        (a.attempt.completedAt?.getTime() || 0) - (b.attempt.completedAt?.getTime() || 0)
+        (a.attempt.completedAt?.getTime() || Date.now()) - (b.attempt.completedAt?.getTime() || Date.now())
       );
       
       const midpoint = Math.floor(sortedAttempts.length / 2);
@@ -1908,18 +1908,12 @@ export class DatabaseStorage implements IStorage {
           const bestRemedialScore = Math.max(...remedialQuizzes.map(rq => rq.score));
           const improvement = bestRemedialScore - originalScore;
           
-          if (improvement >= 20) {
-            gapClosureStatus = 'significant_improvement';
-            gapClosureComment = 'Excellent progress! Learning gaps have been significantly addressed through remedial work.';
-          } else if (improvement >= 10) {
-            gapClosureStatus = 'moderate_improvement';
-            gapClosureComment = 'Good improvement shown in remedial assessments. Continue practicing to solidify understanding.';
-          } else if (improvement > 0) {
-            gapClosureStatus = 'slight_improvement';
-            gapClosureComment = 'Some improvement shown. Additional practice and review may be beneficial.';
+          if (improvement >= 10) {
+            gapClosureStatus = 'learning_gaps_closed';
+            gapClosureComment = 'Learning gaps closed! Excellent progress shown through remedial assessments.';
           } else {
-            gapClosureStatus = 'needs_attention';
-            gapClosureComment = 'Learning gaps persist. Consider additional instructional support and targeted practice.';
+            gapClosureStatus = 'needs_improvement';
+            gapClosureComment = 'Needs improvement. Additional practice and targeted support recommended.';
           }
         }
 

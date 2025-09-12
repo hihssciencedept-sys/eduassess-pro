@@ -58,7 +58,7 @@ interface QuizReport {
   chapters?: ChapterReport[];
   remedialQuizzes?: RemedialQuizReport[]; // NEW: Linked remedial quiz results
   gapClosureComment?: string; // NEW: Gap closure analysis comment
-  gapClosureStatus?: "excellent" | "good" | "needs_attention"; // NEW: Gap closure status
+  gapClosureStatus?: "learning_gaps_closed" | "needs_improvement"; // NEW: Gap closure status
 }
 
 interface RemedialQuizReport {
@@ -196,8 +196,15 @@ export default function SharedReport() {
     setExpandedGaps(newExpanded);
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+  const formatDate = (dateString: string | null) => {
+    if (!dateString || dateString === '1970-01-01T00:00:00.000Z') {
+      return '—'; // Show dash for missing or invalid dates
+    }
+    const date = new Date(dateString);
+    if (date.getFullYear() === 1970) {
+      return '—'; // Show dash for epoch dates
+    }
+    return date.toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
       day: 'numeric'
@@ -463,9 +470,7 @@ export default function SharedReport() {
                             <td colSpan={6} className="px-6 py-3">
                               <div className="flex items-start space-x-3">
                                 <div className={`flex-shrink-0 w-2 h-2 rounded-full mt-2 ${
-                                  quiz.gapClosureStatus === 'significant_improvement' ? 'bg-green-500' :
-                                  quiz.gapClosureStatus === 'moderate_improvement' ? 'bg-blue-500' :
-                                  quiz.gapClosureStatus === 'slight_improvement' ? 'bg-yellow-500' : 'bg-red-500'
+                                  quiz.gapClosureStatus === 'learning_gaps_closed' ? 'bg-green-500' : 'bg-red-500'
                                 }`}></div>
                                 <div className="flex-1">
                                   <div className="text-sm font-medium text-gray-900 mb-1">
