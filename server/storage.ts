@@ -2532,14 +2532,32 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getRemedialQuizResults(studentId: string, originalQuizId: string): Promise<any[]> {
+    console.log('[RQR v3] enter');
     // First, get the student's learning gaps from the original quiz to filter relevant remedials
     const originalPerformance = await this.getOriginalQuizObjectivePerformance(studentId, originalQuizId);
+    console.log(`[RQR v3] perfLen=${originalPerformance.length}`);
+    
+    // Flatten the nested chapter/objective structure
+    const flatObjectives = originalPerformance.flatMap(chapter => 
+      chapter.learningObjectives || []
+    );
+    
+    console.log(`[RQR v3] flatObjectives.length=${flatObjectives.length}`);
+    
     const gapObjectiveIds = new Set(
-      originalPerformance
-        .filter(obj => (obj.correctAnswers / obj.totalQuestions) < 0.6) // Below 60% = gap
+      flatObjectives
+        .filter(obj => {
+          // Use averageScore field (which is the percentage) and check if below 60%
+          const score = obj.averageScore ?? 0;
+          const hasGap = obj.totalQuestions > 0 && score < 60;
+          console.log(`[DEBUG] Objective ${obj.objectiveId}: score=${score}, totalQuestions=${obj.totalQuestions}, hasGap=${hasGap}`);
+          return hasGap;
+        })
         .map(obj => obj.objectiveId)
         .filter(id => id) // Filter out null/undefined IDs
     );
+
+    console.log(`[RQR v3] gaps=${gapObjectiveIds.size}`);
 
     // Find remedial quizzes linked to the original quiz and check for student attempts
     const remedialQuizzes = await db
@@ -2716,16 +2734,27 @@ export class DatabaseStorage implements IStorage {
           remedialObjectives.map(obj => obj.objectiveId).filter(id => id)
         );
 
-        // Only include if all remedial objectives are in the student's gap set
-        const isGapAligned = remedialObjectiveIds.size > 0 && 
-          Array.from(remedialObjectiveIds).every(objId => gapObjectiveIds.has(objId));
+        // Find overlap between remedial objectives and student's gaps
+        const overlap = Array.from(remedialObjectiveIds).filter(objId => gapObjectiveIds.has(objId));
+        
+        // Include if there's meaningful overlap (at least 1 gap objective covered)
+        const isGapAligned = remedialObjectiveIds.size > 0 && overlap.length > 0;
 
-        return isGapAligned ? remedial : null;
+        return isGapAligned ? { ...remedial, overlapObjectiveIds: overlap } : null;
       })
     );
 
-    // Remove null entries and deduplicate by preferring completed over assigned for same gaps
+    // Remove null entries
     const validResults = gapAlignedResults.filter(r => r !== null);
+    
+    // Guard: If no gaps detected, return all remedials to prevent section disappearing
+    if (gapObjectiveIds.size === 0) {
+      console.log('[RQR v3] early return guard triggered');
+      console.log('[DEBUG] No gaps detected, returning all remedials to prevent empty section');
+      return remedialResults;
+    }
+
+    // Deduplicate by overlap set, preferring completed over assigned
     const deduplicatedResults = [];
     const seenObjectiveSets = new Set();
 
@@ -2733,18 +2762,20 @@ export class DatabaseStorage implements IStorage {
     validResults.sort((a, b) => {
       if (a.status === "completed" && b.status === "assigned") return -1;
       if (a.status === "assigned" && b.status === "completed") return 1;
-      return new Date(b.dateAssigned).getTime() - new Date(a.dateAssigned).getTime();
+      const aDate = new Date(a.dateCompleted || a.dateAssigned).getTime();
+      const bDate = new Date(b.dateCompleted || b.dateAssigned).getTime();
+      return bDate - aDate;
     });
 
     for (const result of validResults) {
-      // Create a key based on the objectives this remedial targets
-      const objectiveKey = result.chapters.flatMap(c => 
-        c.learningObjectives.map(obj => obj.objectiveId)
-      ).sort().join(',');
+      // Create a key based on the overlapping objectives 
+      const objectiveKey = result.overlapObjectiveIds.slice().sort().join(',');
 
       if (!seenObjectiveSets.has(objectiveKey)) {
         seenObjectiveSets.add(objectiveKey);
-        deduplicatedResults.push(result);
+        // Remove the temporary overlap field before returning
+        const { overlapObjectiveIds, ...cleanResult } = result;
+        deduplicatedResults.push(cleanResult);
       }
     }
 
@@ -2792,6 +2823,8 @@ export class DatabaseStorage implements IStorage {
         eq(quizQuestions.quizId, quizId)
       ));
 
+    console.log('[DEBUG] Raw objective performance:', originalObjectivePerformance.slice(0, 2));
+    
     // Group by chapters and learning objectives
     const chapterMap = new Map();
     
