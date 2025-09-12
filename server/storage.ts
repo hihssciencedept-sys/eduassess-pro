@@ -2542,13 +2542,13 @@ export class DatabaseStorage implements IStorage {
         quizId: quizzes.id,
         quizName: quizzes.title,
         baseQuizId: quizzes.baseQuizId,
-        attemptId: studentQuizAttempts.id,
-        startedAt: studentQuizAttempts.startedAt,
-        completedAt: studentQuizAttempts.completedAt,
-        totalScore: studentQuizAttempts.totalScore,
-        totalPoints: studentQuizAttempts.totalPoints,
-        percentage: studentQuizAttempts.percentage,
-        timeSpent: studentQuizAttempts.timeSpent
+        attemptId: sql<string | null>`${studentQuizAttempts.id}`,
+        startedAt: sql<Date | null>`${studentQuizAttempts.startedAt}`,
+        completedAt: sql<Date | null>`${studentQuizAttempts.completedAt}`,
+        totalScore: sql<number | null>`${studentQuizAttempts.totalScore}`,
+        totalPoints: sql<number | null>`${studentQuizAttempts.totalPoints}`,
+        percentage: sql<number | null>`${studentQuizAttempts.percentage}`,
+        timeSpent: sql<number | null>`${studentQuizAttempts.timeSpent}`
       })
       .from(quizzes)
       .innerJoin(studentQuizAssignments, eq(quizzes.id, studentQuizAssignments.quizId))
