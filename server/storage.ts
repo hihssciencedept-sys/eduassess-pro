@@ -2532,6 +2532,15 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getRemedialQuizResults(studentId: string, originalQuizId: string): Promise<any[]> {
+    // First, get the student's learning gaps from the original quiz to filter relevant remedials
+    const originalPerformance = await this.getOriginalQuizObjectivePerformance(studentId, originalQuizId);
+    const gapObjectiveIds = new Set(
+      originalPerformance
+        .filter(obj => (obj.correctAnswers / obj.totalQuestions) < 0.6) // Below 60% = gap
+        .map(obj => obj.objectiveId)
+        .filter(id => id) // Filter out null/undefined IDs
+    );
+
     // Find remedial quizzes linked to the original quiz and check for student attempts
     const remedialQuizzes = await db
       .select({
@@ -2690,7 +2699,56 @@ export class DatabaseStorage implements IStorage {
       })
     );
 
-    return remedialResults;
+    // Filter remedial results to only include those that target the student's actual learning gaps
+    const gapAlignedResults = await Promise.all(
+      remedialResults.map(async (remedial) => {
+        // Get objectives for this remedial quiz, regardless of status
+        const remedialObjectives = await db
+          .select({
+            objectiveId: learningObjectives.id
+          })
+          .from(quizQuestions)
+          .innerJoin(questions, eq(quizQuestions.questionId, questions.id))
+          .innerJoin(learningObjectives, eq(questions.learningObjectiveId, learningObjectives.id))
+          .where(eq(quizQuestions.quizId, remedial.quizId));
+
+        const remedialObjectiveIds = new Set(
+          remedialObjectives.map(obj => obj.objectiveId).filter(id => id)
+        );
+
+        // Only include if all remedial objectives are in the student's gap set
+        const isGapAligned = remedialObjectiveIds.size > 0 && 
+          Array.from(remedialObjectiveIds).every(objId => gapObjectiveIds.has(objId));
+
+        return isGapAligned ? remedial : null;
+      })
+    );
+
+    // Remove null entries and deduplicate by preferring completed over assigned for same gaps
+    const validResults = gapAlignedResults.filter(r => r !== null);
+    const deduplicatedResults = [];
+    const seenObjectiveSets = new Set();
+
+    // Sort by status priority (completed first) and date
+    validResults.sort((a, b) => {
+      if (a.status === "completed" && b.status === "assigned") return -1;
+      if (a.status === "assigned" && b.status === "completed") return 1;
+      return new Date(b.dateAssigned).getTime() - new Date(a.dateAssigned).getTime();
+    });
+
+    for (const result of validResults) {
+      // Create a key based on the objectives this remedial targets
+      const objectiveKey = result.chapters.flatMap(c => 
+        c.learningObjectives.map(obj => obj.objectiveId)
+      ).sort().join(',');
+
+      if (!seenObjectiveSets.has(objectiveKey)) {
+        seenObjectiveSets.add(objectiveKey);
+        deduplicatedResults.push(result);
+      }
+    }
+
+    return deduplicatedResults;
   }
 
   async getOriginalQuizObjectivePerformance(studentId: string, quizId: string): Promise<any[]> {
