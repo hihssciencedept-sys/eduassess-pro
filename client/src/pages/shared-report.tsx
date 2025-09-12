@@ -441,22 +441,24 @@ export default function SharedReport() {
                               </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                              {remedialQuiz.status === 'completed' ? `${remedialQuiz.studentScore ?? 0}/${remedialQuiz.totalPoints ?? 0}` : '-'}
+                              {remedialQuiz.status === 'completed' ? `${remedialQuiz.studentScore ?? 0}/${remedialQuiz.totalPoints ?? 0}` : <span className="text-gray-500 italic">Not Started</span>}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                               <span className={`font-semibold ${
-                                (remedialQuiz.studentPercentage ?? 0) >= 80 ? 'text-green-600' :
-                                (remedialQuiz.studentPercentage ?? 0) >= 70 ? 'text-blue-600' :
-                                (remedialQuiz.studentPercentage ?? 0) >= 60 ? 'text-yellow-600' : 'text-red-600'
+                                remedialQuiz.status === 'completed' ? (
+                                  (remedialQuiz.studentPercentage ?? 0) >= 80 ? 'text-green-600' :
+                                  (remedialQuiz.studentPercentage ?? 0) >= 70 ? 'text-blue-600' :
+                                  (remedialQuiz.studentPercentage ?? 0) >= 60 ? 'text-yellow-600' : 'text-red-600'
+                                ) : 'text-gray-500'
                               }`}>
-                                {remedialQuiz.status === 'completed' ? `${remedialQuiz.studentPercentage ?? 0}%` : '%'}
+                                {remedialQuiz.status === 'completed' ? `${remedialQuiz.studentPercentage ?? 0}%` : <span className="italic">Assigned</span>}
                               </span>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                               -
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                              {formatDate(remedialQuiz.dateCompleted)}
+                              {remedialQuiz.status === 'completed' ? formatDate(remedialQuiz.dateCompleted) : formatDate(remedialQuiz.dateAssigned)}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
                               {remedialQuiz.status === 'completed' ? getPerformanceBadge(remedialQuiz.studentPercentage ?? 0) : <Badge className="bg-gray-100 text-gray-600">Pending</Badge>}
