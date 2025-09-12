@@ -2542,15 +2542,9 @@ export class DatabaseStorage implements IStorage {
 
   async getRemedialQuizResults(studentId: string, originalQuizId: string): Promise<any[]> {
     // Find remedial quizzes linked to the original quiz for this specific student
-    console.log("[DEBUG] Q2: About to query remedial quizzes for originalQuizId:", originalQuizId);
-    
-    // Binary search: Start with minimal field set to identify undefined column
     const fields = {
       quizId: quizzes.id
     };
-    
-    console.log("[DEBUG] Q2a: Testing minimal select with only quizId");
-    console.log("[DEBUG] Q2b: originalQuizId value:", originalQuizId);
     const remedialQuizzes = await db
       .select(fields)
       .from(quizzes)
@@ -2559,7 +2553,6 @@ export class DatabaseStorage implements IStorage {
         eq(quizzes.originalQuizId, originalQuizId)
       ));
 
-    console.log("[DEBUG] Q2: Successfully got remedial quizzes, count:", remedialQuizzes.length);
     if (remedialQuizzes.length === 0) {
       return [];
     }
