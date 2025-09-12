@@ -2541,13 +2541,25 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getRemedialQuizResults(studentId: string, originalQuizId: string): Promise<any[]> {
-    // Find remedial quizzes linked to the original quiz for this specific student
-    const fields = {
-      quizId: quizzes.id
-    };
+    // Find remedial quizzes linked to the original quiz and check for student attempts
     const remedialQuizzes = await db
-      .select(fields)
+      .select({
+        quizId: quizzes.id,
+        quizName: quizzes.title,
+        attemptId: studentQuizAttempts.id,
+        startedAt: studentQuizAttempts.startedAt,
+        completedAt: studentQuizAttempts.completedAt,
+        totalScore: studentQuizAttempts.totalScore,
+        totalPoints: studentQuizAttempts.totalPoints,
+        percentage: studentQuizAttempts.percentage,
+        timeSpent: studentQuizAttempts.timeSpent,
+        status: studentQuizAttempts.status
+      })
       .from(quizzes)
+      .leftJoin(studentQuizAttempts, and(
+        eq(studentQuizAttempts.quizId, quizzes.id),
+        eq(studentQuizAttempts.studentId, studentId)
+      ))
       .where(and(
         eq(quizzes.isRemedial, true),
         eq(quizzes.originalQuizId, originalQuizId)
@@ -2560,13 +2572,13 @@ export class DatabaseStorage implements IStorage {
     // Get detailed performance data for each remedial quiz
     const remedialResults = await Promise.all(
       remedialQuizzes.map(async (remedialQuiz) => {
-        if (!remedialQuiz.attemptId) {
+        if (!remedialQuiz.attemptId || !remedialQuiz.completedAt) {
           // Quiz assigned but not completed yet
           return {
             quizId: remedialQuiz.quizId,
             quizName: remedialQuiz.quizName,
             status: "assigned",
-            dateAssigned: new Date().toISOString(),
+            dateAssigned: remedialQuiz.startedAt?.toISOString() || new Date().toISOString(),
             dateCompleted: null,
             timeTaken: 0,
             studentScore: 0,
@@ -2581,8 +2593,9 @@ export class DatabaseStorage implements IStorage {
           };
         }
 
-        // Get detailed learning objective performance for the remedial quiz
-        console.log("[DEBUG] Q3: About to query remedial objective performance for remedial quiz:", remedialQuiz.quizId);
+        // Quiz has been completed - get actual results
+
+        // Get detailed learning objective performance for the completed remedial quiz
         const remedialObjectivePerformance = await db
           .select({
             objectiveId: sql<string | null>`${learningObjectives.id}`,
