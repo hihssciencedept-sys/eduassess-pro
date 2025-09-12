@@ -2559,7 +2559,7 @@ export class DatabaseStorage implements IStorage {
 
     console.log(`[RQR v3] gaps=${gapObjectiveIds.size}`);
 
-    // Find remedial quizzes linked to the original quiz and check for student attempts
+    // Find remedial quizzes assigned to this student and linked to the original quiz
     const remedialQuizzes = await db
       .select({
         quizId: quizzes.id,
@@ -2574,6 +2574,11 @@ export class DatabaseStorage implements IStorage {
         status: studentQuizAttempts.status
       })
       .from(quizzes)
+      .innerJoin(studentQuizAssignments, and(
+        eq(studentQuizAssignments.quizId, quizzes.id),
+        eq(studentQuizAssignments.studentId, studentId),
+        eq(studentQuizAssignments.isActive, true)
+      ))
       .leftJoin(studentQuizAttempts, and(
         eq(studentQuizAttempts.quizId, quizzes.id),
         eq(studentQuizAttempts.studentId, studentId)
