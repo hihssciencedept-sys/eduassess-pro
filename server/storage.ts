@@ -2508,7 +2508,9 @@ export class DatabaseStorage implements IStorage {
         const actualTotalPoints = Number(quizTotalPoints[0]?.totalPoints) || attempt.totalPoints || 0;
 
         // NEW: Get linked remedial quiz results for this student and original quiz
+        console.log("[DEBUG] Q1: About to call getRemedialQuizResults for quizId:", attempt.quizId);
         const remedialQuizResults = await this.getRemedialQuizResults(studentId, attempt.quizId);
+        console.log("[DEBUG] Q1: Successfully got remedial quiz results");
 
         return {
           quizId: attempt.quizId,
@@ -2537,34 +2539,24 @@ export class DatabaseStorage implements IStorage {
 
   async getRemedialQuizResults(studentId: string, originalQuizId: string): Promise<any[]> {
     // Find remedial quizzes linked to the original quiz for this specific student
+    console.log("[DEBUG] Q2: About to query remedial quizzes for originalQuizId:", originalQuizId);
+    
+    // Binary search: Start with minimal field set to identify undefined column
+    const fields = {
+      quizId: quizzes.id
+    };
+    
+    console.log("[DEBUG] Q2a: Testing minimal select with only quizId");
+    console.log("[DEBUG] Q2b: originalQuizId value:", originalQuizId);
     const remedialQuizzes = await db
-      .select({
-        quizId: quizzes.id,
-        quizName: quizzes.title,
-        baseQuizId: quizzes.baseQuizId,
-        attemptId: sql<string | null>`${studentQuizAttempts.id}`,
-        startedAt: sql<Date | null>`${studentQuizAttempts.startedAt}`,
-        completedAt: sql<Date | null>`${studentQuizAttempts.completedAt}`,
-        totalScore: sql<number | null>`${studentQuizAttempts.totalScore}`,
-        totalPoints: sql<number | null>`${studentQuizAttempts.totalPoints}`,
-        percentage: sql<number | null>`${studentQuizAttempts.percentage}`,
-        timeSpent: sql<number | null>`${studentQuizAttempts.timeSpent}`
-      })
+      .select(fields)
       .from(quizzes)
-      .innerJoin(studentQuizAssignments, eq(quizzes.id, studentQuizAssignments.quizId))
-      .leftJoin(studentQuizAttempts, and(
-        eq(studentQuizAttempts.quizId, quizzes.id),
-        eq(studentQuizAttempts.studentId, studentId),
-        eq(studentQuizAttempts.status, "completed")
-      ))
       .where(and(
         eq(quizzes.isRemedial, true),
-        eq(quizzes.baseQuizId, originalQuizId),
-        eq(studentQuizAssignments.studentId, studentId),
-        eq(studentQuizAssignments.isActive, true)
-      ))
-      .orderBy(desc(studentQuizAttempts.completedAt));
+        eq(quizzes.originalQuizId, originalQuizId)
+      ));
 
+    console.log("[DEBUG] Q2: Successfully got remedial quizzes, count:", remedialQuizzes.length);
     if (remedialQuizzes.length === 0) {
       return [];
     }
@@ -2594,6 +2586,7 @@ export class DatabaseStorage implements IStorage {
         }
 
         // Get detailed learning objective performance for the remedial quiz
+        console.log("[DEBUG] Q3: About to query remedial objective performance for remedial quiz:", remedialQuiz.quizId);
         const remedialObjectivePerformance = await db
           .select({
             objectiveId: sql<string | null>`${learningObjectives.id}`,
@@ -2664,7 +2657,9 @@ export class DatabaseStorage implements IStorage {
         }));
 
         // Get original quiz performance for gap analysis
+        console.log("[DEBUG] Q4: About to call getOriginalQuizObjectivePerformance for originalQuizId:", originalQuizId);
         const originalPerformance = await this.getOriginalQuizObjectivePerformance(studentId, originalQuizId);
+        console.log("[DEBUG] Q4: Successfully got original performance");
         const gapAnalysis = this.analyzeGapClosure(originalPerformance, remedialChapterResults);
 
         // Calculate actual total points from remedial quiz questions
@@ -2700,6 +2695,7 @@ export class DatabaseStorage implements IStorage {
 
   async getOriginalQuizObjectivePerformance(studentId: string, quizId: string): Promise<any[]> {
     // Get the student's attempt on the original quiz
+    console.log("[DEBUG] Q5: About to query original attempt for quizId:", quizId);
     const originalAttempt = await db
       .select({
         attemptId: studentQuizAttempts.id
