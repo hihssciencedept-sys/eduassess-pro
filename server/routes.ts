@@ -2448,6 +2448,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let report;
       if (quizId) {
         console.log(`[SHARED-REPORT] Fetching specific quiz report for quizId: ${quizId}`);
+        
+        // Validate that the quiz exists first
+        const quiz = await storage.getQuiz(quizId as string);
+        if (!quiz) {
+          console.log(`[SHARED-REPORT] Quiz not found: ${quizId}`);
+          return res.status(404).json({ error: 'Quiz not found' });
+        }
+        
         report = await storage.getStudentPerformanceReport(student.id, classId, quizId as string);
       } else {
         console.log(`[SHARED-REPORT] Fetching general performance report`);

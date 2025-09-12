@@ -2522,18 +2522,21 @@ export class DatabaseStorage implements IStorage {
           totalPoints: actualTotalPoints,
           studentPercentage: Math.round((attempt.percentage || 0) * 10) / 10,
           classAveragePercentage: Math.round((classAvgResult[0]?.averagePercentage || 0) * 10) / 10,
-          chapters: chapterResults,
-          remedialQuizzes: remedialQuizResults // NEW: Linked remedial quiz results
+          chapters: chapterResults
         };
       })
     );
+
+    // Get all remedial quiz results for this student and quiz
+    const allRemedialResults = await this.getRemedialQuizResults(studentId, quizId);
 
     return {
       studentId,
       studentName: student.name,
       className: classInfo.name,
       subject: quizAttempts[0]?.subjectName || "Unknown",
-      quizzes: quizReports
+      quizzes: quizReports,
+      remedialQuizzes: allRemedialResults
     };
   }
 
