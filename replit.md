@@ -4,6 +4,12 @@
 
 EduAssess Pro is a comprehensive educational assessment platform that enables teachers to create, manage, and analyze student assessments. The application provides a complete ecosystem for educational content management, quiz generation, student progress tracking, and performance analytics. Built with a modern full-stack architecture, it serves teachers, students, and parents with role-specific dashboards and functionality.
 
+## Recent Changes
+
+### September 12, 2025
+- **Fixed Remedial Quiz Integration**: Resolved critical issue where remedial quiz results were displayed separately instead of being integrated into main quiz reports. Remedial quiz data is now properly nested within each original quiz object as `remedialQuizzes` array, providing unified view of student performance across original and remedial assessments.
+- **Unified Reporting Structure**: Updated `getStudentPerformanceReport` function to ensure consistent data structure where remedial quiz results appear linked to their parent quiz rather than as separate top-level sections.
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
