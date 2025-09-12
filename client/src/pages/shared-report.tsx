@@ -441,15 +441,15 @@ export default function SharedReport() {
                               </div>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                              -
+                              {remedialQuiz.status === 'completed' ? `${remedialQuiz.studentScore ?? 0}/${remedialQuiz.totalPoints ?? 0}` : '-'}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                               <span className={`font-semibold ${
-                                remedialQuiz.score >= 80 ? 'text-green-600' :
-                                remedialQuiz.score >= 70 ? 'text-blue-600' :
-                                remedialQuiz.score >= 60 ? 'text-yellow-600' : 'text-red-600'
+                                (remedialQuiz.studentPercentage ?? 0) >= 80 ? 'text-green-600' :
+                                (remedialQuiz.studentPercentage ?? 0) >= 70 ? 'text-blue-600' :
+                                (remedialQuiz.studentPercentage ?? 0) >= 60 ? 'text-yellow-600' : 'text-red-600'
                               }`}>
-                                {remedialQuiz.score}%
+                                {remedialQuiz.status === 'completed' ? `${remedialQuiz.studentPercentage ?? 0}%` : '%'}
                               </span>
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
@@ -459,7 +459,7 @@ export default function SharedReport() {
                               {formatDate(remedialQuiz.dateCompleted)}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
-                              {getPerformanceBadge(remedialQuiz.score)}
+                              {remedialQuiz.status === 'completed' ? getPerformanceBadge(remedialQuiz.studentPercentage ?? 0) : <Badge className="bg-gray-100 text-gray-600">Pending</Badge>}
                             </td>
                           </tr>
                         ))}
