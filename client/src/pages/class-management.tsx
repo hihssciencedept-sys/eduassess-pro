@@ -967,8 +967,8 @@ export default function ClassManagement() {
                   id: editingStudent.id,
                   name: editingStudent.name,
                   email: editingStudent.email,
-                  parentEmail: editingStudent.parentEmail || undefined,
-                  parentPhone: editingStudent.parentPhone || undefined,
+                  parentEmail: editingStudent.parentEmail?.trim() || null,
+                  parentPhone: editingStudent.parentPhone?.trim() || null,
                   currentClassId: editingStudent.currentClassId
                 })}
                 disabled={updateStudentMutation.isPending}
