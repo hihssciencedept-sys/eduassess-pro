@@ -1450,7 +1450,7 @@ export class DatabaseStorage implements IStorage {
       .slice(0, 5);
   }
 
-  async getLearningGaps(studentId: string, subjectId: string): Promise<{
+  async getLearningGaps(studentId: string, subjectId: string, originalQuizId?: string): Promise<{
     learningObjectiveId: string;
     objectiveName: string;
     masteryLevel: number;
@@ -1481,7 +1481,10 @@ export class DatabaseStorage implements IStorage {
         eq(studentProgress.learningObjectiveId, learningObjectives.id)
       ))
       .leftJoin(questions, eq(questions.learningObjectiveId, learningObjectives.id))
-      .leftJoin(studentQuizAttempts, eq(studentQuizAttempts.studentId, studentId))
+      .leftJoin(studentQuizAttempts, and(
+        eq(studentQuizAttempts.studentId, studentId),
+        originalQuizId ? eq(studentQuizAttempts.quizId, originalQuizId) : sql`1=1`
+      ))
       .leftJoin(studentAnswers, and(
         eq(studentAnswers.questionId, questions.id),
         eq(studentAnswers.attemptId, studentQuizAttempts.id)
@@ -1503,8 +1506,10 @@ export class DatabaseStorage implements IStorage {
       const threshold = row.masteryThreshold || 60;
       
       // Show gap if student has attempted questions and performance is below threshold
-      // OR if no questions attempted yet (to show what they need to work on)
-      const hasGap = (questionsAttempted >= 1 && actualPerformance < threshold) || questionsAttempted === 0;
+      // If filtering by specific quiz, only show gaps for students who actually attempted that quiz
+      const hasGap = originalQuizId 
+        ? (questionsAttempted >= 1 && actualPerformance < threshold)
+        : ((questionsAttempted >= 1 && actualPerformance < threshold) || questionsAttempted === 0);
       
       return {
         learningObjectiveId: row.learningObjectiveId,

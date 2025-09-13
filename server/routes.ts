@@ -1836,8 +1836,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Only the quiz creator can generate remedial quizzes" });
       }
       
-      // Get THIS SPECIFIC student's learning gaps - no contamination from other students
-      const targetStudentGaps = await storage.getLearningGaps(targetStudentId, originalQuiz.subjectId);
+      // Get THIS SPECIFIC student's learning gaps from the original quiz ONLY
+      const targetStudentGaps = await storage.getLearningGaps(targetStudentId, originalQuiz.subjectId, quizId);
       const targetStudentFilteredGaps = targetStudentGaps.filter(gap => Boolean(gap.hasGap) === true && gap.questionsAttempted >= 1);
       
       console.info(`[remedial] Student ${targetStudentId} all gaps (before filtering):`, targetStudentGaps.map(g => ({ 
@@ -2087,8 +2087,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         results.processedStudents++;
         
         try {
-          // Get THIS SPECIFIC student's learning gaps
-          const studentGaps = await storage.getLearningGaps(student.id, originalQuiz.subjectId);
+          // Get THIS SPECIFIC student's learning gaps from the original quiz ONLY
+          const studentGaps = await storage.getLearningGaps(student.id, originalQuiz.subjectId, quizId);
           const filteredGaps = studentGaps.filter(gap => Boolean(gap.hasGap) === true && gap.questionsAttempted >= 1);
           
           if (filteredGaps.length === 0) {
