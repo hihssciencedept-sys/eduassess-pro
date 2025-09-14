@@ -1653,7 +1653,16 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateStudent(id: string, studentData: Partial<InsertUser>): Promise<User> {
-    const [updated] = await db.update(users).set(studentData).where(eq(users.id, id)).returning();
+    // Explicitly handle nullable fields to ensure they're properly set to NULL in database
+    const updateFields: any = {};
+    
+    // Copy all provided fields
+    Object.keys(studentData).forEach(key => {
+      const value = studentData[key as keyof typeof studentData];
+      updateFields[key] = value;
+    });
+    
+    const [updated] = await db.update(users).set(updateFields).where(eq(users.id, id)).returning();
     return updated;
   }
 

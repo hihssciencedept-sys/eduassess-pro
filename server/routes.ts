@@ -2542,7 +2542,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/students/:id", async (req, res) => {
     try {
-      const updated = await storage.updateStudent(req.params.id, req.body);
+      // Ensure null values are explicitly handled for parent fields
+      const updateData = { ...req.body };
+      
+      // Convert empty strings to null for parent contact fields
+      if (updateData.parentEmail === "" || updateData.parentEmail === null) {
+        updateData.parentEmail = null;
+      }
+      if (updateData.parentPhone === "" || updateData.parentPhone === null) {
+        updateData.parentPhone = null;  
+      }
+      
+      const updated = await storage.updateStudent(req.params.id, updateData);
       res.json(updated);
     } catch (error) {
       console.error("Update student error:", error);
