@@ -63,9 +63,17 @@ export default function SubjectManagement() {
   // Subject mutations
   const createSubjectMutation = useMutation({
     mutationFn: async (data: any) => {
+      // Get current user info to use as creator
+      const userResponse = await apiRequest("GET", "/api/auth/user");
+      const user = userResponse.json ? await userResponse.json() : userResponse;
+      
+      if (!user || !user.id) {
+        throw new Error("User not authenticated");
+      }
+      
       const response = await apiRequest("POST", "/api/subjects", {
         ...data,
-        createdBy: "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a"
+        createdBy: user.id // Use authenticated user's ID
       });
       return response.json();
     },
