@@ -72,7 +72,9 @@ export default function QuestionForm({ question, onSave, onCancel }: QuestionFor
         title: "Question Created",
         description: "Question has been created successfully.",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
+      queryClient.invalidateQueries({ 
+        predicate: (query) => String(query.queryKey[0]).startsWith("/api/questions")
+      });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/chapters/stats"] });
       onSave?.(newQuestion);
@@ -96,7 +98,9 @@ export default function QuestionForm({ question, onSave, onCancel }: QuestionFor
         title: "Question Updated",
         description: "Question has been updated successfully.",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
+      queryClient.invalidateQueries({ 
+        predicate: (query) => String(query.queryKey[0]).startsWith("/api/questions")
+      });
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/chapters/stats"] });
       onSave?.(updatedQuestion);
