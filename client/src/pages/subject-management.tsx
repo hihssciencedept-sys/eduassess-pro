@@ -254,13 +254,26 @@ export default function SubjectManagement() {
 
   const handleCreate = () => {
     if (isEditing && editingItem) {
-      // Update existing item
-      const updateData = { ...newItem };
+      // Update existing item - filter out read-only fields
+      let updateData;
       if (editingType === 'subject') {
+        updateData = {
+          name: newItem.name,
+        };
         updateSubjectMutation.mutate({ id: editingItem.id, data: updateData });
       } else if (editingType === 'chapter') {
+        updateData = {
+          name: newItem.name,
+          subjectId: newItem.subjectId,
+          orderIndex: newItem.orderIndex,
+        };
         updateChapterMutation.mutate({ id: editingItem.id, data: updateData });
       } else if (editingType === 'objective') {
+        updateData = {
+          name: newItem.name,
+          chapterId: newItem.chapterId,
+          bloomLevel: newItem.bloomLevel,
+        };
         updateObjectiveMutation.mutate({ id: editingItem.id, data: updateData });
       }
     } else {
