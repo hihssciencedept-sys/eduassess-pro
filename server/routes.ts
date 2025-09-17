@@ -1103,7 +1103,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         options: parseQuestionOptions(item),
         correctAnswer: parseCorrectAnswer(item),
         imageUrl: item.image || item.imageUrl || item.diagram,
-        explanation: item.explanation || item.feedback
+        explanation: item.explanation || item.feedback,
+        questionSource: null
       };
       
       questions.push(question);
@@ -1141,7 +1142,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             ].filter(opt => opt && opt.trim()) : null,
             correctAnswer: values[6] || '',
             imageUrl: values[7] || null,
-            explanation: values[8] || null
+            explanation: values[8] || null,
+            questionSource: null
           };
         } else {
           // Fallback to simple format
@@ -1150,7 +1152,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             content: values[0] || '',
             type: 'multiple_choice',
             options: values.length > 1 ? values.slice(1, 5).filter(opt => opt && opt.trim()) : null,
-            correctAnswer: values[values.length - 1] || ''
+            correctAnswer: values[values.length - 1] || '',
+            questionSource: null
           };
         }
         
@@ -1468,7 +1471,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
               options: options.length > 0 ? options : null,
               correctAnswer: correctAnswer,
               imageUrl: imageUrl,
-              explanation: null
+              explanation: null,
+              questionSource: null
             };
             
             questions.push(question);

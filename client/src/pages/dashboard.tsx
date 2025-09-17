@@ -69,7 +69,7 @@ export default function Dashboard() {
     onSuccess: (data) => {
       toast({
         title: "Import Successful", 
-        description: `Successfully imported ${data.questions?.length || 0} questions${data.errors?.length ? ` with ${data.errors.length} warnings` : ''}. You can now edit them in Question Bank to add subject, chapter, and learning objectives.`,
+        description: `Successfully imported ${data.questions?.length || 0} questions${data.errors?.length ? ` with ${data.errors.length} warnings` : ''}. You can now edit them in Question Bank to add subject, chapter, learning objectives, and question source.`,
       });
       queryClient.invalidateQueries({ 
         predicate: (query) => query.queryKey[0]?.toString().startsWith('/api/questions')
