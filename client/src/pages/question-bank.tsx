@@ -32,6 +32,15 @@ export default function QuestionBank() {
     offset: 0
   });
 
+  // Chapter overview subject filter with localStorage persistence
+  const [chapterOverviewSubjectFilter, setChapterOverviewSubjectFilter] = useState(() => {
+    try {
+      return localStorage.getItem('questionBank_chapterOverviewSubject') || '';
+    } catch {
+      return '';
+    }
+  });
+
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
   const [showQuestionForm, setShowQuestionForm] = useState(false);
   const [selectedQuestions, setSelectedQuestions] = useState<string[]>([]);
@@ -291,6 +300,25 @@ export default function QuestionBank() {
     queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
   };
 
+  // Handle chapter overview subject filter changes with localStorage persistence
+  const handleChapterOverviewSubjectChange = (value: string) => {
+    const subjectId = value === "all" ? "" : value;
+    setChapterOverviewSubjectFilter(subjectId);
+    try {
+      localStorage.setItem('questionBank_chapterOverviewSubject', subjectId);
+    } catch {
+      // Handle localStorage errors silently
+    }
+  };
+
+  // Filter chapter stats based on selected subject
+  const filteredChapterStats = chapterOverviewSubjectFilter 
+    ? chapterStats.filter(chapter => {
+        const subject = subjects.find(s => s.name === chapter.subjectName);
+        return subject?.id === chapterOverviewSubjectFilter;
+      })
+    : chapterStats;
+
   // Helper function to determine if a question is incomplete
   const isIncomplete = (question: Question) => {
     const hasAnswer = question.correctAnswer || (Array.isArray(question.options) && question.options.length > 0);
@@ -322,11 +350,31 @@ export default function QuestionBank() {
       {/* Chapter Overview */}
       <Card className="mb-6">
         <CardHeader>
-          <CardTitle className="text-lg font-semibold text-gray-900">Chapter Overview</CardTitle>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+            <CardTitle className="text-lg font-semibold text-gray-900">Chapter Overview</CardTitle>
+            <div className="mt-2 sm:mt-0">
+              <Select 
+                value={chapterOverviewSubjectFilter || "all"} 
+                onValueChange={handleChapterOverviewSubjectChange}
+              >
+                <SelectTrigger className="w-48" data-testid="select-chapter-overview-subject">
+                  <SelectValue placeholder="All Subjects" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Subjects</SelectItem>
+                  {subjects.map((subject) => (
+                    <SelectItem key={subject.id} value={subject.id}>
+                      {subject.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-3">
-            {chapterStats.map((chapter) => (
+            {filteredChapterStats.map((chapter) => (
               <div 
                 key={chapter.id} 
                 className="bg-gray-50 rounded-lg p-3 text-center hover:bg-gray-100 transition-colors"
@@ -338,6 +386,11 @@ export default function QuestionBank() {
               </div>
             ))}
           </div>
+          {filteredChapterStats.length === 0 && chapterStats.length > 0 && (
+            <div className="text-center py-4 text-gray-500">
+              No chapters found for the selected subject. Try selecting a different subject.
+            </div>
+          )}
           {chapterStats.length === 0 && (
             <div className="text-center py-4 text-gray-500">
               No chapters found. Add some chapters to see the overview.
