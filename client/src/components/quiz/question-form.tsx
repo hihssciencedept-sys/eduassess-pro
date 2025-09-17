@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +17,7 @@ import type { Question, InsertQuestion } from "@shared/schema";
 
 interface QuestionFormProps {
   question?: Question;
+  open?: boolean;
   onSave?: (question: Question) => void;
   onCancel?: () => void;
 }
@@ -26,7 +28,7 @@ interface QuestionData extends Omit<InsertQuestion, 'options'> {
   imageUrl?: string;
 }
 
-export default function QuestionForm({ question, onSave, onCancel }: QuestionFormProps) {
+export default function QuestionForm({ question, open = false, onSave, onCancel }: QuestionFormProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -236,18 +238,19 @@ export default function QuestionForm({ question, onSave, onCancel }: QuestionFor
 
   const isLoading = createQuestionMutation.isPending || updateQuestionMutation.isPending;
 
+  if (!open) {
+    return null;
+  }
+
   return (
-    <Card className="w-full max-w-4xl mx-auto">
-      <CardHeader>
-        <CardTitle className="flex items-center justify-between">
-          <span>{question ? "Edit Question" : "Create New Question"}</span>
-          {onCancel && (
-            <Button variant="ghost" size="sm" onClick={onCancel} data-testid="button-cancel">
-              <X className="h-4 w-4" />
-            </Button>
-          )}
-        </CardTitle>
-      </CardHeader>
+    <Dialog open={open} onOpenChange={(open) => !open && onCancel?.()}>
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-auto p-0">
+        <DialogHeader className="px-6 pt-6">
+          <DialogTitle>{question ? "Edit Question" : "Create New Question"}</DialogTitle>
+        </DialogHeader>
+        <Card className="w-full border-0 shadow-none">
+          <CardHeader className="hidden">
+          </CardHeader>
       
       <CardContent className="space-y-6">
         {/* Basic Information */}
@@ -566,5 +569,7 @@ export default function QuestionForm({ question, onSave, onCancel }: QuestionFor
         </div>
       </CardContent>
     </Card>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -452,7 +452,7 @@ export default function QuestionBank() {
                   handleFilterChange('learningObjectiveId', '');
                 }
               }}>
-                <SelectTrigger data-testid="select-subject">
+                <SelectTrigger data-testid="select-subject-filter">
                   <SelectValue placeholder="All Subjects" />
                 </SelectTrigger>
                 <SelectContent>
@@ -847,21 +847,16 @@ export default function QuestionBank() {
         </CardContent>
       </Card>
 
-      {/* Question Form Modal/Overlay */}
-      {showQuestionForm && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-auto">
-            <QuestionForm
-              question={editingQuestion}
-              onSave={() => {
-                handleCloseQuestionForm();
-                queryClient.invalidateQueries({ queryKey: [`/api/questions?${queryString.toString()}`] });
-              }}
-              onCancel={handleCloseQuestionForm}
-            />
-          </div>
-        </div>
-      )}
+      {/* Question Form Dialog */}
+      <QuestionForm
+        question={editingQuestion}
+        open={showQuestionForm}
+        onSave={() => {
+          handleCloseQuestionForm();
+          queryClient.invalidateQueries({ queryKey: [`/api/questions?${queryString.toString()}`] });
+        }}
+        onCancel={handleCloseQuestionForm}
+      />
     </div>
   );
 }
