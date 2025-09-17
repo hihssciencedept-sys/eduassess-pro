@@ -302,6 +302,7 @@ export class DatabaseStorage implements IStorage {
     learningObjectiveId?: string;
     difficulty?: string;
     bloomLevel?: string;
+    questionSource?: string;
     search?: string;
     showIncomplete?: boolean;
     limit?: number;
@@ -324,17 +325,22 @@ export class DatabaseStorage implements IStorage {
     if (filters?.bloomLevel) {
       conditions.push(eq(questions.bloomLevel, filters.bloomLevel));
     }
+    if (filters?.questionSource) {
+      conditions.push(eq(questions.questionSource, filters.questionSource));
+    }
     if (filters?.search) {
       conditions.push(like(questions.questionStem, `%${filters.search}%`));
     }
     if (filters?.showIncomplete === true) {
-      // Show only questions that are missing answer, subject, chapter, or learning objective
+      // Show only questions that are missing answer, subject, chapter, learning objective, or question source
       conditions.push(
         sql`(
           ${questions.correctAnswer} IS NULL OR 
           ${questions.subjectId} IS NULL OR 
           ${questions.chapterId} IS NULL OR 
-          ${questions.learningObjectiveId} IS NULL
+          ${questions.learningObjectiveId} IS NULL OR
+          ${questions.questionSource} IS NULL OR
+          ${questions.questionSource} = ''
         )`
       );
     }

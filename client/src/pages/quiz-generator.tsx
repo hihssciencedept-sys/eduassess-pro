@@ -22,6 +22,7 @@ interface QuizConfig {
   easyPercentage: number | string;
   mediumPercentage: number | string;
   hardPercentage: number | string;
+  questionSource: string;
 }
 
 export default function QuizGenerator() {
@@ -37,7 +38,8 @@ export default function QuizGenerator() {
     timeLimit: 30,
     easyPercentage: 30,
     mediumPercentage: 50,
-    hardPercentage: 20
+    hardPercentage: 20,
+    questionSource: "all"
   });
 
   const [preview, setPreview] = useState({
@@ -85,11 +87,12 @@ export default function QuizGenerator() {
 
   // Query to get available questions count for preview
   const { data: availableQuestions = [] } = useQuery({
-    queryKey: ["/api/questions", config.subjectId, config.selectedChapters, config.selectedObjectives],
+    queryKey: ["/api/questions", config.subjectId, config.selectedChapters, config.selectedObjectives, config.questionSource],
     queryFn: async () => {
       try {
         const params = new URLSearchParams();
         if (config.subjectId) params.append('subjectId', config.subjectId);
+        if (config.questionSource && config.questionSource !== 'all') params.append('questionSource', config.questionSource);
         
         // If specific chapters selected, filter by those
         if (config.selectedChapters.length > 0) {
@@ -100,6 +103,7 @@ export default function QuizGenerator() {
             for (const objectiveId of config.selectedObjectives) {
               const objectiveParams = new URLSearchParams();
               if (config.subjectId) objectiveParams.append('subjectId', config.subjectId);
+              if (config.questionSource && config.questionSource !== 'all') objectiveParams.append('questionSource', config.questionSource);
               objectiveParams.append('learningObjectiveId', objectiveId);
               
               const response = await fetch(`/api/questions?${objectiveParams}`);
@@ -114,6 +118,7 @@ export default function QuizGenerator() {
             for (const chapterId of config.selectedChapters) {
               const chapterParams = new URLSearchParams();
               if (config.subjectId) chapterParams.append('subjectId', config.subjectId);
+              if (config.questionSource && config.questionSource !== 'all') chapterParams.append('questionSource', config.questionSource);
               chapterParams.append('chapterId', chapterId);
               
               const response = await fetch(`/api/questions?${chapterParams}`);
@@ -138,7 +143,9 @@ export default function QuizGenerator() {
         // If no questions found with subject filter, try getting unassigned questions
         if (questions.length === 0 && config.subjectId && config.selectedChapters.length === 0) {
           console.log('No questions found for subject, checking unassigned questions...');
-          response = await fetch('/api/questions'); // Get all questions
+          const fallbackParams = new URLSearchParams();
+          if (config.questionSource && config.questionSource !== 'all') fallbackParams.append('questionSource', config.questionSource);
+          response = await fetch(`/api/questions?${fallbackParams}`); // Get all questions with source filter
           if (response.ok) {
             data = await response.json();
             const allQuestions = Array.isArray(data.questions) ? data.questions : data;
@@ -179,7 +186,8 @@ export default function QuizGenerator() {
         timeLimit: 30,
         easyPercentage: 30,
         mediumPercentage: 50,
-        hardPercentage: 20
+        hardPercentage: 20,
+        questionSource: "all"
       });
     },
     onError: () => {
@@ -775,6 +783,52 @@ export default function QuizGenerator() {
                     {(typeof config.easyPercentage === 'string' ? 0 : config.easyPercentage) + (typeof config.mediumPercentage === 'string' ? 0 : config.mediumPercentage) + (typeof config.hardPercentage === 'string' ? 0 : config.hardPercentage) !== 100 && (
                       <span className="text-red-500 ml-2">Must add up to 100%</span>
                     )}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <Label className="text-sm font-medium text-gray-700 mb-3 block">
+                  Question Source
+                </Label>
+                <div className="space-y-2">
+                  <div className="flex flex-col space-y-2">
+                    <label className="flex items-center space-x-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="questionSource"
+                        value="all"
+                        checked={config.questionSource === "all"}
+                        onChange={(e) => updateConfig('questionSource', e.target.value)}
+                        className="w-4 h-4 text-blue-600"
+                        data-testid="radio-question-source-all"
+                      />
+                      <span className="text-sm text-gray-700">All Sources</span>
+                    </label>
+                    <label className="flex items-center space-x-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="questionSource"
+                        value="other_schools_papers"
+                        checked={config.questionSource === "other_schools_papers"}
+                        onChange={(e) => updateConfig('questionSource', e.target.value)}
+                        className="w-4 h-4 text-blue-600"
+                        data-testid="radio-question-source-other-schools"
+                      />
+                      <span className="text-sm text-gray-700">Other Schools Papers</span>
+                    </label>
+                    <label className="flex items-center space-x-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="questionSource"
+                        value="TYS"
+                        checked={config.questionSource === "TYS"}
+                        onChange={(e) => updateConfig('questionSource', e.target.value)}
+                        className="w-4 h-4 text-blue-600"
+                        data-testid="radio-question-source-tys"
+                      />
+                      <span className="text-sm text-gray-700">TYS</span>
+                    </label>
                   </div>
                 </div>
               </div>

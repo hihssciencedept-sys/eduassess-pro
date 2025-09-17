@@ -732,6 +732,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         learningObjectiveId: req.query.learningObjectiveId as string,
         difficulty: req.query.difficulty as string,
         bloomLevel: req.query.bloomLevel as string,
+        questionSource: req.query.questionSource as string,
         search: req.query.search as string,
         showIncomplete: req.query.showIncomplete === 'true',
         limit: req.query.limit ? parseInt(req.query.limit as string) : undefined,

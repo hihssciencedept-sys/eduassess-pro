@@ -405,6 +405,8 @@ export const insertQuestionSchema = createInsertSchema(questions).omit({
   // Legacy support - map old fields to new schema
   title: z.string().optional(),
   content: z.string().optional(),
+  // Constrain questionSource to valid values
+  questionSource: z.enum(['other_schools_papers', 'TYS']).nullable().optional(),
 }).transform((data) => {
   // Transform legacy fields to new schema
   if (data.title || data.content) {
@@ -429,6 +431,8 @@ export const updateQuestionSchema = createInsertSchema(questions).omit({
   content: z.string().optional(),
   // Allow subjectId to be null for bulk imported questions
   subjectId: z.string().nullable().optional(),
+  // Constrain questionSource to valid values
+  questionSource: z.enum(['other_schools_papers', 'TYS']).nullable().optional(),
 }).partial().transform((data) => {
   // Transform legacy fields to new schema
   if (data.title || data.content) {

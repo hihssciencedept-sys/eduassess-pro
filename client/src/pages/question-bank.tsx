@@ -27,6 +27,7 @@ export default function QuestionBank() {
     learningObjectiveId: "",
     difficulty: "",
     bloomLevel: "",
+    questionSource: "",
     showIncomplete: false,
     limit: 10,
     offset: 0
@@ -54,6 +55,7 @@ export default function QuestionBank() {
   if (filters.learningObjectiveId) queryString.set('learningObjectiveId', filters.learningObjectiveId);
   if (filters.difficulty) queryString.set('difficulty', filters.difficulty);
   if (filters.bloomLevel) queryString.set('bloomLevel', filters.bloomLevel);
+  if (filters.questionSource) queryString.set('questionSource', filters.questionSource);
   if (filters.showIncomplete) queryString.set('showIncomplete', 'true');
   queryString.set('limit', filters.limit.toString());
   queryString.set('offset', filters.offset.toString());
@@ -202,6 +204,11 @@ export default function QuestionBank() {
     apply: "bg-green-100 text-green-800"
   };
 
+  const questionSourceColors = {
+    other_schools_papers: "bg-orange-100 text-orange-800",
+    TYS: "bg-cyan-100 text-cyan-800"
+  };
+
   const handleSearch = (value: string) => {
     setFilters(prev => ({ ...prev, search: value, offset: 0 }));
     // Clear selections when search changes
@@ -293,6 +300,7 @@ export default function QuestionBank() {
       learningObjectiveId: "",
       difficulty: "",
       bloomLevel: "",
+      questionSource: "",
       showIncomplete: false,
       limit: 10,
       offset: 0
@@ -325,7 +333,8 @@ export default function QuestionBank() {
     const hasSubject = !!question.subjectId;
     const hasChapter = !!question.chapterId;
     const hasLearningObjective = !!question.learningObjectiveId;
-    return !hasAnswer || !hasSubject || !hasChapter || !hasLearningObjective;
+    const hasQuestionSource = !!question.questionSource;
+    return !hasAnswer || !hasSubject || !hasChapter || !hasLearningObjective || !hasQuestionSource;
   };
 
   // Helper function to get incomplete indicators
@@ -337,6 +346,7 @@ export default function QuestionBank() {
     if (!question.subjectId) indicators.push('No Subject');
     if (!question.chapterId) indicators.push('No Chapter');
     if (!question.learningObjectiveId) indicators.push('No Learning Objective');
+    if (!question.questionSource) indicators.push('No Source');
     return indicators;
   };
 
@@ -511,6 +521,17 @@ export default function QuestionBank() {
                   <SelectItem value="apply">Apply</SelectItem>
                 </SelectContent>
               </Select>
+              
+              <Select value={filters.questionSource} onValueChange={(value) => handleFilterChange('questionSource', value)}>
+                <SelectTrigger data-testid="select-question-source">
+                  <SelectValue placeholder="All Sources" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Sources</SelectItem>
+                  <SelectItem value="other_schools_papers">Other Schools Papers</SelectItem>
+                  <SelectItem value="TYS">TYS</SelectItem>
+                </SelectContent>
+              </Select>
 
               <div className="flex items-center space-x-2 px-3 py-2 border rounded-md">
                 <Checkbox 
@@ -654,6 +675,11 @@ export default function QuestionBank() {
                           <Badge className={`text-xs ${bloomColors[question.bloomLevel as keyof typeof bloomColors] || 'bg-gray-100 text-gray-800'}`}>
                             {question.bloomLevel}
                           </Badge>
+                          {question.questionSource && (
+                            <Badge className={`text-xs ${questionSourceColors[question.questionSource as keyof typeof questionSourceColors] || 'bg-gray-100 text-gray-800'}`}>
+                              {question.questionSource === 'other_schools_papers' ? 'Other Schools Papers' : question.questionSource}
+                            </Badge>
+                          )}
                         </div>
                         {isIncomplete(question) && (
                           <div className="flex flex-wrap gap-1">
