@@ -582,14 +582,14 @@ export default function QuestionForm({ question, open = false, onSave, onCancel 
                 Question Source
               </Label>
               <Select 
-                value={formData.questionSource || ""} 
-                onValueChange={(value) => updateField('questionSource', value === "" ? null : value)}
+                value={formData.questionSource || "not_specified"} 
+                onValueChange={(value) => updateField('questionSource', value === "not_specified" ? null : value)}
               >
                 <SelectTrigger data-testid="select-questionSource">
                   <SelectValue placeholder="Select source..." />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Not specified</SelectItem>
+                  <SelectItem value="not_specified">Not specified</SelectItem>
                   <SelectItem value="TYS">TYS</SelectItem>
                   <SelectItem value="other_schools_papers">Other Schools Papers</SelectItem>
                 </SelectContent>
