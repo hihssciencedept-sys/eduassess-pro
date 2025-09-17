@@ -90,6 +90,7 @@ export const questions = pgTable("questions", {
   learningObjectiveId: uuid("learning_objective_id").references(() => learningObjectives.id),
   bloomLevel: text("bloom_level").notNull(),
   concepts: text("concepts").array(),
+  questionSource: text("question_source"), // other_schools_papers, TYS - optional to allow existing questions
   createdBy: uuid("created_by").references(() => users.id).notNull(),
   usageCount: integer("usage_count").default(0),
   averageScore: real("average_score").default(0),
