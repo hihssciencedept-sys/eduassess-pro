@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -33,22 +33,67 @@ export default function QuestionForm({ question, open = false, onSave, onCancel 
   const queryClient = useQueryClient();
 
   const [formData, setFormData] = useState<QuestionData>({
-    questionStem: (question as any)?.questionStem || question?.content || "",
-    type: question?.type || "multiple_choice",
-    options: question?.options as string[] || ["", "", "", ""],
-    correctAnswer: question?.correctAnswer || "",
-    explanation: question?.explanation || "",
-    difficulty: question?.difficulty || "medium",
-    points: question?.points || 1,
-    timeLimit: question?.timeLimit || null,
-    imageUrl: (question as any)?.imageUrl || "",
-    subjectId: question?.subjectId || "",
-    chapterId: question?.chapterId || null,
-    learningObjectiveId: question?.learningObjectiveId || null,
-    bloomLevel: question?.bloomLevel || "understanding",
-    concepts: question?.concepts || [],
-    createdBy: question?.createdBy || "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a" // Default teacher ID
+    questionStem: "",
+    type: "multiple_choice",
+    options: ["", "", "", ""],
+    correctAnswer: "",
+    explanation: "",
+    difficulty: "medium",
+    points: 1,
+    timeLimit: null,
+    imageUrl: "",
+    subjectId: "",
+    chapterId: null,
+    learningObjectiveId: null,
+    bloomLevel: "understanding",
+    concepts: [],
+    questionSource: null,
+    createdBy: "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a" // Default teacher ID
   });
+
+  // Update form data when question prop changes
+  useEffect(() => {
+    if (question) {
+      setFormData({
+        questionStem: (question as any)?.questionStem || question?.content || "",
+        type: question?.type || "multiple_choice",
+        options: question?.options as string[] || ["", "", "", ""],
+        correctAnswer: question?.correctAnswer || "",
+        explanation: question?.explanation || "",
+        difficulty: question?.difficulty || "medium",
+        points: question?.points || 1,
+        timeLimit: question?.timeLimit || null,
+        imageUrl: (question as any)?.imageUrl || "",
+        subjectId: question?.subjectId || "",
+        chapterId: question?.chapterId || null,
+        learningObjectiveId: question?.learningObjectiveId || null,
+        bloomLevel: question?.bloomLevel || "understanding",
+        concepts: question?.concepts || [],
+        questionSource: question?.questionSource || null,
+        createdBy: question?.createdBy || "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a"
+      });
+    } else {
+      // Reset form for new question
+      setFormData({
+        questionStem: "",
+        type: "multiple_choice",
+        options: ["", "", "", ""],
+        correctAnswer: "",
+        explanation: "",
+        difficulty: "medium",
+        points: 1,
+        timeLimit: null,
+        imageUrl: "",
+        subjectId: "",
+        chapterId: null,
+        learningObjectiveId: null,
+        bloomLevel: "understanding",
+        concepts: [],
+        questionSource: null,
+        createdBy: "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a"
+      });
+    }
+  }, [question]);
 
   const { data: subjects = [] } = useQuery({
     queryKey: ["/api/subjects"],
