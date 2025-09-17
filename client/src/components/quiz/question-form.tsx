@@ -55,7 +55,7 @@ export default function QuestionForm({ question, open = false, onSave, onCancel 
   useEffect(() => {
     if (question) {
       setFormData({
-        questionStem: (question as any)?.questionStem || question?.content || "",
+        questionStem: question?.questionStem || "",
         type: question?.type || "multiple_choice",
         options: question?.options as string[] || ["", "", "", ""],
         correctAnswer: question?.correctAnswer || "",
@@ -69,7 +69,7 @@ export default function QuestionForm({ question, open = false, onSave, onCancel 
         learningObjectiveId: question?.learningObjectiveId || null,
         bloomLevel: question?.bloomLevel || "understanding",
         concepts: question?.concepts || [],
-        questionSource: question?.questionSource || null,
+        questionSource: question?.questionSource as "other_schools_papers" | "TYS" | null || null,
         createdBy: question?.createdBy || "b6ad4227-b910-4c4a-8315-c81e9bb3eb5a"
       });
     } else {
@@ -573,6 +573,25 @@ export default function QuestionForm({ question, open = false, onSave, onCancel 
                   <SelectItem value="recall">Recall</SelectItem>
                   <SelectItem value="understanding">Understanding</SelectItem>
                   <SelectItem value="apply">Apply</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="questionSource" className="text-sm font-medium">
+                Question Source
+              </Label>
+              <Select 
+                value={formData.questionSource || ""} 
+                onValueChange={(value) => updateField('questionSource', value === "" ? null : value)}
+              >
+                <SelectTrigger data-testid="select-questionSource">
+                  <SelectValue placeholder="Select source..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Not specified</SelectItem>
+                  <SelectItem value="TYS">TYS</SelectItem>
+                  <SelectItem value="other_schools_papers">Other Schools Papers</SelectItem>
                 </SelectContent>
               </Select>
             </div>
